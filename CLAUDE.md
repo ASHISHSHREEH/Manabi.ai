@@ -1,10 +1,16 @@
-# CLAUDE.md — Personal Japanese Exam Prep App
+# CLAUDE.md — Manabi Prep (JFT / JLPT Exam Prep Platform)
+
+## Product
+- **Multi-student product**, not a personal tool. The platform serves many students with accounts and centralized progress.
+- Three tiers: content (`01-mistake-bank` CSV, moving toward per-level question bank) → frontend (`02-web-app`, Next.js) → backend (`03-backend`, FastAPI + DB).
+- **The backend is authoritative** for mock-exam scoring, answer keys, and (as it lands) accounts and progress. The frontend must never be trusted to compute official scores or hold answer keys.
+- Grow infrastructure only when a real requirement appears — see DO NOT BUILD YET.
 
 ## Stack
-- Next.js 15 (App Router, static prerendered) + TypeScript + Tailwind CSS v4
-- `lucide-react` icons + `recharts` 7-day activity chart
-- One-way data flow: `../01-mistake-bank/mistakes.csv` -> `npm run sync` (validates every row) -> `data/questions.json` (never edit by hand)
-- Browser `localStorage` only via `src/lib/storage.ts`. Deploy free on Vercel.
+- Next.js 15 (App Router) + TypeScript + Tailwind CSS v4 — `lucide-react` icons + `recharts`
+- FastAPI + SQLAlchemy + Alembic backend in `03-backend` (SQLite today; Postgres when real concurrent load justifies it)
+- One-way content flow: `../01-mistake-bank/mistakes.csv` -> `npm run sync` (validates every row) -> `data/questions.json` (never edit by hand)
+- Frontend keeps `localStorage` (via `src/lib/storage.ts`) + a local mock engine as an **offline fallback**; `src/lib/mockApi.ts` prefers the FastAPI backend and fails over to local.
 
 ## Folder Layout
 ```
@@ -24,8 +30,11 @@
 - `npm run dev` / `npm run dev:mobile` — Local dev / LAN phone testing
 - `npm test` && `npx tsc --noEmit` && `npm run build` — Verify before deploying
 
-## DO NOT BUILD
-- Login / accounts / multi-user features
-- Backend server, database, or cloud storage
-- Payments, admin dashboard, or native Flutter app
-- Writing questions from scratch when real material exists
+## DO NOT BUILD YET (add only when a real requirement appears)
+- Postgres / Redis / Celery / microservices — stay on SQLite + a single FastAPI process until concurrent students actually strain it
+- Third-party auth providers, payments, or an admin dashboard — build accounts with the simplest server-side session/hashing first
+- Native Flutter app — web first
+
+## NEVER BUILD
+- Writing exam questions from scratch when real material exists (content must trace to a real source)
+- Answer keys or official score computation in the browser — those live on the backend only

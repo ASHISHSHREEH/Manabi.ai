@@ -1,13 +1,31 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Check, Pencil, Play, X } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Eye,
+  EyeOff,
+  Layers,
+  Pencil,
+  Play,
+  RotateCw,
+  X,
+} from "lucide-react";
 import { StudyCalendar } from "@/components/calendar/StudyCalendar";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
-import type { DailyActivityMap, LastPracticeSession, Question } from "@/types/question";
+import { useI18n } from "@/lib/i18n";
+import { isChoiceCorrect, stripChoiceLabel } from "@/lib/quiz";
+import type {
+  DailyActivityMap,
+  LastPracticeSession,
+  ProgressMap,
+  Question,
+} from "@/types/question";
 
 interface StudyHubProps {
   questions: Question[];
+  progress: ProgressMap;
   selectedExam: string;
   onSelectExam: (exam: string) => void;
   snapshot: LevelSnapshot;
@@ -22,6 +40,7 @@ interface StudyHubProps {
   examDates: Record<string, string>;
   lastBackupAt?: string;
   lastSession?: LastPracticeSession;
+  onRecordFlashcardAnswer: (questionId: string, isCorrect: boolean) => void;
   onUpdateProfileName: (name: string) => void;
   onUpdateExamDate: (exam: string, dateIso: string) => void;
   onExportBackup: () => void;
@@ -71,12 +90,11 @@ const EXAM_SHORT_NAME: Record<string, string> = {
   N1: "N1",
 };
 
-function formatDateHeader(date: Date): string {
-  const weekday = date
-    .toLocaleDateString("en-US", { weekday: "long" })
-    .toUpperCase();
+function formatDateHeader(date: Date, locale: string): string {
+  const loc = locale === "ja" ? "ja-JP" : "en-US";
+  const weekday = date.toLocaleDateString(loc, { weekday: "long" }).toUpperCase();
   const monthDay = date
-    .toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    .toLocaleDateString(loc, { month: "short", day: "numeric" })
     .toUpperCase();
   return `${weekday} · ${monthDay}`;
 }
@@ -94,11 +112,7 @@ function formatShortDate(dateIso: string): string {
 function computeDaysUntil(dateIso: string, now: Date): number | null {
   const target = new Date(`${dateIso}T00:00:00`);
   if (Number.isNaN(target.getTime())) return null;
-  const todayMidnight = new Date(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  );
+  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   return Math.round((target.getTime() - todayMidnight.getTime()) / 86_400_000);
 }
 
@@ -114,6 +128,7 @@ function formatRelativeBackup(iso: string | undefined, now: Date): string {
 
 export function StudyHub({
   questions,
+  progress,
   selectedExam,
   onSelectExam,
   snapshot,
@@ -128,6 +143,7 @@ export function StudyHub({
   examDates,
   lastBackupAt,
   lastSession,
+  onRecordFlashcardAnswer,
   onUpdateProfileName,
   onUpdateExamDate,
   onExportBackup,
@@ -137,11 +153,16 @@ export function StudyHub({
   onOpenStats,
   onOpenMock,
 }: StudyHubProps) {
+  const { locale, t } = useI18n();
   const [mountedNow, setMountedNow] = useState<Date | null>(null);
   const [editingDate, setEditingDate] = useState(false);
   const [draftDate, setDraftDate] = useState("");
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState(profileName);
+
+  // Interactive quick flashcard state
+  const [flashcardIdx, setFlashcardIdx] = useState(0);
+  const [flashcardFlipped, setFlashcardFlipped] = useState(false);
 
   useEffect(() => {
     setMountedNow(new Date());
@@ -150,6 +171,11 @@ export function StudyHub({
   useEffect(() => {
     setDraftName(profileName);
   }, [profileName]);
+
+  useEffect(() => {
+    setFlashcardIdx(0);
+    setFlashcardFlipped(false);
+  }, [selectedExam]);
 
   const countdownExam = selectedExam === "ALL" ? "N2" : selectedExam;
   const countdownDateIso = examDates[countdownExam] ?? "";
@@ -165,7 +191,7 @@ export function StudyHub({
   const secondaryTargets = useMemo(() => {
     const base = ["N2", "JFT", "N1"];
     const others = base.filter((e) => e !== selectedExam);
-    return others.map((e) => (e === "JFT" ? "JFT-Basic" : e)).join(" and ");
+    return others.map((e) => (e === "JFT" ? "JFT-Basic" : e)).join(" / ");
   }, [selectedExam]);
 
   const seenPct =
@@ -176,7 +202,7 @@ export function StudyHub({
       : 0;
   const dailyRemaining = Math.max(0, dailyTarget - todayAnswered);
 
-  // Order sections weakest-first: attempted sections by accuracy asc, then unattempted populated sections, then empty.
+  // Order sections weakest-first
   const orderedSections = useMemo(() => {
     return [...snapshot.sections].sort((a, b) => {
       const aEmpty = a.total === 0 ? 1 : 0;
@@ -199,7 +225,6 @@ export function StudyHub({
     [orderedSections]
   );
 
-  // Determine Continue step target
   const continueTarget = useMemo(() => {
     if (lastSession) {
       const matchingSec = snapshot.sections.find(
@@ -224,9 +249,39 @@ export function StudyHub({
       : null;
   }, [lastSession, selectedExam, snapshot.sections]);
 
+  // Flashcard deck prioritized by due wrong answers -> unseen -> remaining in scope
+  const flashcardDeck = useMemo(() => {
+    const scoped =
+      selectedExam === "ALL"
+        ? questions
+        : questions.filter((q) => q.exam.toUpperCase() === selectedExam.toUpperCase());
+    const wrong = scoped.filter((q) => {
+      const r = progress[q.id];
+      return r && r.times_seen > 0 && !r.last_correct;
+    });
+    const unseen = scoped.filter((q) => !progress[q.id]?.times_seen);
+    const mastered = scoped.filter((q) => progress[q.id]?.last_correct);
+    return [...wrong, ...unseen, ...mastered];
+  }, [questions, progress, selectedExam]);
+
+  const activeFlashcard =
+    flashcardDeck.length > 0
+      ? flashcardDeck[flashcardIdx % flashcardDeck.length]
+      : undefined;
+
+  const activeFlashcardAnswer = useMemo(() => {
+    if (!activeFlashcard) return "";
+    const matchIdx = activeFlashcard.choices.findIndex((c, idx) =>
+      isChoiceCorrect(activeFlashcard, c, idx)
+    );
+    if (matchIdx >= 0) {
+      return stripChoiceLabel(activeFlashcard.choices[matchIdx]);
+    }
+    return stripChoiceLabel(activeFlashcard.answer);
+  }, [activeFlashcard]);
+
   const smartSessionSize = Math.min(20, Math.max(snapshot.total, 1));
 
-  // Level counts across full bank
   const examCounts = useMemo(() => {
     const counts: Record<string, number> = { ALL: questions.length };
     for (const q of questions) {
@@ -235,7 +290,6 @@ export function StudyHub({
     return counts;
   }, [questions]);
 
-  // Weekly chart scaling
   const weeklyTotal = weeklySeries.reduce((s, d) => s + d.answered, 0);
   const maxChartVal = Math.max(
     dailyTarget,
@@ -259,6 +313,13 @@ export function StudyHub({
     setEditingName(false);
   }
 
+  function handleRateFlashcard(isCorrect: boolean) {
+    if (!activeFlashcard) return;
+    onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
+    setFlashcardFlipped(false);
+    setFlashcardIdx((i) => i + 1);
+  }
+
   const weakName = weakestSection
     ? (SECTION_LABELS[weakestSection.section]?.name ?? weakestSection.section)
     : "Practice";
@@ -271,23 +332,23 @@ export function StudyHub({
     : "Grammar";
 
   return (
-    <div className="flex flex-col gap-4 md:gap-5">
-      {/* 1. Greeting + Indigo Exam Countdown */}
+    <div className="flex flex-col gap-5 md:gap-6">
+      {/* 1. Greeting + Navy-to-Brand Exam Countdown */}
       <section className="flex flex-wrap items-stretch gap-4 md:gap-5">
         <div className="flex min-w-0 flex-[999_1_420px] flex-col justify-center gap-1 md:gap-2">
           <div className="text-[11px] font-bold tracking-[0.08em] text-slate-500">
-            {mountedNow ? formatDateHeader(mountedNow) : "STUDY DASHBOARD"}
+            {mountedNow ? formatDateHeader(mountedNow, locale) : "STUDY DASHBOARD"}
           </div>
           <h1 className="m-0 text-[26px] leading-[1.2] font-bold text-slate-900 md:text-[32px]">
-            Okaeri, {profileName}
+            {t("hub.greeting")}, {profileName}
           </h1>
           <p className="m-0 text-sm text-slate-600 md:text-[15px]">
-            Main target:{" "}
+            {t("hub.mainTarget")}:{" "}
             <strong className="font-bold text-slate-900">{examFullLabel}</strong>
             {secondaryTargets && (
               <span className="hidden md:inline">
                 {" "}
-                · also preparing {secondaryTargets}
+                · {t("hub.alsoPreparing")} {secondaryTargets}
               </span>
             )}
           </p>
@@ -295,18 +356,20 @@ export function StudyHub({
 
         <div
           className="flex flex-[1_1_340px] flex-col gap-2.5 rounded-2xl p-4 text-white shadow-sm md:gap-3 md:p-5"
-          style={{ background: "linear-gradient(135deg, #4338ca, #4f46e5)" }}
+          style={{
+            background: "linear-gradient(135deg, var(--color-nav), var(--color-brand))",
+          }}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-bold tracking-[0.08em] text-white/85">
-              EXAM COUNTDOWN
+              {t("hub.examCountdown")}
             </span>
             <button
               type="button"
               onClick={() => (editingDate ? setEditingDate(false) : openDateEditor())}
               className="cursor-pointer text-[13px] text-white underline hover:text-white/90"
             >
-              {editingDate ? "Cancel" : "Edit date"}
+              {editingDate ? t("common.cancel") : t("hub.editDate")}
             </button>
           </div>
 
@@ -322,10 +385,10 @@ export function StudyHub({
               <button
                 type="button"
                 onClick={handleSaveDate}
-                className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg bg-white px-3 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg bg-white px-3 text-xs font-bold text-brand-strong hover:bg-brand-soft"
               >
                 <Check className="h-3.5 w-3.5" />
-                Save
+                {t("common.save")}
               </button>
               {countdownDateIso && (
                 <button
@@ -337,7 +400,7 @@ export function StudyHub({
                   className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg bg-white/20 px-2.5 text-xs font-semibold text-white hover:bg-white/30"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Clear
+                  {t("common.clear")}
                 </button>
               )}
             </div>
@@ -348,15 +411,17 @@ export function StudyHub({
               </span>
               <span className="text-sm text-white/85 md:text-[15px]">
                 {daysLeft !== null
-                  ? `days to ${countdownExamFull} · ${formatShortDate(countdownDateIso)}`
-                  : `Set target date for ${countdownExamFull}`}
+                  ? `${t("hub.daysTo")} ${countdownExamFull} · ${formatShortDate(countdownDateIso)}`
+                  : `${t("hub.setTargetDate")} ${countdownExamFull}`}
               </span>
             </div>
           )}
 
           <div className="flex flex-col gap-1.5">
             <div className="flex justify-between text-[13px] text-white/85">
-              <span>{examShortLabel} questions seen</span>
+              <span>
+                {examShortLabel} {t("hub.questionsSeen")}
+              </span>
               <span className="font-bold text-white tabular-nums">
                 {snapshot.seen}/{snapshot.total}
               </span>
@@ -382,10 +447,10 @@ export function StudyHub({
               id="today-plan-heading"
               className="m-0 text-[17px] font-bold text-slate-900 md:text-lg"
             >
-              Today&apos;s plan
+              {t("hub.todaysPlan")}
             </h2>
             <p className="mt-1 hidden text-[13px] text-slate-500 md:block">
-              Built from your due reviews, last session and weakest section
+              {t("hub.todaysPlan.sub")}
             </p>
           </div>
 
@@ -393,10 +458,10 @@ export function StudyHub({
             type="button"
             onClick={onStartSmartSession}
             disabled={snapshot.total === 0}
-            className="hidden h-12 cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-5 text-[15px] font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex"
+            className="hidden h-12 cursor-pointer items-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-bold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex"
           >
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            Start session · {smartSessionSize} questions
+            {t("hub.startSession")} · {smartSessionSize} {t("hub.questionsUnit")}
           </button>
         </div>
 
@@ -413,13 +478,13 @@ export function StudyHub({
               })
             }
             disabled={snapshot.total === 0}
-            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
+            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[13px] font-bold text-indigo-700 md:hidden">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-bold text-brand-strong md:hidden">
               1
             </span>
             <span className="hidden text-[11px] font-bold tracking-[0.08em] text-slate-500 md:block">
-              1 · REVIEW
+              1 · {t("hub.step.review")}
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:w-full">
@@ -439,8 +504,8 @@ export function StudyHub({
               className="h-4 w-4 shrink-0 text-slate-500 md:hidden"
               aria-hidden="true"
             />
-            <span className="mt-1 hidden text-[13px] font-bold text-indigo-700 md:inline">
-              {wrongCount > 0 ? "Review now →" : "Start drill →"}
+            <span className="mt-1 hidden text-[13px] font-bold text-brand-strong md:inline">
+              {wrongCount > 0 ? t("hub.reviewNow") : t("hub.startDrill")} →
             </span>
           </button>
 
@@ -457,13 +522,13 @@ export function StudyHub({
                 limit: 20,
               });
             }}
-            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
+            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[13px] font-bold text-indigo-700 md:hidden">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-bold text-brand-strong md:hidden">
               2
             </span>
             <span className="hidden text-[11px] font-bold tracking-[0.08em] text-slate-500 md:block">
-              2 · CONTINUE
+              2 · {t("hub.step.continue")}
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:w-full">
@@ -483,8 +548,8 @@ export function StudyHub({
               className="h-4 w-4 shrink-0 text-slate-500 md:hidden"
               aria-hidden="true"
             />
-            <span className="mt-1 hidden text-[13px] font-bold text-indigo-700 md:inline">
-              Resume →
+            <span className="mt-1 hidden text-[13px] font-bold text-brand-strong md:inline">
+              {t("common.resume")} →
             </span>
           </button>
 
@@ -501,13 +566,13 @@ export function StudyHub({
                 limit: 5,
               });
             }}
-            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
+            className="flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-brand/40 hover:bg-brand-soft/60 disabled:cursor-not-allowed disabled:opacity-50 md:flex-col md:items-start md:justify-between md:gap-1.5 md:p-3.5"
           >
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-[13px] font-bold text-indigo-700 md:hidden">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[13px] font-bold text-brand-strong md:hidden">
               3
             </span>
             <span className="hidden text-[11px] font-bold tracking-[0.08em] text-slate-500 md:block">
-              3 · STRENGTHEN
+              3 · {t("hub.step.strengthen")}
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:w-full">
@@ -527,8 +592,8 @@ export function StudyHub({
               className="h-4 w-4 shrink-0 text-slate-500 md:hidden"
               aria-hidden="true"
             />
-            <span className="mt-1 hidden text-[13px] font-bold text-indigo-700 md:inline">
-              Practice 5 →
+            <span className="mt-1 hidden text-[13px] font-bold text-brand-strong md:inline">
+              {t("hub.practice5")} →
             </span>
           </button>
         </div>
@@ -537,44 +602,44 @@ export function StudyHub({
           type="button"
           onClick={onStartSmartSession}
           disabled={snapshot.total === 0}
-          className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-indigo-600 text-[15px] font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
+          className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-bold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-          Start session · {smartSessionSize} questions
+          {t("hub.startSession")} · {smartSessionSize} {t("hub.questionsUnit")}
         </button>
       </section>
 
       {/* 3. Today's numbers (4 KPI cards) */}
       <section
-        aria-label="Today's numbers"
+        aria-label={t("hub.todaysNumbers")}
         className="grid grid-cols-2 gap-3 md:grid-cols-4"
       >
         <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5">
           <span className="text-[13px] font-semibold text-slate-500">
-            Daily goal
+            {t("hub.kpi.dailyGoal")}
           </span>
           <span className="text-[22px] leading-[1.1] font-bold text-slate-900 tabular-nums md:text-[26px]">
             {todayAnswered}/{dailyTarget}
           </span>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-1.5 rounded-full bg-indigo-600 transition-all duration-500"
+              className="h-1.5 rounded-full bg-brand transition-all duration-500"
               style={{ width: `${dailyPct}%` }}
             />
           </div>
           <span className="text-xs text-slate-500">
             {dailyRemaining > 0
-              ? `${dailyRemaining} more today`
-              : "Daily goal complete"}
+              ? `${dailyRemaining} ${t("hub.kpi.moreToday")}`
+              : t("hub.kpi.goalDone")}
           </span>
         </div>
 
         <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5">
           <span className="text-[13px] font-semibold text-slate-500">
-            Streak
+            {t("hub.kpi.streak")}
           </span>
           <span className="text-[22px] leading-[1.1] font-bold text-slate-900 tabular-nums md:text-[26px]">
-            {streakDays} {streakDays === 1 ? "day" : "days"}
+            {streakDays}d
           </span>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
@@ -583,64 +648,65 @@ export function StudyHub({
             />
           </div>
           <span className="text-xs text-slate-500">
-            Best: {bestStreakDays} {bestStreakDays === 1 ? "day" : "days"}
+            {t("hub.kpi.best")}: {bestStreakDays}d
           </span>
         </div>
 
         <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5">
           <span className="text-[13px] font-semibold text-slate-500">
-            Accuracy · {examShortLabel}
+            {t("hub.kpi.accuracy")} · {examShortLabel}
           </span>
           <span className="text-[22px] leading-[1.1] font-bold text-slate-900 tabular-nums md:text-[26px]">
             {snapshot.attempts > 0 ? `${snapshot.accuracyPct}%` : "—"}
           </span>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-1.5 rounded-full bg-indigo-600 transition-all duration-500"
+              className="h-1.5 rounded-full bg-brand transition-all duration-500"
               style={{
                 width: `${snapshot.attempts > 0 ? snapshot.accuracyPct : 0}%`,
               }}
             />
           </div>
           <span className="text-xs text-slate-500">
-            {snapshot.correct}/{snapshot.attempts} answers
+            {snapshot.correct}/{snapshot.attempts} {t("hub.kpi.answers")}
           </span>
         </div>
 
         <div className="flex flex-col gap-1.5 rounded-2xl border border-slate-200 bg-white p-3.5">
           <span className="text-[13px] font-semibold text-slate-500">
-            Seen · {examShortLabel}
+            {t("hub.kpi.seen")} · {examShortLabel}
           </span>
           <span className="text-[22px] leading-[1.1] font-bold text-slate-900 tabular-nums md:text-[26px]">
             {snapshot.seen}/{snapshot.total}
           </span>
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div
-              className="h-1.5 rounded-full bg-indigo-600 transition-all duration-500"
+              className="h-1.5 rounded-full bg-brand transition-all duration-500"
               style={{ width: `${seenPct}%` }}
             />
           </div>
           <span className="text-xs text-slate-500">
-            {Math.max(0, snapshot.total - snapshot.seen)} never seen
+            {Math.max(0, snapshot.total - snapshot.seen)} {t("hub.kpi.neverSeen")}
           </span>
         </div>
       </section>
 
       {/* 4. Last 7 days Chart + Weak areas */}
       <section className="flex flex-wrap gap-4 md:gap-5">
-        {/* Left: Last 7 days */}
         <div className="flex min-w-0 flex-[3_1_420px] flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:gap-4 md:p-5">
           <div className="flex items-baseline justify-between gap-2">
             <button
               type="button"
               onClick={onOpenStats}
-              className="m-0 cursor-pointer text-left text-[17px] font-bold text-slate-900 hover:text-indigo-700 md:text-lg"
+              className="m-0 cursor-pointer text-left text-[17px] font-bold text-slate-900 hover:text-brand-strong md:text-lg"
             >
-              Last 7 days
+              {t("hub.last7days")}
             </button>
             <span className="text-xs text-slate-500 md:text-[13px]">
-              <span className="hidden md:inline">{weeklyTotal} questions · </span>
-              target {dailyTarget}/day
+              <span className="hidden md:inline">
+                {weeklyTotal} {t("hub.questionsUnit")} ·{" "}
+              </span>
+              {dailyTarget} {t("hub.targetPerDay")}
             </span>
           </div>
 
@@ -672,7 +738,7 @@ export function StudyHub({
                 day.answered === 0
                   ? "bg-slate-200"
                   : isToday
-                    ? "bg-indigo-700"
+                    ? "bg-brand-strong"
                     : "bg-indigo-300";
               return (
                 <div
@@ -709,9 +775,9 @@ export function StudyHub({
         <div className="flex min-w-0 flex-[2_1_300px] flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:gap-3.5 md:p-5">
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="m-0 text-[17px] font-bold text-slate-900 md:text-lg">
-              Weak areas · {examShortLabel}
+              {t("hub.weakAreas")} · {examShortLabel}
             </h2>
-            <span className="text-[13px] text-slate-500">accuracy</span>
+            <span className="text-[13px] text-slate-500">{t("hub.accuracyLabel")}</span>
           </div>
 
           <div className="flex flex-col gap-3">
@@ -741,7 +807,7 @@ export function StudyHub({
                   <div className="flex justify-between text-sm">
                     <span className="font-semibold text-slate-900">
                       {label.name}{" "}
-                      <span className="font-normal text-slate-500">
+                      <span className="jp-text font-normal text-slate-500">
                         {label.jp}
                       </span>
                     </span>
@@ -751,7 +817,7 @@ export function StudyHub({
                   </div>
                   <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-1.5 rounded-full bg-indigo-600 transition-all duration-500"
+                      className="h-1.5 rounded-full bg-brand transition-all duration-500"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
@@ -772,14 +838,131 @@ export function StudyHub({
                 missedOnly: false,
               });
             }}
-            className="mt-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-indigo-50 px-4 text-sm font-bold text-indigo-700 transition-colors hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-brand-soft px-4 text-sm font-bold text-brand-strong transition-colors hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Practice weakest · {weakName}
+            {t("hub.practiceWeakest")} · {weakName}
           </button>
         </div>
       </section>
 
-      {/* 4b. Study & Exam Calendar */}
+      {/* 4b. Interactive Flashcard Quick Review */}
+      {activeFlashcard && (
+        <section
+          aria-labelledby="flashcard-review-heading"
+          className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:gap-4 md:p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <div className="flex items-center gap-2">
+                <Layers className="h-4 w-4 text-brand" aria-hidden="true" />
+                <h2
+                  id="flashcard-review-heading"
+                  className="m-0 text-[17px] font-bold text-slate-900 md:text-lg"
+                >
+                  {t("hub.flashcard.title")}
+                </h2>
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {t("hub.flashcard.sub")}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand-strong">
+                {activeFlashcard.exam} · {activeFlashcard.section}
+              </span>
+              <span
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                  progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
+                    ? "bg-rose-50 text-rose-700"
+                    : "bg-slate-100 text-slate-600"
+                }`}
+              >
+                {progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
+                  ? t("hub.flashcard.dueBadge")
+                  : t("hub.flashcard.newBadge")}
+              </span>
+            </div>
+          </div>
+
+          {locale === "ne" && (
+            <p className="rounded-xl bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
+              {t("hub.flashcard.neNote")}
+            </p>
+          )}
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 md:p-5">
+            <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
+              {activeFlashcard.question}
+            </p>
+
+            {flashcardFlipped && (
+              <div className="mt-4 space-y-2 border-t border-slate-200 pt-3">
+                <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-900">
+                  <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  <span className="jp-text">{activeFlashcardAnswer}</span>
+                </div>
+                {activeFlashcard.explanation && (
+                  <p className="jp-text m-0 text-sm text-slate-700">
+                    {activeFlashcard.explanation}
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setFlashcardFlipped((f) => !f)}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-nav px-4 text-xs font-bold text-white transition-colors hover:bg-nav-soft"
+              >
+                {flashcardFlipped ? (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                {flashcardFlipped ? t("hub.flashcard.hide") : t("hub.flashcard.flip")}
+              </button>
+
+              {flashcardFlipped && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => handleRateFlashcard(false)}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                  >
+                    {t("hub.flashcard.stillLearning")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleRateFlashcard(true)}
+                    className="inline-flex h-10 cursor-pointer items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 text-xs font-bold text-emerald-700 hover:bg-emerald-100"
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    {t("hub.flashcard.gotIt")}
+                  </button>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setFlashcardFlipped(false);
+                setFlashcardIdx((i) => i + 1);
+              }}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+              {t("hub.flashcard.next")}
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 4c. Study & Exam Calendar */}
       <StudyCalendar
         dailyActivity={dailyActivity}
         dailyTarget={dailyTarget}
@@ -793,27 +976,27 @@ export function StudyHub({
         aria-labelledby="quick-practice-heading"
         className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:gap-3.5 md:p-5"
       >
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2
             id="quick-practice-heading"
             className="m-0 text-[17px] font-bold text-slate-900 md:text-lg"
           >
-            Quick practice
+            {t("hub.quickPractice")}
           </h2>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onOpenMock}
-              className="cursor-pointer rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+              className="cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-strong hover:bg-indigo-100"
             >
-              Timed Mock Exam →
+              {t("hub.timedMock")} →
             </button>
             <button
               type="button"
               onClick={onOpenBank}
-              className="cursor-pointer text-xs font-semibold text-slate-600 hover:text-indigo-700 hover:underline"
+              className="cursor-pointer text-xs font-semibold text-slate-600 hover:text-brand-strong hover:underline"
             >
-              Browse {snapshot.total} Qs
+              {t("hub.browseBank")} ({snapshot.total})
             </button>
           </div>
         </div>
@@ -830,7 +1013,7 @@ export function StudyHub({
                 onClick={() => onSelectExam(lvl.id)}
                 className={`inline-flex h-11 min-w-[52px] cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition-colors md:px-4 ${
                   active
-                    ? "border-indigo-600 bg-indigo-600 text-white"
+                    ? "border-brand bg-brand text-white"
                     : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
@@ -870,11 +1053,11 @@ export function StudyHub({
                 className={`flex min-h-[64px] flex-col items-start justify-center gap-0.5 rounded-xl border px-3 py-2 text-left transition-colors md:px-3.5 ${
                   isEmpty
                     ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500"
-                    : "cursor-pointer border-slate-300 bg-white text-slate-900 hover:border-indigo-400 hover:bg-indigo-50/40"
+                    : "cursor-pointer border-slate-300 bg-white text-slate-900 hover:border-brand hover:bg-brand-soft/50"
                 }`}
               >
                 <span className="text-sm font-bold">{label.name}</span>
-                <span className="text-xs text-slate-500">
+                <span className="jp-text text-xs text-slate-500">
                   {isEmpty ? `Empty · ${label.jp}` : `${sec.total} · ${label.jp}`}
                 </span>
               </button>
@@ -890,7 +1073,7 @@ export function StudyHub({
         className="flex flex-wrap items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 md:gap-5 md:p-5"
       >
         <div className="flex flex-[1_1_220px] items-center gap-3.5">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-lg font-bold text-indigo-800">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand-soft text-lg font-bold text-brand-strong">
             {(profileName.trim()[0] || "A").toUpperCase()}
           </div>
           <div className="min-w-0">
@@ -907,9 +1090,9 @@ export function StudyHub({
                 <button
                   type="button"
                   onClick={handleSaveName}
-                  className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-indigo-600 px-2.5 text-xs font-bold text-white"
+                  className="inline-flex h-8 cursor-pointer items-center rounded-lg bg-brand px-2.5 text-xs font-bold text-white"
                 >
-                  Save
+                  {t("common.save")}
                 </button>
               </div>
             ) : (
@@ -933,9 +1116,9 @@ export function StudyHub({
             <button
               type="button"
               onClick={onOpenStats}
-              className="cursor-pointer text-left text-[13px] text-slate-500 hover:text-indigo-700"
+              className="cursor-pointer text-left text-[13px] text-slate-500 hover:text-brand-strong"
             >
-              Daily target {dailyTarget} · stored on this device
+              {t("hub.profile.targetPrefix")} {dailyTarget} · {t("hub.profile.storedDevice")}
             </button>
           </div>
         </div>
@@ -963,7 +1146,7 @@ export function StudyHub({
                     : "bg-slate-100 text-slate-500"
                 }`}
               >
-                {ex.label} · {dateVal ? formatShortDate(dateVal) : "no date set"}
+                {ex.label} · {dateVal ? formatShortDate(dateVal) : t("hub.profile.noDate")}
               </button>
             );
           })}
@@ -978,7 +1161,7 @@ export function StudyHub({
             onClick={onExportBackup}
             className="h-11 cursor-pointer rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:bg-slate-50"
           >
-            Export
+            {t("common.export")}
           </button>
         </div>
       </section>

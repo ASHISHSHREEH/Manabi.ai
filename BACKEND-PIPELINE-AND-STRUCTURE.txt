@@ -1,25 +1,36 @@
 ===========================================================================
  MANABI PREP (JFT / JLPT Exam Prep)
  Backend / Data Pipeline & Project Structure Guide
- Last updated: 2026-11-20
+ Last updated: 2026-11-27
 ===========================================================================
 
 ---------------------------------------------------------------------------
-1. ARCHITECTURE MODEL (LOCAL-FIRST, NO RUNTIME BACKEND SERVER)
+1. ARCHITECTURE MODEL (MULTI-TIER PRODUCT: CONTENT -> FRONTEND -> BACKEND)
 ---------------------------------------------------------------------------
-This project intentionally uses a zero-server, static build-time data
-pipeline instead of a runtime backend API or database:
+Manabi Prep is a multi-student product built in three tiers. The static
+build-time content pipeline (below) is how question CONTENT ships; a FastAPI
+backend handles timed mock-exam scoring and, as it lands, accounts/progress.
+(The product is multi-student by design; login is not wired up yet, so the
+backend currently runs as a single seeded student "student-default".)
 
-  - No backend HTTP server, REST/GraphQL API routes, auth, or SQL/NoSQL DB.
-  - All question content lives in one CSV spreadsheet:
+  - Content: all questions live in one CSV spreadsheet today:
       01-mistake-bank/mistakes.csv
+    (planned: split into one questions.csv per level under 01-question-bank/).
   - A Node.js validation and build script compiles that CSV into static
     read-only JSON inside the Next.js app:
       02-web-app/scripts/sync-mistakes.mjs  -->  02-web-app/data/questions.json
-  - The Next.js App Router page imports data/questions.json statically and
-    passes the Question[] array into the client UI.
-  - All user progress, streaks, daily activity, targets, and backups live
-    in the browser via window.localStorage (isolated inside storage.ts).
+  - The Next.js App Router page imports data/questions.json statically for
+    practice / quiz / browse, and passes the Question[] array into the UI.
+  - Backend: a FastAPI + SQLAlchemy service (03-backend) runs TIMED MOCK EXAMS,
+    grades them server-side with each exam's real scoring rules, and keeps
+    answer keys private. SQLite today; Postgres via DATABASE_URL. The
+    authoritative backend reference is 03-backend/BACKEND-AND-DATABASE.txt.
+  - The frontend calls the backend via src/lib/mockApi.ts and FAILS OVER to a
+    local in-browser mock engine when the API is unreachable (the live Vercel
+    site uses the fallback until the backend is deployed).
+  - localStorage (via storage.ts) holds practice progress, streaks, daily
+    activity, targets, and backups as a NON-AUTHORITATIVE offline cache;
+    official mock-exam scores are owned by the backend.
 
 One-way data flow:
 
@@ -58,12 +69,19 @@ d:\My projects\JFT\
 ├── PROJECT-OVERVIEW.txt               # Beginner-friendly overview
 ├── BACKEND-PIPELINE-AND-STRUCTURE.txt # This technical pipeline reference
 │
+├── 03-backend/                        # FastAPI + SQLAlchemy mock-exam & scoring API
+│   ├── app/                           # main.py, routers/, services/, models.py, schemas.py
+│   ├── alembic/                       # DB migrations (SQLite default; Postgres via DATABASE_URL)
+│   ├── tests/                         # pytest (test_mock_engine.py)
+│   └── BACKEND-AND-DATABASE.txt       # Authoritative backend/database reference
+│   # API: /health + /api/v1/{exams,attempts,mistakes}  (title "Manabi Prep Mock Exam API")
+│
 ├── 00-targets/
 │   └── targets.md                     # Target exam dates & baseline notes
 │
 ├── 01-mistake-bank/
 │   ├── README.md                      # Spreadsheet column documentation
-│   ├── mistakes.csv                   # Master source of truth (550 questions)
+│   ├── mistakes.csv                   # Master source of truth (804 questions)
 │   ├── mistakes.backup.csv            # CSV snapshot backup
 │   └── quiz.html                      # Legacy standalone Phase 1 HTML quiz
 │
@@ -85,7 +103,7 @@ d:\My projects\JFT\
     │   └── sync-mistakes.test.mjs     # Unit tests for CSV parsing & validation
     │
     ├── data/
-    │   └── questions.json             # Generated 550-question JSON dataset
+    │   └── questions.json             # Generated 804-question JSON dataset
     │
     └── src/
         ├── types/
@@ -196,9 +214,9 @@ Step 4 — Emit Output JSON
     }
 
   Current validated dataset totals in data/questions.json:
-    Total:      550 questions
-    By exam:    JFT: 100 | N3: 150 | N2: 150 | N1: 150
-    By section: vocabulary: 310 | grammar: 147 | reading: 68 | listening: 25
+    Total:      804 questions
+    By exam:    JFT: 150 | N4: 150 | N3: 150 | N2: 204 | N1: 150
+    By section: vocabulary: 459 | grammar: 211 | reading: 97 | listening: 37
 
 
 ---------------------------------------------------------------------------
@@ -231,9 +249,12 @@ Handled in pure TypeScript inside 02-web-app/src/lib/quiz.ts:
 
 
 ---------------------------------------------------------------------------
-5. CLIENT-SIDE PERSISTENCE & ANALYTICS PIPELINE
+5. CLIENT-SIDE PERSISTENCE & ANALYTICS PIPELINE (OFFLINE / PRACTICE TIER)
 ---------------------------------------------------------------------------
-All browser persistence goes strictly through 02-web-app/src/lib/storage.ts:
+This tier covers PRACTICE progress only. Official timed mock-exam attempts and
+scores are owned by the backend (03-backend); localStorage is a non-
+authoritative cache and offline fallback. All browser persistence goes
+strictly through 02-web-app/src/lib/storage.ts:
 
   localStorage keys:
     - "jft-exam-prep-progress-v1"     -> ProgressMap (Record<id, QuestionResult>)

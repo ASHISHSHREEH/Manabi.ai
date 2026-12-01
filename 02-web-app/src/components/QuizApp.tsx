@@ -9,6 +9,7 @@ import { MockExamView } from "@/components/mock/MockExamView";
 import { QuizRunner } from "@/components/quiz/QuizRunner";
 import { StatsView } from "@/components/stats/StatsView";
 import { useStudyState } from "@/hooks/useStudyState";
+import { I18nProvider } from "@/lib/i18n";
 import { filterQuestions } from "@/lib/quiz";
 import type { AppView, Question } from "@/types/question";
 
@@ -102,6 +103,7 @@ export default function QuizApp({ questions }: QuizAppProps) {
   const showLevelSwitcher = activeView === "bank";
 
   return (
+    <I18nProvider>
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
       <TopNav
         activeView={activeView}
@@ -125,6 +127,7 @@ export default function QuizApp({ questions }: QuizAppProps) {
         {activeView === "hub" && (
           <StudyHub
             questions={questions}
+            progress={progress}
             selectedExam={selectedExam}
             onSelectExam={setSelectedExam}
             snapshot={levelSnapshot}
@@ -139,6 +142,7 @@ export default function QuizApp({ questions }: QuizAppProps) {
             examDates={examDates}
             lastBackupAt={lastBackupAt}
             lastSession={lastSession}
+            onRecordFlashcardAnswer={recordAnswer}
             onUpdateProfileName={updateProfileName}
             onUpdateExamDate={updateExamDate}
             onExportBackup={exportBackup}
@@ -222,5 +226,6 @@ export default function QuizApp({ questions }: QuizAppProps) {
         />
       )}
     </div>
+    </I18nProvider>
   );
 }

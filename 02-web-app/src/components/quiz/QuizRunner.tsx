@@ -159,7 +159,7 @@ export function QuizRunner({
       {!done && currentQuestion && currentSessionItem && (
         <div className="flex flex-col gap-4">
           <Card className="p-5">
-            <p className="whitespace-pre-wrap text-base leading-relaxed font-medium text-slate-900 sm:text-lg">
+            <p className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl">
               {currentQuestion.question}
             </p>
             {progress[currentQuestion.id] && (
@@ -198,7 +198,7 @@ export function QuizRunner({
                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
                     {idx + 1}
                   </span>
-                  <span>{choice.displayText}</span>
+                  <span className="jp-text">{choice.displayText}</span>
                 </button>
               );
             })}
@@ -219,7 +219,7 @@ export function QuizRunner({
               </p>
 
               {currentQuestion.explanation && (
-                <p className="mt-2 whitespace-pre-wrap leading-relaxed">
+                <p className="jp-text mt-2 whitespace-pre-wrap">
                   {currentQuestion.explanation}
                 </p>
               )}

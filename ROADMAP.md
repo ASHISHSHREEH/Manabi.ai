@@ -1,7 +1,7 @@
-# Personal Japanese Exam Prep App — Roadmap
+# Manabi Prep — Japanese Exam Prep Platform Roadmap
 
-- **User:** Ashish only (personal study tool, free, no other users)
-- **Exams:** JFT-Basic, JLPT N2, JLPT N1
+- **Product:** Multi-student JFT/JLPT prep platform (was a personal tool; now building toward student accounts + centralized progress).
+- **Exams:** JFT-Basic, JLPT N5–N1
 - **Core rule:** One app, many exams. Every question has an `exam` tag (`JFT` / `N2` / `N1` / `N3` / `N4`). More exams = more data, same code.
 
 ## Suggested Study Order
@@ -18,6 +18,7 @@
 - [00-targets/targets.md](00-targets/targets.md) — Phase 0 exam dates, baseline scores, and weakest sections
 - [01-mistake-bank/mistakes.csv](01-mistake-bank/mistakes.csv) — Phase 1 mistake spreadsheet (still no app)
 - [02-web-app/CLAUDE.md](02-web-app/CLAUDE.md) — Phase 2 blueprint (~40 lines, start only after Gate 1)
+- [03-backend/BACKEND-AND-DATABASE.txt](03-backend/BACKEND-AND-DATABASE.txt) — FastAPI mock-exam & scoring API (Phases 5–8 target)
 - [weekly-checks/](weekly-checks/) — Sunday check-ins and study-vs-coding hours tracker
 - [resources/](resources/) — Sample tests, textbook notes, and study materials
 
@@ -59,14 +60,46 @@
 
 ---
 
-## Do Not Build
-- Login / accounts
-- Backend server, database, or cloud storage
-- Payments / paid version
-- Multi-user features
-- Native Flutter app
-- Admin dashboard
+> **Phases 0–4 built the single-user study app. Phases 5–8 turn it into a multi-student product.** Do them in order — each gate protects the next. Payments and the AI Tutor come *after* Phase 8, not before.
+
+### Phase 5 — Accounts & Authentication (`03-backend`) *(first product milestone)*
+- [ ] Email/username + password sign-up and login
+- [ ] Hash passwords (never store plaintext); server-side sessions or tokens
+- [ ] Replace the seeded single `student-default` user with real accounts
+- [ ] Frontend login/logout UI; attach the session to API calls in `mockApi.ts`
+- **GATE 5:** Two different accounts can log in and each sees only its own blank slate
+
+### Phase 6 — Per-Student Data Ownership *(only after Gate 5)*
+- [ ] Scope every attempt, result, progress, and mistake row to a `user_id`
+- [ ] Authorize every private endpoint: reject access to another student's records
+- [ ] Prevent re-submitting or mutating a finalized attempt
+- [ ] Backend tests: student A cannot read or change student B's data
+- **GATE 6:** Ownership tests pass; no private record is reachable cross-account
+
+### Phase 7 — Deploy Backend + Real Database *(only after Gate 6)*
+- [ ] Host the FastAPI process on a real server (not just localhost)
+- [ ] Switch to PostgreSQL via `DATABASE_URL`; run Alembic migrations on deploy
+- [ ] Point the frontend `NEXT_PUBLIC_API_BASE_URL` at the deployed API over HTTPS
+- [ ] Replace local-only mock history with server records; keep `localStorage` as offline cache only
+- **GATE 7:** A student on the live site takes a mock exam graded by the deployed backend, and their history persists across devices
+
+### Phase 8 — Data Protection & Hardening *(only after Gate 7)*
+- [ ] Automated database backups + a tested restore
+- [ ] Keep secrets/DB credentials in env vars; never commit a real `.env`
+- [ ] Rate-limit auth and submission endpoints
+- [ ] Never log passwords, tokens, or secrets
+- **GATE 8:** Backup restore verified; secrets audited out of the repo and logs
+
+---
+
+## Do Not Build Yet (add only when a real requirement appears)
+- Postgres / Redis / Celery / microservices — SQLite + one FastAPI process until concurrent students strain it
+- Third-party auth providers or payments — simplest server-side sessions first
+- Admin dashboard, native Flutter app
+
+## Never Build
 - Writing questions from scratch when real material exists
+- Answer keys or official score computation in the browser — backend only
 
 ## Stop / Pause Rules
 - **Coding hours > Study hours two weeks in a row** -> Stop coding and use the spreadsheet or Anki instead.

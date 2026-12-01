@@ -266,7 +266,7 @@ export function MockRunner({
             </button>
           </div>
 
-          <p className="whitespace-pre-line text-base leading-relaxed font-medium text-slate-900 md:text-lg">
+          <p className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
             {currentQ.prompt}
           </p>
 
@@ -295,7 +295,7 @@ export function MockRunner({
                   >
                     {idx + 1}
                   </span>
-                  <span className="text-[15px] font-medium text-slate-900">
+                  <span className="jp-text text-[15px] font-medium text-slate-900">
                     {opt.text}
                   </span>
                 </button>

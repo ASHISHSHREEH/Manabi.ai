@@ -1,10 +1,12 @@
-# CLAUDE.md — Personal Japanese Exam Prep App
+# CLAUDE.md — Manabi Prep Frontend (02-web-app)
+
+> Frontend tier of the **Manabi Prep** multi-student platform. Backend lives in `../03-backend`; see root `CLAUDE.md` for product-level rules.
 
 ## Stack
-- Next.js 15 (App Router, static prerendered) + TypeScript + Tailwind CSS v4
+- Next.js 15 (App Router) + TypeScript + Tailwind CSS v4
 - `lucide-react` icons + `recharts` 7-day activity chart
-- One-way data flow: `../01-mistake-bank/mistakes.csv` -> `npm run sync` (validates every row) -> `data/questions.json` (never edit by hand)
-- Browser `localStorage` only via `src/lib/storage.ts`. Deploy free on Vercel.
+- One-way content flow: `../01-mistake-bank/mistakes.csv` -> `npm run sync` (validates every row) -> `data/questions.json` (never edit by hand)
+- `localStorage` (via `src/lib/storage.ts`) holds local/offline UI state; `src/lib/mockApi.ts` prefers the FastAPI backend and fails over to the local engine. Deploy on Vercel.
 
 ## Folder Layout
 ```
@@ -24,8 +26,7 @@
 - `npm run dev` / `npm run dev:mobile` — Local dev / LAN phone testing
 - `npm test` && `npx tsc --noEmit` && `npm run build` — Verify before deploying
 
-## DO NOT BUILD
-- Login / accounts / multi-user features
-- Backend server, database, or cloud storage
-- Payments, admin dashboard, or native Flutter app
+## DO NOT BUILD IN THE FRONTEND
+- Official score computation or answer keys — those belong to `03-backend`; the client only renders what the backend returns
+- A second data store — talk to the backend via `mockApi.ts`; `localStorage` is for offline fallback and non-authoritative UI state only
 - Writing questions from scratch when real material exists

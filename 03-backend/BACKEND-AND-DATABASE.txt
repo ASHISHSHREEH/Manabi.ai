@@ -1,7 +1,7 @@
 MANABI PREP - BACKEND & DATABASE REFERENCE
 ==========================================
 Folder: 03-backend/
-Last reviewed: 2026-11-26
+Last reviewed: 2026-11-27
 
 
 1. WHAT THE BACKEND IS
@@ -267,13 +267,19 @@ Works:
   - Full mock exam flow, scoring, mistake bank, per-section progress.
   - 4 engine tests pass.
 
-Missing / known limits:
-  - Not deployed anywhere; the live site uses the in-browser fallback.
+Missing / known limits (each tagged with the ROADMAP phase that closes it; see
+section 10):
   - No login. Every request acts as "student-default". Anyone who knows the API
-    URL could read or add data once it is public.
+    URL could read or add data once it is public.            [ROADMAP Phase 5]
+  - No per-student ownership checks; one user effectively owns every row.
+                                                              [ROADMAP Phase 6]
+  - Not deployed anywhere; still on SQLite; the live site uses the in-browser
+    fallback.                                                 [ROADMAP Phase 7]
+  - No backups, rate limits, or secret-handling hardening yet.[ROADMAP Phase 8]
   - Practice-mode progress, daily activity, tasks and settings are NOT stored
     here; they live only in the browser's localStorage.
   - ai_conversations / ai_messages tables exist but nothing uses them.
+                                                              [after Phase 8]
   - Seeder does not update questions that were edited in questions.json.
 
 Recently fixed:
@@ -304,3 +310,39 @@ Vercel can run this FastAPI app as Python serverless functions, but:
     then a redeploy.
   - Before it is public, add a simple shared secret (API key header) so random
     visitors cannot write to the database.
+
+
+10. ROADMAP CROSS-REFERENCE (PRODUCT PHASE GATES)
+-------------------------------------------------
+The jump from this single-user engine to a multi-student product is tracked as
+gated phases in ../ROADMAP.md (Phases 5-8). Do them in order; each gate
+protects the next. Backend-side summary:
+
+  Phase 5 - Accounts & Authentication
+    Add real sign-up/login, hash passwords, server-side sessions or tokens, and
+    replace the seeded "student-default" user (sections 1, 4) with real
+    accounts. Frontend attaches the session to API calls in mockApi.ts.
+    GATE 5: two accounts log in and each sees only its own data.
+
+  Phase 6 - Per-Student Data Ownership
+    Scope every attempt / result / mistake / progress row (section 5) to a
+    user_id and authorize every private endpoint (section 6). Block mutating a
+    finalized attempt. Add tests that student A cannot read or change
+    student B's data.
+    GATE 6: ownership tests pass; no private record is reachable cross-account.
+
+  Phase 7 - Deploy Backend + Real Database
+    Host the FastAPI process, move to Postgres via DATABASE_URL, run migrations
+    on deploy, and point the web app's NEXT_PUBLIC_API_BASE_URL at it over HTTPS
+    (section 9 has the Vercel/Neon specifics). Server records replace local-only
+    mock history; localStorage stays an offline cache only.
+    GATE 7: a live-site mock exam is graded by the deployed backend and history
+    persists across devices.
+
+  Phase 8 - Data Protection & Hardening
+    Automated DB backups + a tested restore, secrets/DB credentials in env vars,
+    rate limits on auth and submission endpoints, and no secrets in logs.
+    GATE 8: backup restore verified; secrets audited out of the repo and logs.
+
+Payments and the AI tutor (the ai_conversations / ai_messages tables) come
+AFTER Phase 8, not before.
