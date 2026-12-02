@@ -4,9 +4,8 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.config import DEFAULT_USER_ID
 from app.database import get_db
-from app.models import ExamAttempt
+from app.models import ExamAttempt, User
 from app.schemas import (
     AttemptHistoryItem,
     AttemptResultResponse,
@@ -16,6 +15,7 @@ from app.schemas import (
     StartAttemptRequest,
     SubmitAttemptRequest,
 )
+from app.services.auth import get_current_user
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import (
     build_result_response,
@@ -24,12 +24,13 @@ from app.services.exam_engine import (
     start_attempt,
     submit_attempt,
 )
-from app.services.seeder import ensure_default_user
 
 router = APIRouter(prefix="/api/v1/attempts", tags=["attempts"])
 
 
-def _get_attempt_or_404(db: Session, attempt_id: str) -> ExamAttempt:
+def _get_owned_attempt_or_error(
+    db: Session, attempt_id: str, user_id: str
+) -> ExamAttempt:
     attempt = db.scalar(
         select(ExamAttempt)
         .options(selectinload(ExamAttempt.result))
@@ -37,15 +38,20 @@ def _get_attempt_or_404(db: Session, attempt_id: str) -> ExamAttempt:
     )
     if attempt is None:
         raise HTTPException(status_code=404, detail="Attempt not found")
+    if attempt.user_id != user_id:
+        raise HTTPException(status_code=403, detail="Not authorized to access this exam attempt")
     return attempt
 
 
 @router.get("", response_model=list[AttemptHistoryItem])
-def list_attempts(db: Session = Depends(get_db)) -> list[AttemptHistoryItem]:
+def list_attempts(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[AttemptHistoryItem]:
     attempts = db.scalars(
         select(ExamAttempt)
         .options(selectinload(ExamAttempt.result))
-        .where(ExamAttempt.user_id == DEFAULT_USER_ID)
+        .where(ExamAttempt.user_id == current_user.id)
         .order_by(desc(ExamAttempt.started_at))
         .limit(30)
     ).all()
@@ -77,13 +83,13 @@ def list_attempts(db: Session = Depends(get_db)) -> list[AttemptHistoryItem]:
 @router.post("", response_model=AttemptStateResponse, status_code=201)
 def create_attempt(
     payload: StartAttemptRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AttemptStateResponse:
-    ensure_default_user(db)
     try:
         attempt = start_attempt(
             db,
-            user_id=DEFAULT_USER_ID,
+            user_id=current_user.id,
             exam_code=payload.exam_code,
             mode=payload.mode,
             section=payload.section,
@@ -98,8 +104,12 @@ def create_attempt(
 
 
 @router.get("/{attempt_id}", response_model=AttemptStateResponse)
-def get_attempt(attempt_id: str, db: Session = Depends(get_db)) -> AttemptStateResponse:
-    attempt = _get_attempt_or_404(db, attempt_id)
+def get_attempt(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AttemptStateResponse:
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
     return serialize_attempt_state(db, attempt)
 
 
@@ -108,9 +118,10 @@ def upsert_answer(
     attempt_id: str,
     question_id: str,
     payload: SaveAnswerRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> SaveAnswerResponse:
-    attempt = _get_attempt_or_404(db, attempt_id)
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
     try:
         saved = save_student_answer(
             db,
@@ -139,9 +150,10 @@ def upsert_answer(
 def submit_mock_attempt(
     attempt_id: str,
     payload: SubmitAttemptRequest | None = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AttemptResultResponse:
-    attempt = _get_attempt_or_404(db, attempt_id)
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
     return submit_attempt(
         db,
         attempt=attempt,
@@ -150,8 +162,12 @@ def submit_mock_attempt(
 
 
 @router.get("/{attempt_id}/results", response_model=AttemptResultResponse)
-def get_attempt_results(attempt_id: str, db: Session = Depends(get_db)) -> AttemptResultResponse:
-    attempt = _get_attempt_or_404(db, attempt_id)
+def get_attempt_results(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AttemptResultResponse:
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
     if attempt.result is None:
         raise HTTPException(status_code=400, detail="Attempt has not been submitted yet")
     return build_result_response(db, attempt)

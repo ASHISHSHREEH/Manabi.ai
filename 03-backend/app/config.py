@@ -29,6 +29,13 @@ RAW_CORS = os.getenv(
 )
 CORS_ORIGINS = [origin.strip() for origin in RAW_CORS.split(",") if origin.strip()]
 
+# Session cookie security. Defaults are safe for local HTTP dev; set COOKIE_SECURE=true
+# and COOKIE_SAMESITE=none in production so the httponly cookie is sent over HTTPS and
+# across the frontend/API origins (e.g. Vercel frontend -> separate API host).
+SESSION_COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").strip().lower() in {"1", "true", "yes"}
+_RAW_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
+SESSION_COOKIE_SAMESITE = _RAW_SAMESITE if _RAW_SAMESITE in {"lax", "strict", "none"} else "lax"
+
 DEFAULT_USER_ID = "student-default"
 DEFAULT_USER_EMAIL = "ashish@manabi.local"
 DEFAULT_USER_NAME = "Ashish"

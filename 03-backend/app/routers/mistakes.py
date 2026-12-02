@@ -4,10 +4,10 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import desc, select
 from sqlalchemy.orm import Session
 
-from app.config import DEFAULT_USER_ID
 from app.database import get_db
-from app.models import LearningProgress, MistakeBank, Question
+from app.models import LearningProgress, MistakeBank, Question, User
 from app.schemas import MistakeItemResponse
+from app.services.auth import get_current_user
 
 router = APIRouter(prefix="/api/v1/mistakes", tags=["mistakes"])
 
@@ -16,12 +16,13 @@ router = APIRouter(prefix="/api/v1/mistakes", tags=["mistakes"])
 def list_mistakes(
     status: str | None = "active",
     exam_code: str | None = None,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[MistakeItemResponse]:
     stmt = (
         select(MistakeBank, Question)
         .join(Question, MistakeBank.question_id == Question.id)
-        .where(MistakeBank.user_id == DEFAULT_USER_ID)
+        .where(MistakeBank.user_id == current_user.id)
         .order_by(desc(MistakeBank.wrong_count), desc(MistakeBank.updated_at))
     )
     if status and status != "all":
@@ -48,9 +49,12 @@ def list_mistakes(
 
 
 @router.get("/progress")
-def list_learning_progress(db: Session = Depends(get_db)) -> list[dict]:
+def list_learning_progress(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> list[dict]:
     rows = db.scalars(
-        select(LearningProgress).where(LearningProgress.user_id == DEFAULT_USER_ID)
+        select(LearningProgress).where(LearningProgress.user_id == current_user.id)
     ).all()
     return [
         {

@@ -58,6 +58,18 @@ export interface UserStudyState {
 
 export type AppView = "hub" | "mock" | "quiz" | "bank" | "stats";
 
+export type AuthMode = "loading" | "guest" | "authenticated";
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  display_name: string;
+  daily_target: number;
+  exam_dates: Record<string, string>;
+  last_session?: LastPracticeSession | null;
+  last_backup_at?: string | null;
+}
+
 export interface MockSectionQuota {
   section: string;
   label: string;

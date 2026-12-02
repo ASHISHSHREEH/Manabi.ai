@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
-import { Download, Flame, Target, Trash2, Trophy, Upload } from "lucide-react";
+import { useState } from "react";
+import { Download, Flame, LogIn, ShieldAlert, Target, Trash2, Trophy, UserPlus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StudyCalendar } from "@/components/calendar/StudyCalendar";
@@ -10,6 +10,7 @@ import type { ExamBreakdown, SectionBreakdown, WeeklyDayPoint } from "@/lib/anal
 import type { DailyActivityMap } from "@/types/question";
 
 interface StatsViewProps {
+  isAuthenticated: boolean;
   totalQuestions: number;
   totalAttempts: number;
   uniqueSeen: number;
@@ -24,11 +25,12 @@ interface StatsViewProps {
   onUpdateDailyTarget: (target: number) => void;
   onUpdateExamDate: (exam: string, dateIso: string) => void;
   onExportBackup: () => void;
-  onImportBackup: (rawJson: string) => void;
   onResetProgress: () => void;
+  onOpenAuth: (tab: "login" | "signup") => void;
 }
 
 export function StatsView({
+  isAuthenticated,
   totalQuestions,
   totalAttempts,
   uniqueSeen,
@@ -43,29 +45,39 @@ export function StatsView({
   onUpdateDailyTarget,
   onUpdateExamDate,
   onExportBackup,
-  onImportBackup,
   onResetProgress,
+  onOpenAuth,
 }: StatsViewProps) {
   const [statusMessage, setStatusMessage] = useState("");
 
-  function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        onImportBackup(String(reader.result ?? ""));
-        setStatusMessage("Progress backup imported cleanly.");
-      } catch {
-        setStatusMessage("Invalid JSON backup file.");
-      }
-    };
-    reader.readAsText(file);
-    e.target.value = "";
-  }
-
   return (
     <div className="space-y-5">
+      {!isAuthenticated && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>
+              <strong>Guest Session Stats:</strong> These metrics reflect temporary practice in memory and will clear when you refresh. Sign in to save permanent learning history.
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenAuth("login")}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 font-bold text-slate-800"
+            >
+              <LogIn className="h-3 w-3" /> Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAuth("signup")}
+              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-brand px-2.5 font-bold text-white"
+            >
+              <UserPlus className="h-3 w-3" /> Sign Up
+            </button>
+          </div>
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <Card className="flex items-center justify-between p-4">
           <div>
@@ -170,10 +182,12 @@ export function StatsView({
       <Card className="space-y-4">
         <div>
           <h3 className="text-base font-bold text-slate-900">
-            Daily Goal &amp; Browser Backup
+            Daily Goal &amp; Account Data
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
-            Progress is saved in your browser localStorage. Export a JSON backup anytime.
+            {isAuthenticated
+              ? "Your study progress, mistake bank, and exam attempts are saved securely in Neon PostgreSQL."
+              : "Guest progress is temporary and is never written to localStorage or the database."}
           </p>
         </div>
 
@@ -188,7 +202,7 @@ export function StatsView({
               onClick={() => onUpdateDailyTarget(num)}
               className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
                 dailyTarget === num
-                  ? "border-indigo-600 bg-indigo-600 text-white"
+                  ? "border-brand bg-brand text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               }`}
             >
@@ -197,42 +211,44 @@ export function StatsView({
           ))}
         </div>
 
-        <div className="flex flex-wrap gap-2.5 pt-1">
-          <button
-            type="button"
-            onClick={() => {
-              onExportBackup();
-              setStatusMessage("Downloaded JSON backup.");
-            }}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Export Backup
-          </button>
+        {isAuthenticated ? (
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                onExportBackup();
+                setStatusMessage("Downloaded JSON backup.");
+              }}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-nav px-3.5 py-2 text-xs font-semibold text-white hover:bg-nav-soft"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Export Backup
+            </button>
 
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">
-            <Upload className="h-3.5 w-3.5" />
-            Import Backup
-            <input
-              type="file"
-              accept="application/json,.json"
-              onChange={handleFileChange}
-              className="hidden"
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => {
-              onResetProgress();
-              setStatusMessage("Saved browser progress cleared.");
-            }}
-            className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:ml-auto"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Reset Progress
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => {
+                onResetProgress();
+                setStatusMessage("Student progress cleared from Neon PostgreSQL.");
+              }}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:ml-auto"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Reset Account Progress
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onOpenAuth("signup")}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-3.5 py-2 text-xs font-semibold text-white hover:bg-brand-strong"
+            >
+              <UserPlus className="h-3.5 w-3.5" />
+              Create Account to Save Progress
+            </button>
+          </div>
+        )}
 
         {statusMessage && (
           <p className="text-xs font-medium text-indigo-700">{statusMessage}</p>

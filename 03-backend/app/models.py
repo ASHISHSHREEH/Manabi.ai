@@ -33,11 +33,65 @@ class User(Base):
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     display_name: Mapped[str] = mapped_column(String(100), nullable=False, default="Student")
+    password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    role: Mapped[str] = mapped_column(String(24), nullable=False, default="student")
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     preferred_lang: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     daily_target: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
+    exam_dates_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    last_session_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    last_backup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     attempts: Mapped[list[ExamAttempt]] = relationship(back_populates="user", cascade="all, delete-orphan")
+    sessions: Mapped[list[UserSession]] = relationship(back_populates="user", cascade="all, delete-orphan")
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    user: Mapped[User] = relationship(back_populates="sessions")
+
+
+class StudentQuestionProgress(Base):
+    __tablename__ = "student_question_progress"
+    __table_args__ = (UniqueConstraint("user_id", "question_id", name="uq_student_question_prog"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    question_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("questions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    times_seen: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    times_correct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_seen: Mapped[str] = mapped_column(String(16), nullable=False)
+    last_correct: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class StudentDailyActivity(Base):
+    __tablename__ = "student_daily_activity"
+    __table_args__ = (UniqueConstraint("user_id", "date_key", name="uq_student_daily_act"),)
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    date_key: Mapped[str] = mapped_column(String(16), index=True, nullable=False)
+    answered: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    correct: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class Exam(Base):

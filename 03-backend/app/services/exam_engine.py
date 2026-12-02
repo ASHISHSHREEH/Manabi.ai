@@ -15,6 +15,8 @@ from app.models import (
     MistakeBank,
     Question,
     StudentAnswer,
+    StudentDailyActivity,
+    StudentQuestionProgress,
 )
 from app.schemas import (
     AttemptQuestionSchema,
@@ -253,6 +255,10 @@ def save_student_answer(
     if attempt.status != "in_progress":
         raise ValueError("Cannot modify answers after exam submission")
 
+    now_check = datetime.now(timezone.utc)
+    if now_check > _ensure_utc(attempt.expires_at) + timedelta(seconds=30):
+        raise ValueError("Exam timer has expired")
+
     snapshot_entry = next(
         (e for e in attempt.question_snapshot_json if e["question_id"] == question_id),
         None,
@@ -392,6 +398,56 @@ def submit_attempt(
                 mistake.status = "resolved"
             mistake.updated_at = now
 
+        # Keep StudentQuestionProgress synchronized once per graded mock item
+        date_str = now.strftime("%Y-%m-%d")
+        qp = db.scalar(
+            select(StudentQuestionProgress).where(
+                StudentQuestionProgress.user_id == attempt.user_id,
+                StudentQuestionProgress.question_id == q.id,
+            )
+        )
+        if qp is None:
+            db.add(
+                StudentQuestionProgress(
+                    user_id=attempt.user_id,
+                    question_id=q.id,
+                    times_seen=1,
+                    times_correct=1 if is_right else 0,
+                    last_seen=date_str,
+                    last_correct=is_right,
+                    updated_at=now,
+                )
+            )
+        else:
+            qp.times_seen += 1
+            qp.times_correct += 1 if is_right else 0
+            qp.last_seen = date_str
+            qp.last_correct = is_right
+            qp.updated_at = now
+
+    # Keep StudentDailyActivity updated atomically for this submission
+    date_str = now.strftime("%Y-%m-%d")
+    da = db.scalar(
+        select(StudentDailyActivity).where(
+            StudentDailyActivity.user_id == attempt.user_id,
+            StudentDailyActivity.date_key == date_str,
+        )
+    )
+    if da is None:
+        db.add(
+            StudentDailyActivity(
+                user_id=attempt.user_id,
+                date_key=date_str,
+                answered=raw_total,
+                correct=raw_correct,
+                updated_at=now,
+            )
+        )
+    else:
+        da.answered += raw_total
+        da.correct += raw_correct
+        da.updated_at = now
+
     # Compute exam-specific section scores and pass evaluation
     section_results: list[dict] = []
     all_sections_passed = True
@@ -520,7 +576,7 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
     for idx, item in enumerate(attempt.question_snapshot_json):
         q = q_map[item["question_id"]]
         opt_by_id = {o.id: o for o in q.options}
-        correct_opt = next((o for o in q.options if o.is_correct), q.options[0])
+        correct_opt = next((o for o in q.options if o.is_correct), q.options[0] if q.options else None)
         saved = ans_map.get(q.id)
 
         ordered_review_opts = [
@@ -544,7 +600,7 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
                 prompt=q.prompt,
                 explanation=q.explanation,
                 selected_option_id=saved.selected_option_id if saved else None,
-                correct_option_id=correct_opt.id,
+                correct_option_id=correct_opt.id if correct_opt else "",
                 is_correct=bool(saved and saved.is_correct),
                 marked_for_review=bool(saved and saved.marked_for_review),
                 time_spent_sec=saved.time_spent_sec if saved else 0,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
 import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
 import { QuestionBankView } from "@/components/hub/QuestionBankView";
 import { StudyHub } from "@/components/hub/StudyHub";
@@ -23,8 +24,13 @@ export default function QuizApp({ questions }: QuizAppProps) {
   const [returnView, setReturnView] = useState<"hub" | "bank">("hub");
   const [quizSessionQuestions, setQuizSessionQuestions] = useState<Question[]>([]);
   const [sessionKey, setSessionKey] = useState(0);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<AuthModalTab>("login");
 
   const {
+    isAuthenticated,
+    user,
+    guestConfirmed,
     progress,
     dailyActivity,
     dailyTarget,
@@ -38,15 +44,31 @@ export default function QuizApp({ questions }: QuizAppProps) {
     examBreakdowns,
     allSectionBreakdowns,
     weeklySeries,
+    loginStudent,
+    registerStudent,
+    logoutStudent,
+    continueAsGuest,
+    refreshServerProgress,
     recordAnswer,
     updateDailyTarget,
     updateProfileName,
     updateExamDate,
     recordLastSession,
     exportBackup,
-    importBackup,
     resetAllProgress,
   } = useStudyState(questions, selectedExam);
+
+  function openAuth(tab: AuthModalTab) {
+    setAuthModalTab(tab);
+    setAuthModalOpen(true);
+  }
+
+  async function handleLogout() {
+    await logoutStudent();
+    setQuizSessionQuestions([]);
+    setSessionKey((k) => k + 1);
+    setActiveView("hub");
+  }
 
   function launchQuiz(list: Question[], origin: "hub" | "bank") {
     setQuizSessionQuestions(list);
@@ -107,12 +129,15 @@ export default function QuizApp({ questions }: QuizAppProps) {
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
       <TopNav
         activeView={activeView}
+        isAuthenticated={isAuthenticated}
         streakDays={summary.streakDays}
         profileName={profileName}
         onSelectView={setActiveView}
         onStartPractice={handleStartSmartSession}
         onExportBackup={exportBackup}
         onOpenProfile={handleOpenProfile}
+        onOpenAuth={openAuth}
+        onLogout={() => void handleLogout()}
       />
 
       {showLevelSwitcher && (
@@ -128,6 +153,9 @@ export default function QuizApp({ questions }: QuizAppProps) {
           <StudyHub
             questions={questions}
             progress={progress}
+            isAuthenticated={isAuthenticated}
+            userEmail={user?.email}
+            guestConfirmed={guestConfirmed}
             selectedExam={selectedExam}
             onSelectExam={setSelectedExam}
             snapshot={levelSnapshot}
@@ -142,6 +170,9 @@ export default function QuizApp({ questions }: QuizAppProps) {
             examDates={examDates}
             lastBackupAt={lastBackupAt}
             lastSession={lastSession}
+            onOpenAuth={openAuth}
+            onContinueAsGuest={continueAsGuest}
+            onLogout={() => void handleLogout()}
             onRecordFlashcardAnswer={recordAnswer}
             onUpdateProfileName={updateProfileName}
             onUpdateExamDate={updateExamDate}
@@ -157,8 +188,11 @@ export default function QuizApp({ questions }: QuizAppProps) {
         {activeView === "mock" && (
           <MockExamView
             questions={questions}
+            isAuthenticated={isAuthenticated}
             initialExamCode={selectedExam}
             onSyncAnswerToLocalProgress={recordAnswer}
+            onRefreshServerProgress={refreshServerProgress}
+            onOpenAuth={openAuth}
             onPracticeWeakestSection={(examCode, section) => {
               setSelectedExam(examCode);
               handleStartQuizFromHub({
@@ -198,6 +232,7 @@ export default function QuizApp({ questions }: QuizAppProps) {
 
         {activeView === "stats" && (
           <StatsView
+            isAuthenticated={isAuthenticated}
             totalQuestions={summary.totalQuestions}
             totalAttempts={summary.totalAttempts}
             uniqueSeen={summary.uniqueSeen}
@@ -212,11 +247,23 @@ export default function QuizApp({ questions }: QuizAppProps) {
             onUpdateDailyTarget={updateDailyTarget}
             onUpdateExamDate={updateExamDate}
             onExportBackup={exportBackup}
-            onImportBackup={importBackup}
             onResetProgress={resetAllProgress}
+            onOpenAuth={openAuth}
           />
         )}
       </main>
+
+      {authModalOpen && (
+        <AuthModal
+          key={`${authModalTab}-open`}
+          open={authModalOpen}
+          initialTab={authModalTab}
+          onClose={() => setAuthModalOpen(false)}
+          onContinueAsGuest={continueAsGuest}
+          onLogin={loginStudent}
+          onRegister={registerStudent}
+        />
+      )}
 
       {activeView !== "quiz" && (
         <MobileBottomNav

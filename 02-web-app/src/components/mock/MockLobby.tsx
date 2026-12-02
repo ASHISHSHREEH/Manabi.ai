@@ -17,6 +17,7 @@ import type { ExamCatalogItem, MockAttemptHistoryItem } from "@/types/question";
 
 interface MockLobbyProps {
   exams: ExamCatalogItem[];
+  isAuthenticated: boolean;
   backendMode: MockBackendMode;
   history: MockAttemptHistoryItem[];
   initialExamCode?: string;
@@ -29,6 +30,7 @@ interface MockLobbyProps {
     questionLimit?: number;
   }) => void;
   onOpenHistoryResult: (attemptId: string) => void;
+  onOpenAuth: (tab: "login" | "signup") => void;
 }
 
 function formatMins(sec: number): string {
@@ -38,6 +40,7 @@ function formatMins(sec: number): string {
 
 export function MockLobby({
   exams,
+  isAuthenticated,
   backendMode,
   history,
   initialExamCode = "JFT",
@@ -45,6 +48,7 @@ export function MockLobby({
   errorMessage,
   onStartMock,
   onOpenHistoryResult,
+  onOpenAuth,
 }: MockLobbyProps) {
   const [selectedCode, setSelectedCode] = useState<string>(initialExamCode);
   const [mode, setMode] = useState<"full" | "section">("full");
@@ -124,12 +128,12 @@ export function MockLobby({
           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold ${
             backendMode === "fastapi"
               ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-              : "border-slate-200 bg-white text-slate-700"
+              : "border-amber-200 bg-amber-50 text-amber-800"
           }`}
           title={
             backendMode === "fastapi"
-              ? "Connected to FastAPI + SQLAlchemy backend"
-              : "FastAPI offline — using deterministic local mock engine"
+              ? "Connected to FastAPI + Neon PostgreSQL backend"
+              : "Guest Mode — mock results stay in memory only and disappear on refresh"
           }
         >
           {backendMode === "fastapi" ? (
@@ -138,10 +142,36 @@ export function MockLobby({
             <HardDrive className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           <span>
-            {backendMode === "fastapi" ? "FastAPI Engine Connected" : "Local Engine Active"}
+            {backendMode === "fastapi"
+              ? "Neon Student Account"
+              : "Guest Preview (Not Saved)"}
           </span>
         </div>
       </section>
+
+      {!isAuthenticated && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-3 text-xs text-amber-950">
+          <span>
+            <strong>Guest Mock Mode:</strong> You can take timed mock exams and view instant explanations, but results and mistakes are <strong>not saved</strong> unless you log in or sign up.
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onOpenAuth("login")}
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-800"
+            >
+              Log In
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenAuth("signup")}
+              className="cursor-pointer rounded-lg bg-brand px-2.5 py-1.5 font-bold text-white"
+            >
+              Sign Up
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMessage && (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">

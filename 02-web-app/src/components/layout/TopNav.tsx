@@ -1,18 +1,21 @@
 "use client";
 
-import { BookOpenCheck, Download, Flame } from "lucide-react";
+import { BookOpenCheck, Download, Flame, LogIn, LogOut, UserPlus } from "lucide-react";
 import type { AppView } from "@/types/question";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 
 interface TopNavProps {
   activeView: AppView;
+  isAuthenticated: boolean;
   streakDays: number;
   profileName: string;
   onSelectView: (view: AppView) => void;
   onStartPractice: () => void;
   onExportBackup: () => void;
   onOpenProfile: () => void;
+  onOpenAuth: (tab: "login" | "signup") => void;
+  onLogout: () => void;
 }
 
 type NavKey = "hub" | "mock" | "quiz" | "bank" | "stats";
@@ -27,15 +30,18 @@ const NAV_ITEMS: { key: NavKey; labelKey: TranslationKey; mobileLabelKey?: Trans
 
 export function TopNav({
   activeView,
+  isAuthenticated,
   streakDays,
   profileName,
   onSelectView,
   onStartPractice,
   onExportBackup,
   onOpenProfile,
+  onOpenAuth,
+  onLogout,
 }: TopNavProps) {
   const { t } = useI18n();
-  const initial = (profileName.trim()[0] || "A").toUpperCase();
+  const initial = (profileName.trim()[0] || "G").toUpperCase();
 
   function handleNavClick(key: NavKey) {
     if (key === "quiz") {
@@ -47,11 +53,11 @@ export function TopNav({
 
   return (
     <header className="sticky top-0 z-30 border-b border-nav-border bg-nav pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-[52px] max-w-5xl items-center justify-between gap-4 px-4 md:gap-6 md:px-6">
+      <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between gap-3 px-4 md:gap-5 md:px-6">
         <button
           type="button"
           onClick={() => onSelectView("hub")}
-          className="flex shrink-0 items-center gap-2.5 text-left"
+          className="flex shrink-0 cursor-pointer items-center gap-2.5 text-left"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-bright text-white">
             <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
@@ -82,36 +88,72 @@ export function TopNav({
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2 md:gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <LanguageSwitcher />
 
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-bold text-amber-300"
-            title={`${streakDays} day streak`}
-          >
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{streakDays}d</span>
-          </span>
+          {isAuthenticated ? (
+            <>
+              <span
+                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-bold text-amber-300"
+                title={`${streakDays} day streak`}
+              >
+                <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{streakDays}d</span>
+              </span>
 
-          <button
-            type="button"
-            onClick={onExportBackup}
-            aria-label={t("action.export")}
-            title={t("action.exportTitle")}
-            className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white md:flex"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-          </button>
+              <button
+                type="button"
+                onClick={onExportBackup}
+                aria-label={t("action.export")}
+                title={t("action.exportTitle")}
+                className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white md:flex"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+              </button>
 
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label={t("action.profile")}
-            title={`${profileName} · Device profile & backup`}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-bold text-white transition-colors hover:bg-brand-strong"
-          >
-            {initial}
-          </button>
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                aria-label={t("action.profile")}
+                title={`${profileName} · Neon Student Account`}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-bold text-white transition-colors hover:bg-brand-strong"
+              >
+                {initial}
+              </button>
+
+              <button
+                type="button"
+                onClick={onLogout}
+                title="Log out"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Log Out</span>
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="hidden rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 sm:inline-flex">
+                Guest
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenAuth("login")}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3 text-xs font-bold text-white transition-colors hover:bg-white/15"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Log In</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth("signup")}
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white transition-colors hover:bg-brand-bright"
+              >
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Sign Up</span>
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -124,7 +166,7 @@ interface MobileBottomNavProps {
   onStartPractice: () => void;
 }
 
-/** Sticky 4-tab bottom bar shown on phone viewports outside active quizzes. */
+/** Sticky 5-tab bottom bar shown on phone viewports outside active quizzes. */
 export function MobileBottomNav({
   activeView,
   onSelectView,

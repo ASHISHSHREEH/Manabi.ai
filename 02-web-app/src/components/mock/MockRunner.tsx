@@ -144,13 +144,17 @@ export function MockRunner({
       )
     );
     setSaveLabel("Saving...");
-    await onUpdateAnswer({
-      questionId: currentQ.question_id,
-      selectedOptionId: nextOptionId,
-      markedForReview: nextFlagged,
-      timeSpentSec: totalSec,
-    });
-    setSaveLabel("Saved");
+    try {
+      await onUpdateAnswer({
+        questionId: currentQ.question_id,
+        selectedOptionId: nextOptionId,
+        markedForReview: nextFlagged,
+        timeSpentSec: totalSec,
+      });
+      setSaveLabel("Saved");
+    } catch {
+      setSaveLabel("Unsaved (retry)");
+    }
   }
 
   async function handleConfirmSubmit() {

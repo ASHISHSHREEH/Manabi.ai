@@ -2,14 +2,16 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db
-from app.routers import attempts, exams, mistakes
+from app.routers import attempts, auth, exams, mistakes, progress
 from app.services.seeder import bootstrap_database
 
 
@@ -36,9 +38,25 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(_request: Request, exc: RequestValidationError) -> JSONResponse:
+    """Flatten Pydantic's list-shaped 422 body into a single readable `detail` string
+    so the frontend (which expects `detail: str`) can surface a usable message."""
+    errors = exc.errors()
+    if errors:
+        loc = [str(p) for p in errors[0].get("loc", []) if p != "body"]
+        field = loc[-1] if loc else "input"
+        detail = f"{field}: {errors[0].get('msg', 'invalid value')}"
+    else:
+        detail = "Invalid request"
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+app.include_router(auth.router)
 app.include_router(exams.router)
 app.include_router(attempts.router)
 app.include_router(mistakes.router)
+app.include_router(progress.router)
 
 
 @app.get("/health")

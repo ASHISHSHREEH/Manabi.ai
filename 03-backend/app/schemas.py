@@ -171,3 +171,62 @@ class MistakeItemResponse(BaseModel):
     status: str
     explanation: str
     updated_at: datetime
+
+
+# Length caps guard against oversized payloads; semantic validation (email format,
+# password strength, required fields) lives in the router so users get friendly,
+# field-specific messages instead of raw Pydantic 422 errors.
+class RegisterRequest(BaseModel):
+    email: str = Field(..., max_length=255)
+    password: str = Field(..., max_length=128)
+    display_name: str = Field(..., max_length=100)
+
+
+class LoginRequest(BaseModel):
+    email: str = Field(..., max_length=255)
+    password: str = Field(..., max_length=128)
+
+
+class UserPublicSchema(BaseModel):
+    id: str
+    email: str
+    display_name: str
+    daily_target: int
+    exam_dates: dict[str, str]
+    last_session: dict | None = None
+    last_backup_at: datetime | None = None
+
+
+class AuthResponse(BaseModel):
+    token: str
+    user: UserPublicSchema
+
+
+class AuthMeResponse(BaseModel):
+    authenticated: bool
+    user: UserPublicSchema | None = None
+
+
+class RecordAnswerRequest(BaseModel):
+    question_id: str
+    is_correct: bool
+    date_key: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
+
+
+class UpdateSettingsRequest(BaseModel):
+    display_name: str | None = Field(default=None, min_length=1, max_length=100)
+    daily_target: int | None = Field(default=None, ge=5, le=200)
+    exam_dates: dict[str, str] | None = None
+    last_session: dict | None = None
+    mark_backup: bool = False
+
+
+class StudentProgressSnapshotResponse(BaseModel):
+    progress: dict[str, dict]
+    daily_activity: dict[str, dict]
+    daily_target: int
+    profile_name: str
+    exam_dates: dict[str, str]
+    last_session: dict | None = None
+    last_backup_at: datetime | None = None
+

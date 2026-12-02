@@ -1,5 +1,6 @@
+import { API_BASE } from "@/lib/authApi";
 import { isChoiceCorrect, stripChoiceLabel } from "@/lib/quiz";
-import { loadLocalJson, saveLocalJson } from "@/lib/storage";
+import { loadAuthToken } from "@/lib/storage";
 import type {
   ExamCatalogItem,
   MockAttemptHistoryItem,
@@ -11,22 +12,9 @@ import type {
   Question,
 } from "@/types/question";
 
-export type MockBackendMode = "fastapi" | "local";
+export type MockBackendMode = "fastapi" | "guest-memory";
 
-const DEFAULT_API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
-
-// Reads probe the backend and fail over to the local engine fast, so keep them
-// short. Grading writes mistakes + learning-progress rows, so submit/results get
-// a real timeout.
-const PROBE_TIMEOUT_MS = 1600;
-const SUBMIT_TIMEOUT_MS = 15000;
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-interface LocalAttemptBundle {
+interface InMemoryAttemptBundle {
   state: MockAttemptState;
   answerKey: Record<
     string,
@@ -37,6 +25,12 @@ interface LocalAttemptBundle {
     }
   >;
 }
+
+/**
+ * Guest mode temporary mock state lives strictly in page memory.
+ * Refreshing or leaving the page discards all guest attempts and results.
+ */
+const guestAttemptStore = new Map<string, InMemoryAttemptBundle>();
 
 const BLUEPRINTS: Omit<ExamCatalogItem, "total_available">[] = [
   {
@@ -136,18 +130,17 @@ const BLUEPRINTS: Omit<ExamCatalogItem, "total_available">[] = [
   },
 ];
 
-async function apiFetch<T>(
-  path: string,
-  init?: RequestInit,
-  timeoutMs: number = PROBE_TIMEOUT_MS
-): Promise<T> {
+async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = loadAuthToken();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  const timeout = setTimeout(() => controller.abort(), 3000);
   try {
-    const res = await fetch(`${DEFAULT_API_BASE}${path}`, {
+    const res = await fetch(`${API_BASE}${path}`, {
       ...init,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
       signal: controller.signal,
@@ -171,51 +164,6 @@ function shuffleArray<T>(arr: T[]): T[] {
   return copy;
 }
 
-/**
- * Spread `limit` questions across sections in proportion to each section's
- * blueprint target_count, capped by availability. Largest-remainder rounding,
- * then leftover slots fill sections that still have capacity. Keeps a shortened
- * full mock representative of every section instead of taking the first N.
- */
-function distributeLimit(
-  limit: number,
-  sections: { section: string; target_count: number }[],
-  available: Record<string, number>
-): Record<string, number> {
-  const totalTarget = sections.reduce((sum, s) => sum + s.target_count, 0);
-  if (totalTarget <= 0) return {};
-
-  const ideal: Record<string, number> = {};
-  const alloc: Record<string, number> = {};
-  for (const s of sections) {
-    ideal[s.section] = (limit * s.target_count) / totalTarget;
-    alloc[s.section] = Math.min(Math.floor(ideal[s.section]), available[s.section] ?? 0);
-  }
-
-  const totalAvailable = sections.reduce((sum, s) => sum + (available[s.section] ?? 0), 0);
-  const assigned = Object.values(alloc).reduce((a, b) => a + b, 0);
-  let remaining = Math.min(limit, totalAvailable) - assigned;
-
-  const order = [...sections].sort((a, b) => {
-    const fracA = ideal[a.section] - Math.floor(ideal[a.section]);
-    const fracB = ideal[b.section] - Math.floor(ideal[b.section]);
-    return fracB - fracA || b.target_count - a.target_count;
-  });
-  while (remaining > 0) {
-    let progressed = false;
-    for (const s of order) {
-      if (remaining <= 0) break;
-      if (alloc[s.section] < (available[s.section] ?? 0)) {
-        alloc[s.section] += 1;
-        remaining -= 1;
-        progressed = true;
-      }
-    }
-    if (!progressed) break;
-  }
-  return alloc;
-}
-
 function buildLocalCatalog(questions: Question[]): ExamCatalogItem[] {
   return BLUEPRINTS.map((bp) => {
     const sections = bp.sections.map((s) => ({
@@ -237,35 +185,19 @@ export async function fetchExamCatalog(questions: Question[]): Promise<{
     const exams = await apiFetch<ExamCatalogItem[]>("/api/v1/exams");
     return { mode: "fastapi", exams };
   } catch {
-    return { mode: "local", exams: buildLocalCatalog(questions) };
+    return { mode: "guest-memory", exams: buildLocalCatalog(questions) };
   }
 }
 
-export async function fetchMockHistory(): Promise<{
+export async function fetchMockHistory(isAuthenticated: boolean): Promise<{
   mode: MockBackendMode;
   history: MockAttemptHistoryItem[];
 }> {
-  try {
-    const history = await apiFetch<MockAttemptHistoryItem[]>("/api/v1/attempts");
-    return { mode: "fastapi", history };
-  } catch {
-    const saved = loadLocalJson<MockAttemptResult[]>("mock_history", []);
-    const history: MockAttemptHistoryItem[] = saved.map((r) => ({
-      attempt_id: r.attempt_id,
-      exam_code: r.exam_code,
-      exam_name: r.exam_name,
-      mode: r.mode,
-      status: "submitted",
-      raw_correct: r.raw_correct,
-      raw_total: r.raw_total,
-      scaled_score: r.scaled_score,
-      max_score: r.max_score,
-      passed: r.passed,
-      started_at: r.submitted_at,
-      submitted_at: r.submitted_at,
-    }));
-    return { mode: "local", history };
+  if (!isAuthenticated) {
+    return { mode: "guest-memory", history: [] };
   }
+  const history = await apiFetch<MockAttemptHistoryItem[]>("/api/v1/attempts");
+  return { mode: "fastapi", history };
 }
 
 export async function startMockAttempt(
@@ -275,123 +207,107 @@ export async function startMockAttempt(
     section?: string;
     question_limit?: number;
   },
-  allQuestions: Question[]
+  allQuestions: Question[],
+  isAuthenticated: boolean
 ): Promise<{ backend: MockBackendMode; attempt: MockAttemptState }> {
-  try {
+  // Registered students create persisted attempts in FastAPI + Neon PostgreSQL
+  if (isAuthenticated) {
     const attempt = await apiFetch<MockAttemptState>("/api/v1/attempts", {
       method: "POST",
       body: JSON.stringify(params),
     });
     return { backend: "fastapi", attempt };
-  } catch {
-    const catalog = buildLocalCatalog(allQuestions);
-    const bp = catalog.find((e) => e.code === params.exam_code.toUpperCase());
-    if (!bp) throw new Error(`Unknown exam ${params.exam_code}`);
-
-    const scoped = allQuestions.filter((q) => q.exam.toUpperCase() === bp.code);
-    let selected: Question[] = [];
-    let duration_sec = bp.duration_sec;
-
-    if (params.mode === "section") {
-      const sec = (params.section ?? "").toLowerCase();
-      const secBp = bp.sections.find((s) => s.section === sec);
-      const secPool = shuffleArray(scoped.filter((q) => q.section.toLowerCase() === sec));
-      const limit = params.question_limit ?? secBp?.target_count ?? 20;
-      selected = secPool.slice(0, Math.min(limit, secPool.length));
-      const baseDur = secBp?.duration_sec ?? 1200;
-      duration_sec =
-        secBp && secBp.target_count > 0 && selected.length < secBp.target_count
-          ? Math.max(180, Math.round(baseDur * (selected.length / secBp.target_count)))
-          : baseDur;
-    } else {
-      const bySection: Record<string, Question[]> = {};
-      for (const secBp of bp.sections) {
-        bySection[secBp.section] = shuffleArray(
-          scoped.filter((q) => q.section.toLowerCase() === secBp.section)
-        );
-      }
-
-      if (params.question_limit) {
-        // Shortened full mock: distribute the limit across sections in
-        // proportion to the blueprint so every section stays represented.
-        const quotas = distributeLimit(
-          params.question_limit,
-          bp.sections.map((s) => ({ section: s.section, target_count: s.target_count })),
-          Object.fromEntries(
-            Object.entries(bySection).map(([sec, pool]) => [sec, pool.length])
-          )
-        );
-        for (const secBp of bp.sections) {
-          const pool = bySection[secBp.section] ?? [];
-          selected.push(...pool.slice(0, quotas[secBp.section] ?? 0));
-        }
-      } else {
-        for (const secBp of bp.sections) {
-          const pool = bySection[secBp.section] ?? [];
-          selected.push(...pool.slice(0, Math.min(secBp.target_count, pool.length)));
-        }
-      }
-
-      const targetTotal = bp.sections.reduce((s, x) => s + x.target_count, 0);
-      if (targetTotal > 0 && selected.length < targetTotal) {
-        duration_sec = Math.max(300, Math.round(bp.duration_sec * (selected.length / targetTotal)));
-      }
-    }
-
-    if (selected.length === 0) {
-      throw new Error(`No questions available for ${bp.name}`);
-    }
-
-    const now = new Date();
-    const attemptId = `local-${now.getTime()}`;
-    const answerKey: LocalAttemptBundle["answerKey"] = {};
-    const attemptQuestions: MockAttemptQuestion[] = selected.map((q, index) => {
-      const opts = shuffleArray(
-        q.choices.map((raw, origIdx) => ({
-          id: `${q.id}::opt-${origIdx}`,
-          text: stripChoiceLabel(raw),
-          is_correct: isChoiceCorrect(q, raw, origIdx),
-          explanation: q.choice_explanations?.[origIdx] ?? null,
-        }))
-      );
-      const correct = opts.find((o) => o.is_correct) ?? opts[0];
-      answerKey[q.id] = {
-        correctOptionId: correct.id,
-        explanation: q.explanation,
-        options: opts,
-      };
-      return {
-        index,
-        question_id: q.id,
-        exam_code: q.exam,
-        section: q.section,
-        topic_tag: q.section,
-        prompt: q.question,
-        options: opts.map((o) => ({ id: o.id, text: o.text })),
-        selected_option_id: null,
-        marked_for_review: false,
-        time_spent_sec: 0,
-      };
-    });
-
-    const state: MockAttemptState = {
-      id: attemptId,
-      exam_code: bp.code,
-      exam_name: bp.name,
-      mode: params.mode,
-      section_filter: params.mode === "section" ? params.section ?? null : null,
-      status: "in_progress",
-      duration_sec,
-      remaining_sec: duration_sec,
-      started_at: now.toISOString(),
-      expires_at: new Date(now.getTime() + duration_sec * 1000).toISOString(),
-      submitted_at: null,
-      questions: attemptQuestions,
-    };
-
-    saveLocalJson<LocalAttemptBundle>("mock_active", { state, answerKey });
-    return { backend: "local", attempt: state };
   }
+
+  // Guest Mode: temporary in-memory mock exam ONLY (no DB write, no localStorage write)
+  const catalog = buildLocalCatalog(allQuestions);
+  const bp = catalog.find((e) => e.code === params.exam_code.toUpperCase());
+  if (!bp) throw new Error(`Unknown exam ${params.exam_code}`);
+
+  const scoped = allQuestions.filter((q) => q.exam.toUpperCase() === bp.code);
+  let selected: Question[] = [];
+  let duration_sec = bp.duration_sec;
+
+  if (params.mode === "section") {
+    const sec = (params.section ?? "").toLowerCase();
+    const secBp = bp.sections.find((s) => s.section === sec);
+    const secPool = shuffleArray(scoped.filter((q) => q.section.toLowerCase() === sec));
+    const limit = params.question_limit ?? secBp?.target_count ?? 20;
+    selected = secPool.slice(0, Math.min(limit, secPool.length));
+    const baseDur = secBp?.duration_sec ?? 1200;
+    duration_sec =
+      secBp && secBp.target_count > 0 && selected.length < secBp.target_count
+        ? Math.max(180, Math.round(baseDur * (selected.length / secBp.target_count)))
+        : baseDur;
+  } else {
+    for (const secBp of bp.sections) {
+      const pool = shuffleArray(
+        scoped.filter((q) => q.section.toLowerCase() === secBp.section)
+      );
+      selected.push(...pool.slice(0, Math.min(secBp.target_count, pool.length)));
+    }
+    if (params.question_limit) {
+      selected = selected.slice(0, params.question_limit);
+    }
+    const targetTotal = bp.sections.reduce((s, x) => s + x.target_count, 0);
+    if (targetTotal > 0 && selected.length < targetTotal) {
+      duration_sec = Math.max(300, Math.round(bp.duration_sec * (selected.length / targetTotal)));
+    }
+  }
+
+  if (selected.length === 0) {
+    throw new Error(`No questions available for ${bp.name}`);
+  }
+
+  const now = new Date();
+  const attemptId = `guest-${now.getTime()}`;
+  const answerKey: InMemoryAttemptBundle["answerKey"] = {};
+  const attemptQuestions: MockAttemptQuestion[] = selected.map((q, index) => {
+    const opts = shuffleArray(
+      q.choices.map((raw, origIdx) => ({
+        id: `${q.id}::opt-${origIdx}`,
+        text: stripChoiceLabel(raw),
+        is_correct: isChoiceCorrect(q, raw, origIdx),
+        explanation: q.choice_explanations?.[origIdx] ?? null,
+      }))
+    );
+    const correct = opts.find((o) => o.is_correct) ?? opts[0];
+    answerKey[q.id] = {
+      correctOptionId: correct.id,
+      explanation: q.explanation,
+      options: opts,
+    };
+    return {
+      index,
+      question_id: q.id,
+      exam_code: q.exam,
+      section: q.section,
+      topic_tag: q.section,
+      prompt: q.question,
+      options: opts.map((o) => ({ id: o.id, text: o.text })),
+      selected_option_id: null,
+      marked_for_review: false,
+      time_spent_sec: 0,
+    };
+  });
+
+  const state: MockAttemptState = {
+    id: attemptId,
+    exam_code: bp.code,
+    exam_name: bp.name,
+    mode: params.mode,
+    section_filter: params.mode === "section" ? params.section ?? null : null,
+    status: "in_progress",
+    duration_sec,
+    remaining_sec: duration_sec,
+    started_at: now.toISOString(),
+    expires_at: new Date(now.getTime() + duration_sec * 1000).toISOString(),
+    submitted_at: null,
+    questions: attemptQuestions,
+  };
+
+  guestAttemptStore.set(attemptId, { state, answerKey });
+  return { backend: "guest-memory", attempt: state };
 }
 
 export async function saveMockAnswer(
@@ -405,19 +321,15 @@ export async function saveMockAnswer(
   }
 ): Promise<void> {
   if (backend === "fastapi") {
-    try {
-      await apiFetch(`/api/v1/attempts/${attemptId}/answers/${questionId}`, {
-        method: "PUT",
-        body: JSON.stringify(payload),
-      });
-      return;
-    } catch {
-      // Fallback to updating local bundle if server drops mid-attempt
-    }
+    await apiFetch(`/api/v1/attempts/${attemptId}/answers/${questionId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    });
+    return;
   }
 
-  const bundle = loadLocalJson<LocalAttemptBundle | null>("mock_active", null);
-  if (!bundle || bundle.state.id !== attemptId) return;
+  const bundle = guestAttemptStore.get(attemptId);
+  if (!bundle) return;
   bundle.state.questions = bundle.state.questions.map((q) =>
     q.question_id === questionId
       ? {
@@ -428,42 +340,6 @@ export async function saveMockAnswer(
         }
       : q
   );
-  saveLocalJson("mock_active", bundle);
-}
-
-async function submitViaFastapi(
-  attemptState: MockAttemptState,
-  totalTimeSec: number
-): Promise<MockAttemptResult> {
-  const body = JSON.stringify({ total_time_sec: totalTimeSec });
-  const maxAttempts = 3;
-  let lastError: unknown;
-
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await apiFetch<MockAttemptResult>(
-        `/api/v1/attempts/${attemptState.id}/submit`,
-        { method: "POST", body },
-        SUBMIT_TIMEOUT_MS
-      );
-    } catch (err) {
-      lastError = err;
-      // Grading is idempotent server-side, so the attempt may already be scored
-      // even if the submit response was lost (timeout / dropped connection).
-      // Read the result back before retrying so we never discard a graded exam.
-      const recovered = await apiFetch<MockAttemptResult>(
-        `/api/v1/attempts/${attemptState.id}/results`,
-        undefined,
-        SUBMIT_TIMEOUT_MS
-      ).catch(() => null);
-      if (recovered) return recovered;
-      if (attempt < maxAttempts) await delay(500 * attempt);
-    }
-  }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error("Could not submit your exam. Check your connection and try again.");
 }
 
 export async function submitMockAttempt(
@@ -472,10 +348,16 @@ export async function submitMockAttempt(
   totalTimeSec: number
 ): Promise<MockAttemptResult> {
   if (backend === "fastapi") {
-    return submitViaFastapi(attemptState, totalTimeSec);
+    return apiFetch<MockAttemptResult>(
+      `/api/v1/attempts/${attemptState.id}/submit`,
+      {
+        method: "POST",
+        body: JSON.stringify({ total_time_sec: totalTimeSec }),
+      }
+    );
   }
 
-  const bundle = loadLocalJson<LocalAttemptBundle | null>("mock_active", null);
+  const bundle = guestAttemptStore.get(attemptState.id);
   const bp = BLUEPRINTS.find((b) => b.code === attemptState.exam_code) ?? BLUEPRINTS[0];
   const answerKey = bundle?.answerKey ?? {};
 
@@ -552,7 +434,9 @@ export async function submitMockAttempt(
     .sort((a, b) => a.accuracy_pct - b.accuracy_pct)
     .map((s) => s.section);
 
-  const result: MockAttemptResult = {
+  guestAttemptStore.delete(attemptState.id);
+
+  return {
     attempt_id: attemptState.id,
     exam_code: bp.code,
     exam_name: bp.name,
@@ -573,11 +457,6 @@ export async function submitMockAttempt(
     questions: reviewQuestions,
     submitted_at: new Date().toISOString(),
   };
-
-  const prevHistory = loadLocalJson<MockAttemptResult[]>("mock_history", []);
-  saveLocalJson("mock_history", [result, ...prevHistory].slice(0, 20));
-  saveLocalJson("mock_active", null);
-  return result;
 }
 
 export async function fetchAttemptResults(
@@ -585,19 +464,11 @@ export async function fetchAttemptResults(
   attemptId: string
 ): Promise<MockAttemptResult | null> {
   if (backend === "fastapi") {
-    for (let attempt = 1; attempt <= 2; attempt++) {
-      try {
-        return await apiFetch<MockAttemptResult>(
-          `/api/v1/attempts/${attemptId}/results`,
-          undefined,
-          SUBMIT_TIMEOUT_MS
-        );
-      } catch {
-        if (attempt < 2) await delay(500);
-      }
+    try {
+      return await apiFetch<MockAttemptResult>(`/api/v1/attempts/${attemptId}/results`);
+    } catch {
+      return null;
     }
-    return null;
   }
-  const saved = loadLocalJson<MockAttemptResult[]>("mock_history", []);
-  return saved.find((r) => r.attempt_id === attemptId) ?? null;
+  return null;
 }

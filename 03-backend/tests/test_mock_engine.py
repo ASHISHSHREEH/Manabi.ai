@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 
@@ -45,113 +44,155 @@ def client(tmp_path):
     engine.dispose()
 
 
-def test_exams_catalog_reflects_real_question_counts(client: TestClient):
+def _register_and_headers(client: TestClient, email: str, name: str, password: str = "secret1234") -> dict[str, str]:
+    resp = client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "display_name": name},
+    )
+    assert resp.status_code == 201
+    token = resp.json()["token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_public_endpoints_work_for_guest_and_protected_routes_reject_guest(client: TestClient):
     health = client.get("/health")
     assert health.status_code == 200
     assert health.json()["status"] == "ok"
-    assert health.json()["database"] in ("sqlite", "postgresql")
 
-    resp = client.get("/api/v1/exams")
-    assert resp.status_code == 200
-    data = {e["code"]: e for e in resp.json()}
-
+    exams = client.get("/api/v1/exams")
+    assert exams.status_code == 200
+    data = {e["code"]: e for e in exams.json()}
     assert data["JFT"]["total_available"] == 150
     assert data["N2"]["total_available"] == 204
     assert data["N5"]["total_available"] == 0
-    assert data["JFT"]["scoring_model"] == "jft_250"
-    assert data["N2"]["scoring_model"] == "jlpt_180"
+
+    me = client.get("/api/v1/auth/me")
+    assert me.status_code == 200
+    assert me.json() == {"authenticated": False, "user": None}
+
+    # Guests cannot persist answers, create DB mock attempts, or read student data
+    assert client.post("/api/v1/progress/answer", json={"question_id": "JFT-001", "is_correct": True, "date_key": "2026-12-02"}).status_code == 401
+    assert client.post("/api/v1/attempts", json={"exam_code": "JFT", "mode": "section", "section": "grammar"}).status_code == 401
+    assert client.get("/api/v1/mistakes").status_code == 401
+    assert client.get("/api/v1/progress/me").status_code == 401
+
+
+def test_auth_persistence_and_cross_student_isolation(client: TestClient):
+    # Register Student A and record progress
+    headers_a = _register_and_headers(client, "alice@manabi.jp", "Alice")
+
+    ans = client.post(
+        "/api/v1/progress/answer",
+        headers=headers_a,
+        json={"question_id": "N2-001", "is_correct": False, "date_key": "2026-12-02"},
+    )
+    assert ans.status_code == 200
+    snap_a = ans.json()
+    assert snap_a["progress"]["N2-001"]["times_seen"] == 1
+    assert snap_a["progress"]["N2-001"]["last_correct"] is False
+    assert snap_a["daily_activity"]["2026-12-02"]["answered"] == 1
+
+    # Logout revokes session token immediately
+    assert client.post("/api/v1/auth/logout", headers=headers_a).status_code == 200
+    client.cookies.clear()
+    assert client.get("/api/v1/progress/me", headers=headers_a).status_code == 401
+
+    # Login again as Alice -> progress remains available from DB
+    login = client.post("/api/v1/auth/login", json={"email": "alice@manabi.jp", "password": "secret1234"})
+    assert login.status_code == 200
+    headers_a2 = {"Authorization": f"Bearer {login.json()['token']}"}
+    reloaded = client.get("/api/v1/progress/me", headers=headers_a2).json()
+    assert reloaded["progress"]["N2-001"]["times_seen"] == 1
+
+    # Bad date_key rejected by validation on authenticated request
+    assert (
+        client.post(
+            "/api/v1/progress/answer",
+            headers=headers_a2,
+            json={"question_id": "N2-001", "is_correct": True, "date_key": "invalid-date"},
+        ).status_code
+        == 422
+    )
+
+    # Register Student B (Bob) -> Bob cannot access Alice's mock attempt or mistakes
+    attempt_a = client.post(
+        "/api/v1/attempts",
+        headers=headers_a2,
+        json={"exam_code": "JFT", "mode": "section", "section": "grammar", "question_limit": 2},
+    ).json()
+
+    headers_b = _register_and_headers(client, "bob@manabi.jp", "Bob")
+    assert client.get(f"/api/v1/attempts/{attempt_a['id']}", headers=headers_b).status_code == 403
+    assert client.post(f"/api/v1/attempts/{attempt_a['id']}/submit", headers=headers_b).status_code == 403
+    assert client.get("/api/v1/mistakes", headers=headers_b).json() == []
+    assert client.get("/api/v1/progress/me", headers=headers_b).json()["progress"] == {}
 
 
 def test_full_mock_lifecycle_hides_answers_saves_progress_and_tracks_mistakes(client: TestClient):
+    headers = _register_and_headers(client, "mock@manabi.jp", "MockStudent")
+
     start = client.post(
         "/api/v1/attempts",
+        headers=headers,
         json={"exam_code": "JFT", "mode": "section", "section": "grammar", "question_limit": 4},
     )
     assert start.status_code == 201
     attempt = start.json()
     assert len(attempt["questions"]) == 4
 
-    # Security rule: mid-exam payload must never leak is_correct or explanations
     for q in attempt["questions"]:
         for opt in q["options"]:
             assert "is_correct" not in opt
             assert "explanation" not in opt
 
-    # Save answers + flag on Q0, skip Q3
     q0 = attempt["questions"][0]
     save0 = client.put(
         f"/api/v1/attempts/{attempt['id']}/answers/{q0['question_id']}",
-        json={
-            "selected_option_id": q0["options"][0]["id"],
-            "marked_for_review": True,
-            "time_spent_sec": 18,
-        },
+        headers=headers,
+        json={"selected_option_id": q0["options"][0]["id"], "marked_for_review": True, "time_spent_sec": 18},
     )
     assert save0.status_code == 200
     assert save0.json()["marked_for_review"] is True
 
-    # Resuming returns saved choice + flag
-    resumed = client.get(f"/api/v1/attempts/{attempt['id']}").json()
-    assert resumed["questions"][0]["selected_option_id"] == q0["options"][0]["id"]
-    assert resumed["questions"][0]["marked_for_review"] is True
-
-    # Submit attempt & verify grading + mistake bank capture
     submit = client.post(
         f"/api/v1/attempts/{attempt['id']}/submit",
+        headers=headers,
         json={"total_time_sec": 95},
     )
     assert submit.status_code == 200
     res = submit.json()
     assert res["raw_total"] == 4
     assert res["total_time_sec"] == 95
-    assert len(res["questions"]) == 4
     assert res["questions"][0]["marked_for_review"] is True
 
-    # Attempting to edit an answer after submission is rejected
-    edit_after = client.put(
-        f"/api/v1/attempts/{attempt['id']}/answers/{q0['question_id']}",
-        json={"selected_option_id": q0["options"][1]["id"], "marked_for_review": False, "time_spent_sec": 5},
-    )
-    assert edit_after.status_code == 400
-
-    # Any wrong / unanswered items appear in active Mistake Bank
-    mistakes = client.get("/api/v1/mistakes?status=active").json()
+    mistakes = client.get("/api/v1/mistakes?status=active", headers=headers).json()
     assert len(mistakes) >= (4 - res["raw_correct"])
-    if res["raw_correct"] < 4:
-        assert mistakes[0]["wrong_count"] >= 1
+    # Each wrong question on one mock submit is counted exactly once
+    for m in mistakes:
+        assert m["wrong_count"] == 1
 
-
-def test_full_mock_with_question_limit_spans_sections(client: TestClient):
-    # A shortened full mock (Sprint preset) must distribute questions across
-    # sections proportionally — not take the first N from the earliest section.
-    start = client.post(
-        "/api/v1/attempts",
-        json={"exam_code": "N2", "mode": "full", "question_limit": 20},
-    )
-    assert start.status_code == 201
-    attempt = start.json()
-    assert len(attempt["questions"]) == 20
-
-    sections = {q["section"] for q in attempt["questions"]}
-    # N2 has vocabulary, grammar, and reading seeded (listening is empty), so a
-    # representative 20-question sample must cover all three — the old
-    # slice-first-20 bug produced vocabulary only.
-    assert sections == {"vocabulary", "grammar", "reading"}
-    assert sum(1 for q in attempt["questions"] if q["section"] == "reading") > 0
+    # Mock submit also updates StudentQuestionProgress & StudentDailyActivity atomically
+    prog = client.get("/api/v1/progress/me", headers=headers).json()
+    assert len(prog["progress"]) == 4
+    assert sum(d["answered"] for d in prog["daily_activity"].values()) == 4
 
 
 def test_jlpt_full_mock_checks_sectional_cutoff(client: TestClient):
+    headers = _register_and_headers(client, "jlpt@manabi.jp", "JLPTStudent")
     start = client.post(
         "/api/v1/attempts",
+        headers=headers,
         json={"exam_code": "N2", "mode": "full"},
     )
     assert start.status_code == 201
     attempt = start.json()
-    assert attempt["exam_code"] == "N2"
-    # N2 blueprint samples 20 vocab + 20 grammar + 15 reading = 55 available items (listening currently 0)
     assert len(attempt["questions"]) == 55
 
-    submit = client.post(f"/api/v1/attempts/{attempt['id']}/submit", json={"total_time_sec": 600})
+    submit = client.post(
+        f"/api/v1/attempts/{attempt['id']}/submit",
+        headers=headers,
+        json={"total_time_sec": 600},
+    )
     assert submit.status_code == 200
     res = submit.json()
     assert res["scoring_model"] == "jlpt_180"

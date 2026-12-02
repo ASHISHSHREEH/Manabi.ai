@@ -23,18 +23,26 @@ import { MockRunner } from "@/components/mock/MockRunner";
 
 interface MockExamViewProps {
   questions: Question[];
+  isAuthenticated: boolean;
   initialExamCode: string;
   onSyncAnswerToLocalProgress: (questionId: string, isCorrect: boolean) => void;
+  onRefreshServerProgress: () => Promise<void>;
   onPracticeWeakestSection: (examCode: string, section: string) => void;
+  onOpenAuth: (tab: "login" | "signup") => void;
 }
 
 export function MockExamView({
   questions,
+  isAuthenticated,
   initialExamCode,
   onSyncAnswerToLocalProgress,
+  onRefreshServerProgress,
   onPracticeWeakestSection,
+  onOpenAuth,
 }: MockExamViewProps) {
-  const [backendMode, setBackendMode] = useState<MockBackendMode>("local");
+  const [backendMode, setBackendMode] = useState<MockBackendMode>(
+    isAuthenticated ? "fastapi" : "guest-memory"
+  );
   const [exams, setExams] = useState<ExamCatalogItem[]>([]);
   const [history, setHistory] = useState<MockAttemptHistoryItem[]>([]);
   const [activeAttempt, setActiveAttempt] = useState<MockAttemptState | null>(null);
@@ -46,17 +54,19 @@ export function MockExamView({
   async function refreshLobbyData() {
     const [catalogRes, historyRes] = await Promise.all([
       fetchExamCatalog(questions),
-      fetchMockHistory(),
+      fetchMockHistory(isAuthenticated),
     ]);
-    setBackendMode(catalogRes.mode);
+    setBackendMode(isAuthenticated ? catalogRes.mode : "guest-memory");
     setExams(catalogRes.exams);
     setHistory(historyRes.history);
   }
 
   useEffect(() => {
+    setActiveAttempt(null);
+    setActiveResult(null);
     void refreshLobbyData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questions]);
+  }, [questions, isAuthenticated]);
 
   async function handleStartMock(opts: {
     examCode: string;
@@ -74,7 +84,8 @@ export function MockExamView({
           section: opts.section,
           question_limit: opts.questionLimit,
         },
-        questions
+        questions,
+        isAuthenticated
       );
       setBackendMode(backend);
       setActiveResult(null);
@@ -129,8 +140,12 @@ export function MockExamView({
         activeAttempt,
         totalTimeSec
       );
-      for (const q of result.questions) {
-        onSyncAnswerToLocalProgress(q.question_id, q.is_correct);
+      if (isAuthenticated && backendMode === "fastapi") {
+        await onRefreshServerProgress();
+      } else {
+        for (const q of result.questions) {
+          onSyncAnswerToLocalProgress(q.question_id, q.is_correct);
+        }
       }
       setActiveAttempt(null);
       setActiveResult(result);
@@ -181,6 +196,7 @@ export function MockExamView({
   return (
     <MockLobby
       exams={exams}
+      isAuthenticated={isAuthenticated}
       backendMode={backendMode}
       history={history}
       initialExamCode={initialExamCode === "ALL" ? "JFT" : initialExamCode}
@@ -188,6 +204,7 @@ export function MockExamView({
       errorMessage={errorMessage}
       onStartMock={handleStartMock}
       onOpenHistoryResult={handleOpenHistoryResult}
+      onOpenAuth={onOpenAuth}
     />
   );
 }
