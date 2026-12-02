@@ -36,11 +36,11 @@ body {
 
 /*
  * Japanese-text helper. Apply to any element rendering questions, stems, or
- * explanations in JP so kanji/hiragana/katakana get larger glyphs, generous
- * line-height, and proportional kana spacing (palt) for cleaner reading.
+ * explanations in JP so kanji/hiragana/katakana keep generous line-height
+ * without OpenType palt squishing full-width brackets (e.g. 【】).
  */
 .jp-text {
-  font-feature-settings: "palt" 1;
+  font-feature-settings: normal;
   line-height: 1.85;
   letter-spacing: 0.02em;
   word-break: normal;

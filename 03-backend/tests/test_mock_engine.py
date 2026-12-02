@@ -46,6 +46,11 @@ def client(tmp_path):
 
 
 def test_exams_catalog_reflects_real_question_counts(client: TestClient):
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+    assert health.json()["database"] in ("sqlite", "postgresql")
+
     resp = client.get("/api/v1/exams")
     assert resp.status_code == 200
     data = {e["code"]: e for e in resp.json()}

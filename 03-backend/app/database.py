@@ -6,8 +6,10 @@ from app.config import DATABASE_URL
 
 
 def create_db_engine(url: str = DATABASE_URL):
-    connect_args = {"check_same_thread": False} if url.startswith("sqlite") else {}
-    engine = create_engine(url, connect_args=connect_args, future=True)
+    is_sqlite = url.startswith("sqlite")
+    connect_args = {"check_same_thread": False} if is_sqlite else {}
+    pool_kwargs = {} if is_sqlite else {"pool_pre_ping": True, "pool_recycle": 300}
+    engine = create_engine(url, connect_args=connect_args, future=True, **pool_kwargs)
 
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")

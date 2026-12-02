@@ -19,7 +19,7 @@ interface QuizAppProps {
 
 export default function QuizApp({ questions }: QuizAppProps) {
   const [activeView, setActiveView] = useState<AppView>("hub");
-  const [selectedExam, setSelectedExam] = useState<string>("N2");
+  const [selectedExam, setSelectedExam] = useState<string>("N4");
   const [returnView, setReturnView] = useState<"hub" | "bank">("hub");
   const [quizSessionQuestions, setQuizSessionQuestions] = useState<Question[]>([]);
   const [sessionKey, setSessionKey] = useState(0);

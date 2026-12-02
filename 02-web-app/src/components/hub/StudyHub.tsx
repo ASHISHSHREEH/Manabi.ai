@@ -126,6 +126,46 @@ function formatRelativeBackup(iso: string | undefined, now: Date): string {
   return `Last backup ${diffDays} days ago`;
 }
 
+function getFlashcardTaskKey(q: Question):
+  | "hub.flashcard.task.reading"
+  | "hub.flashcard.task.meaning"
+  | "hub.flashcard.task.blank"
+  | "hub.flashcard.task.general" {
+  const prompt = q.question ?? "";
+  const src = (q.source ?? "").toLowerCase();
+  if (src.includes("reading") || src.includes("kanji")) {
+    return "hub.flashcard.task.reading";
+  }
+  if (/【[^】]+】/.test(prompt)) {
+    const kanaOnly = q.choices.every((c) =>
+      /^[\u3040-\u309F\u30A0-\u30FFー\s]+$/.test(stripChoiceLabel(c))
+    );
+    return kanaOnly ? "hub.flashcard.task.reading" : "hub.flashcard.task.meaning";
+  }
+  if (/[（(][\s\u3000]*[）)]|＿＿|___/.test(prompt)) {
+    return "hub.flashcard.task.blank";
+  }
+  return "hub.flashcard.task.general";
+}
+
+function renderFormattedPrompt(text: string) {
+  const parts = text.split(/(【[^】]+】)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("【") && part.endsWith("】")) {
+      const inner = part.slice(1, -1);
+      return (
+        <mark
+          key={idx}
+          className="mx-1 rounded-md bg-amber-100 px-2 py-0.5 font-bold text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4"
+        >
+          {inner}
+        </mark>
+      );
+    }
+    return <span key={idx}>{part}</span>;
+  });
+}
+
 export function StudyHub({
   questions,
   progress,
@@ -163,6 +203,7 @@ export function StudyHub({
   // Interactive quick flashcard state
   const [flashcardIdx, setFlashcardIdx] = useState(0);
   const [flashcardFlipped, setFlashcardFlipped] = useState(false);
+  const [flashcardPickedIdx, setFlashcardPickedIdx] = useState<number | null>(null);
 
   useEffect(() => {
     setMountedNow(new Date());
@@ -175,6 +216,7 @@ export function StudyHub({
   useEffect(() => {
     setFlashcardIdx(0);
     setFlashcardFlipped(false);
+    setFlashcardPickedIdx(null);
   }, [selectedExam]);
 
   const countdownExam = selectedExam === "ALL" ? "N2" : selectedExam;
@@ -317,7 +359,17 @@ export function StudyHub({
     if (!activeFlashcard) return;
     onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
     setFlashcardFlipped(false);
+    setFlashcardPickedIdx(null);
     setFlashcardIdx((i) => i + 1);
+  }
+
+  function handleSelectFlashcardOption(choiceIdx: number) {
+    if (!activeFlashcard || flashcardPickedIdx !== null) return;
+    const chosen = activeFlashcard.choices[choiceIdx];
+    const isCorrect = isChoiceCorrect(activeFlashcard, chosen, choiceIdx);
+    setFlashcardPickedIdx(choiceIdx);
+    setFlashcardFlipped(true);
+    onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
   }
 
   const weakName = weakestSection
@@ -891,13 +943,54 @@ export function StudyHub({
             </p>
           )}
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 md:p-5">
-            <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
-              {activeFlashcard.question}
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 md:p-5">
+            <p className="m-0 text-xs font-bold tracking-wide text-brand-strong">
+              {t(getFlashcardTaskKey(activeFlashcard))}
             </p>
 
+            <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
+              {renderFormattedPrompt(activeFlashcard.question)}
+            </p>
+
+            {/* Quick self-check options directly on the flashcard */}
+            <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
+              {activeFlashcard.choices.map((rawChoice, cIdx) => {
+                const label = stripChoiceLabel(rawChoice);
+                const isCorrect = isChoiceCorrect(activeFlashcard, rawChoice, cIdx);
+                const isPicked = flashcardPickedIdx === cIdx;
+                const revealed = flashcardFlipped || flashcardPickedIdx !== null;
+
+                let btnStyle =
+                  "border-slate-200 bg-white text-slate-800 hover:border-brand hover:bg-brand-soft/40";
+                if (revealed) {
+                  if (isCorrect) {
+                    btnStyle = "border-emerald-500 bg-emerald-50 text-emerald-950";
+                  } else if (isPicked) {
+                    btnStyle = "border-rose-500 bg-rose-50 text-rose-950";
+                  } else {
+                    btnStyle = "border-slate-200 bg-white/70 text-slate-400";
+                  }
+                }
+
+                return (
+                  <button
+                    key={`${activeFlashcard.id}-opt-${cIdx}`}
+                    type="button"
+                    disabled={flashcardPickedIdx !== null}
+                    onClick={() => handleSelectFlashcardOption(cIdx)}
+                    className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors disabled:cursor-default ${btnStyle}`}
+                  >
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-bold opacity-75">
+                      {cIdx + 1}
+                    </span>
+                    <span className="jp-text">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             {flashcardFlipped && (
-              <div className="mt-4 space-y-2 border-t border-slate-200 pt-3">
+              <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
                 <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-1.5 text-sm font-bold text-emerald-900">
                   <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   <span className="jp-text">{activeFlashcardAnswer}</span>
@@ -926,7 +1019,7 @@ export function StudyHub({
                 {flashcardFlipped ? t("hub.flashcard.hide") : t("hub.flashcard.flip")}
               </button>
 
-              {flashcardFlipped && (
+              {flashcardFlipped && flashcardPickedIdx === null && (
                 <>
                   <button
                     type="button"
@@ -951,6 +1044,7 @@ export function StudyHub({
               type="button"
               onClick={() => {
                 setFlashcardFlipped(false);
+                setFlashcardPickedIdx(null);
                 setFlashcardIdx((i) => i + 1);
               }}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
