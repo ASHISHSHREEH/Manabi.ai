@@ -79,8 +79,6 @@ test("computeSummaryStats, computeExamBreakdowns, and computeLevelSnapshot aggre
       section: "grammar",
       question: "Q1",
       choices: ["a", "b"],
-      answer: "a",
-      explanation: "exp",
     },
     {
       id: "N2-002",
@@ -88,8 +86,6 @@ test("computeSummaryStats, computeExamBreakdowns, and computeLevelSnapshot aggre
       section: "vocabulary",
       question: "Q2",
       choices: ["a", "b"],
-      answer: "b",
-      explanation: "exp",
     },
     {
       id: "N1-001",
@@ -97,8 +93,6 @@ test("computeSummaryStats, computeExamBreakdowns, and computeLevelSnapshot aggre
       section: "reading",
       question: "Q3",
       choices: ["a", "b"],
-      answer: "a",
-      explanation: "exp",
     },
   ];
   const progress: ProgressMap = {

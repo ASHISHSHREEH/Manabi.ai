@@ -1,105 +1,78 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Play, Search, X } from "lucide-react";
-import { Badge } from "@/components/ui/Badge";
+import { Play } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import type { ProgressMap, Question } from "@/types/question";
+import type { ProgressMap, QuestionMeta } from "@/types/question";
 
 interface QuestionBankViewProps {
-  questions: Question[];
+  questions: QuestionMeta[];
   progress: ProgressMap;
   selectedExam: string;
-  onPracticeQuestion: (question: Question) => void;
-  onPracticeList: (filtered: Question[]) => void;
+  launching: boolean;
+  errorMessage: string;
+  onStartPractice: (opts: { section: string; missedOnly: boolean; limit?: number }) => void;
 }
 
-type StatusFilter = "all" | "unseen" | "missed" | "mastered";
+const SECTIONS = ["all", "vocabulary", "grammar", "reading", "listening"] as const;
 
 export function QuestionBankView({
   questions,
   progress,
   selectedExam,
-  onPracticeQuestion,
-  onPracticeList,
+  launching,
+  errorMessage,
+  onStartPractice,
 }: QuestionBankViewProps) {
-  const [query, setQuery] = useState("");
   const [sectionFilter, setSectionFilter] = useState<string>("all");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [missedOnly, setMissedOnly] = useState(false);
 
-  const filtered = useMemo(() => {
-    const qLower = query.trim().toLowerCase();
-
-    return questions.filter((item) => {
-      if (
-        selectedExam !== "ALL" &&
-        item.exam.toUpperCase() !== selectedExam.toUpperCase()
-      ) {
+  // Coverage counts come from the content-free metadata index + the student's progress.
+  // Prompts are never listed here — practice is served per session from the backend so
+  // the question bank can't be browsed/scraped in bulk.
+  const stats = useMemo(() => {
+    const scoped = questions.filter((q) => {
+      if (selectedExam !== "ALL" && q.exam.toUpperCase() !== selectedExam.toUpperCase()) {
         return false;
       }
-
-      if (
-        sectionFilter !== "all" &&
-        item.section.toLowerCase() !== sectionFilter.toLowerCase()
-      ) {
+      if (sectionFilter !== "all" && q.section.toLowerCase() !== sectionFilter) {
         return false;
       }
-
-      const p = progress[item.id];
-      if (statusFilter === "unseen" && p && p.times_seen > 0) return false;
-      if (statusFilter === "missed" && (!p || p.times_seen === 0 || p.last_correct)) {
-        return false;
-      }
-      if (statusFilter === "mastered" && (!p || !p.last_correct)) return false;
-
-      if (qLower) {
-        const hay = `${item.id} ${item.question} ${item.explanation} ${(item.choice_explanations ?? []).join(" ")} ${item.source ?? ""}`.toLowerCase();
-        if (!hay.includes(qLower)) return false;
-      }
-
       return true;
     });
-  }, [questions, progress, selectedExam, sectionFilter, statusFilter, query]);
+    let seen = 0;
+    let missed = 0;
+    let mastered = 0;
+    for (const q of scoped) {
+      const r = progress[q.id];
+      if (r && r.times_seen > 0) {
+        seen++;
+        if (r.last_correct) mastered++;
+        else missed++;
+      }
+    }
+    return { total: scoped.length, seen, missed, mastered, unseen: scoped.length - seen };
+  }, [questions, progress, selectedExam, sectionFilter]);
+
+  const practiceCount = Math.min(missedOnly ? Math.max(stats.missed, 1) : stats.total, 20);
+  const canPractice = stats.total > 0 && !(missedOnly && stats.missed === 0);
 
   return (
     <div className="space-y-4">
-      <Card className="space-y-3.5 p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={`Search ${selectedExam === "ALL" ? "all" : selectedExam} questions by kanji, meaning, or ID...`}
-              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 pr-8 pl-9 text-base text-slate-800 placeholder:text-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none sm:h-10 sm:text-sm"
-            />
-            {query && (
-              <button
-                type="button"
-                onClick={() => setQuery("")}
-                aria-label="Clear search"
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          <button
-            type="button"
-            disabled={filtered.length === 0}
-            onClick={() => onPracticeList(filtered)}
-            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-          >
-            <Play className="h-3.5 w-3.5" />
-            Practice Matching ({filtered.length})
-          </button>
+      <Card className="space-y-4 p-4">
+        <div>
+          <h2 className="text-base font-bold text-nav">
+            {selectedExam === "ALL" ? "All exams" : selectedExam} question bank
+          </h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Practice is delivered one secure session at a time. Pick a section and start —
+            questions and answers stay on the server.
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-semibold text-slate-400">Section:</span>
-          {["all", "vocabulary", "grammar", "reading", "listening"].map((sec) => (
+          {SECTIONS.map((sec) => (
             <button
               key={sec}
               type="button"
@@ -113,76 +86,50 @@ export function QuestionBankView({
               {sec}
             </button>
           ))}
-
-          <span className="ml-auto text-xs font-medium text-slate-400 tabular-nums">
-            {filtered.length} question{filtered.length === 1 ? "" : "s"}
-          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-semibold text-slate-400">Status:</span>
-          {(["all", "unseen", "missed", "mastered"] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium capitalize transition ${
-                statusFilter === st
-                  ? "bg-indigo-600 text-white"
-                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
-              }`}
-            >
-              {st}
-            </button>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { label: "Total", value: stats.total },
+            { label: "Seen", value: stats.seen },
+            { label: "Missed", value: stats.missed },
+            { label: "Mastered", value: stats.mastered },
+          ].map((s) => (
+            <div key={s.label} className="rounded-xl border border-slate-200/80 bg-white p-3 text-center">
+              <div className="text-xl font-bold tabular-nums text-slate-900">{s.value}</div>
+              <div className="text-xs text-slate-500">{s.label}</div>
+            </div>
           ))}
         </div>
+
+        <label className="flex items-center gap-2 text-sm text-slate-700">
+          <input
+            type="checkbox"
+            checked={missedOnly}
+            onChange={(e) => setMissedOnly(e.target.checked)}
+            className="h-4 w-4 rounded border-slate-300"
+          />
+          Focus on my missed questions
+        </label>
+
+        {errorMessage && (
+          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+            {errorMessage}
+          </p>
+        )}
+
+        <button
+          type="button"
+          disabled={!canPractice || launching}
+          onClick={() =>
+            onStartPractice({ section: sectionFilter === "all" ? "ALL" : sectionFilter, missedOnly })
+          }
+          className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+        >
+          <Play className="h-4 w-4" />
+          {launching ? "Starting…" : `Practice ${practiceCount} question${practiceCount === 1 ? "" : "s"}`}
+        </button>
       </Card>
-
-      {filtered.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-slate-500">
-          No questions match the current filters.
-        </Card>
-      ) : (
-        <div className="space-y-2.5">
-          {filtered.map((item) => {
-            const r = progress[item.id];
-            const status = !r || r.times_seen === 0
-              ? { label: "Unseen", variant: "slate" as const }
-              : r.last_correct
-                ? { label: `Right (${r.times_correct}/${r.times_seen})`, variant: "emerald" as const }
-                : { label: `Missed (${r.times_correct}/${r.times_seen})`, variant: "rose" as const };
-
-            return (
-              <div
-                key={item.id}
-                className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-xs sm:flex-row sm:items-center"
-              >
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="indigo">{item.exam}</Badge>
-                    <Badge variant="slate" className="capitalize">
-                      {item.section}
-                    </Badge>
-                    <Badge variant={status.variant}>{status.label}</Badge>
-                    <span className="text-xs text-slate-400">{item.id}</span>
-                  </div>
-                  <p className="line-clamp-2 text-sm font-medium text-slate-900">
-                    {item.question}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => onPracticeQuestion(item)}
-                  className="inline-flex min-h-10 w-full shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-400 hover:text-indigo-700 sm:w-auto"
-                >
-                  Practice
-                </button>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }

@@ -219,4 +219,6 @@ if (isMain) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, `${JSON.stringify(questions, null, 2)}\n`, "utf8");
   console.log(`Validated & synced ${questions.length} question(s) -> ${outPath}`);
+  // Note: the client bundles NO question data. The frontend pulls a content-free index
+  // and per-session prompts from the FastAPI backend (see app/routers/practice.py).
 }

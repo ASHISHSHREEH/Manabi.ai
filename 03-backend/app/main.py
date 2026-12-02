@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db
-from app.routers import attempts, auth, exams, mistakes, progress
+from app.routers import admin, attempts, auth, exams, mistakes, practice, progress
 from app.services.seeder import bootstrap_database
 
 
@@ -57,6 +57,8 @@ app.include_router(exams.router)
 app.include_router(attempts.router)
 app.include_router(mistakes.router)
 app.include_router(progress.router)
+app.include_router(practice.router)
+app.include_router(admin.router)
 
 
 @app.get("/health")

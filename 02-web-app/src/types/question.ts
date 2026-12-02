@@ -4,17 +4,48 @@ export const SECTION_OPTIONS = ["vocabulary", "grammar", "reading", "listening"]
 export type ExamTag = (typeof EXAM_OPTIONS)[number];
 export type SectionTag = (typeof SECTION_OPTIONS)[number];
 
+/**
+ * Client-side question shape — intentionally ANSWER-FREE. Correct answers,
+ * per-choice explanations, and overall explanations are never shipped to the
+ * browser; they are fetched per-answer from POST /api/v1/practice/grade so the
+ * question bank (and therefore the mock-exam answer key) cannot be scraped.
+ * The full answer-bearing records live only in the backend / seed file.
+ */
 export interface Question {
   id: string;
   exam: string;
   section: string;
   question: string;
   choices: string[];
-  answer: string;
-  my_wrong_answer?: string;
-  explanation: string;
-  choice_explanations?: string[];
   source?: string;
+}
+
+/**
+ * Content-free question metadata used for client-side coverage/progress analytics.
+ * Carries no prompt or answer text — the full question bank is never bulk-shipped to
+ * the browser; prompts arrive per practice session from the backend.
+ */
+export interface QuestionMeta {
+  id: string;
+  exam: string;
+  section: string;
+}
+
+/** Per-choice grading detail returned by /practice/grade after an answer is committed. */
+export interface GradedChoice {
+  id: string;
+  text: string;
+  is_correct: boolean;
+  explanation?: string | null;
+}
+
+/** Authoritative grade for a single practice/flashcard question (answer key for ONE item). */
+export interface PracticeGrade {
+  question_id: string;
+  is_correct: boolean;
+  correct_option_id: string;
+  explanation: string;
+  options: GradedChoice[];
 }
 
 export interface QuestionResult {

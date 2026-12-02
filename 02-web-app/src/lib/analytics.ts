@@ -1,7 +1,7 @@
 import type {
   DailyActivityMap,
   ProgressMap,
-  Question,
+  QuestionMeta,
 } from "../types/question.ts";
 import { getLocalDateKey } from "./storage.ts";
 
@@ -93,7 +93,7 @@ export function buildWeeklySeries(
 
 /** Compute overall KPI totals from saved progress and daily activity. */
 export function computeSummaryStats(
-  questions: Question[],
+  questions: QuestionMeta[],
   progress: ProgressMap,
   dailyActivity: DailyActivityMap,
   today: Date = new Date()
@@ -125,7 +125,7 @@ export function computeSummaryStats(
 
 /** Compute per-exam coverage and accuracy for JFT, N4, N3, N2, N1. */
 export function computeExamBreakdowns(
-  questions: Question[],
+  questions: QuestionMeta[],
   progress: ProgressMap
 ): ExamBreakdown[] {
   const exams = ["JFT", "N4", "N3", "N2", "N1"];
@@ -164,7 +164,7 @@ export function computeExamBreakdowns(
 
 /** Compute accuracy and coverage per section for a given exam ("ALL" for combined). */
 export function computeLevelSnapshot(
-  questions: Question[],
+  questions: QuestionMeta[],
   progress: ProgressMap,
   exam: string = "ALL"
 ): LevelSnapshot {

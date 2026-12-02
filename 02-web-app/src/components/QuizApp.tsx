@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
 import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
 import { QuestionBankView } from "@/components/hub/QuestionBankView";
@@ -11,14 +11,10 @@ import { QuizRunner } from "@/components/quiz/QuizRunner";
 import { StatsView } from "@/components/stats/StatsView";
 import { useStudyState } from "@/hooks/useStudyState";
 import { I18nProvider } from "@/lib/i18n";
-import { filterQuestions } from "@/lib/quiz";
-import type { AppView, Question } from "@/types/question";
+import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
+import type { AppView, Question, QuestionMeta } from "@/types/question";
 
-interface QuizAppProps {
-  questions: Question[];
-}
-
-export default function QuizApp({ questions }: QuizAppProps) {
+export default function QuizApp() {
   const [activeView, setActiveView] = useState<AppView>("hub");
   const [selectedExam, setSelectedExam] = useState<string>("N4");
   const [returnView, setReturnView] = useState<"hub" | "bank">("hub");
@@ -26,6 +22,25 @@ export default function QuizApp({ questions }: QuizAppProps) {
   const [sessionKey, setSessionKey] = useState(0);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<AuthModalTab>("login");
+  // Content-free question index (id/exam/section) from the backend — drives coverage
+  // and progress analytics without bundling any prompt or answer text client-side.
+  const [questions, setQuestions] = useState<QuestionMeta[]>([]);
+  const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchQuestionIndex()
+      .then((index) => {
+        if (!cancelled) setQuestions(index);
+      })
+      .catch(() => {
+        // Index is non-critical for first paint; stats simply show zero coverage.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const {
     isAuthenticated,
@@ -70,11 +85,44 @@ export default function QuizApp({ questions }: QuizAppProps) {
     setActiveView("hub");
   }
 
-  function launchQuiz(list: Question[], origin: "hub" | "bank") {
-    setQuizSessionQuestions(list);
-    setSessionKey((k) => k + 1);
-    setReturnView(origin);
-    setActiveView("quiz");
+  /**
+   * Start a practice run. Prompts are fetched fresh from the backend per session
+   * (answer-free, rate-limited) rather than filtered from a client bundle, so the
+   * question bank is never bulk-exposed. `missedOnly` applies to signed-in students.
+   */
+  async function startBackendSession(opts: {
+    exam: string;
+    section: string;
+    missedOnly: boolean;
+    limit?: number;
+    origin: "hub" | "bank";
+  }) {
+    if (launching) return;
+    setLaunching(true);
+    setLaunchError("");
+    try {
+      const { questions: cards } = await fetchPracticeSession({
+        exam_code: opts.exam,
+        section: opts.section,
+        limit: opts.limit ?? 20,
+        missed_only: opts.missedOnly && isAuthenticated,
+      });
+      if (cards.length === 0) {
+        setLaunchError("No questions are available for this selection yet.");
+        return;
+      }
+      if (opts.section !== "ALL") {
+        recordLastSession(opts.exam, opts.section);
+      }
+      setQuizSessionQuestions(cards);
+      setSessionKey((k) => k + 1);
+      setReturnView(opts.origin);
+      setActiveView("quiz");
+    } catch (err) {
+      setLaunchError(err instanceof Error ? err.message : "Could not start practice.");
+    } finally {
+      setLaunching(false);
+    }
   }
 
   function handleStartQuizFromHub(opts: {
@@ -83,29 +131,17 @@ export default function QuizApp({ questions }: QuizAppProps) {
     missedOnly: boolean;
     limit?: number;
   }) {
-    if (opts.section !== "ALL") {
-      recordLastSession(opts.exam, opts.section);
-    }
-    const base = filterQuestions(questions, opts.exam, opts.section);
-    const filtered = opts.missedOnly
-      ? base.filter((q) => !progress[q.id]?.last_correct)
-      : base;
-    const pool = filtered.length > 0 ? filtered : base;
-    const list = opts.limit ? pool.slice(0, opts.limit) : pool;
-    launchQuiz(list, "hub");
+    void startBackendSession({ ...opts, origin: "hub" });
   }
 
-  /** Build a prioritized 20-question smart session (wrong -> unseen -> remaining). */
   function handleStartSmartSession() {
-    const scoped = filterQuestions(questions, selectedExam, "ALL");
-    const wrong = scoped.filter((q) => {
-      const r = progress[q.id];
-      return r && r.times_seen > 0 && !r.last_correct;
+    void startBackendSession({
+      exam: selectedExam,
+      section: "ALL",
+      missedOnly: true,
+      limit: 20,
+      origin: "hub",
     });
-    const unseen = scoped.filter((q) => !progress[q.id]?.times_seen);
-    const rest = scoped.filter((q) => progress[q.id]?.last_correct);
-    const combined = [...wrong, ...unseen, ...rest].slice(0, 20);
-    launchQuiz(combined.length > 0 ? combined : scoped.slice(0, 20), "hub");
   }
 
   function handleOpenProfile() {
@@ -115,12 +151,13 @@ export default function QuizApp({ questions }: QuizAppProps) {
     });
   }
 
-  const wrongCount = filterQuestions(questions, selectedExam, "ALL").filter(
-    (q) => {
-      const r = progress[q.id];
-      return r && r.times_seen > 0 && !r.last_correct;
+  const wrongCount = questions.filter((q) => {
+    if (selectedExam !== "ALL" && q.exam.toUpperCase() !== selectedExam.toUpperCase()) {
+      return false;
     }
-  ).length;
+    const r = progress[q.id];
+    return r && r.times_seen > 0 && !r.last_correct;
+  }).length;
 
   const showLevelSwitcher = activeView === "bank";
 
@@ -187,7 +224,6 @@ export default function QuizApp({ questions }: QuizAppProps) {
 
         {activeView === "mock" && (
           <MockExamView
-            questions={questions}
             isAuthenticated={isAuthenticated}
             initialExamCode={selectedExam}
             onSyncAnswerToLocalProgress={recordAnswer}
@@ -210,8 +246,17 @@ export default function QuizApp({ questions }: QuizAppProps) {
             questions={questions}
             progress={progress}
             selectedExam={selectedExam}
-            onPracticeQuestion={(q) => launchQuiz([q], "bank")}
-            onPracticeList={(list) => launchQuiz(list, "bank")}
+            launching={launching}
+            errorMessage={launchError}
+            onStartPractice={(opts) =>
+              void startBackendSession({
+                exam: selectedExam,
+                section: opts.section,
+                missedOnly: opts.missedOnly,
+                limit: opts.limit,
+                origin: "bank",
+              })
+            }
           />
         )}
 

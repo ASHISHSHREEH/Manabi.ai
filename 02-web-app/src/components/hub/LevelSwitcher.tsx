@@ -1,9 +1,9 @@
 "use client";
 
-import type { Question } from "@/types/question";
+import type { QuestionMeta } from "@/types/question";
 
 interface LevelSwitcherProps {
-  questions: Question[];
+  questions: QuestionMeta[];
   selectedExam: string;
   onSelectExam: (exam: string) => void;
 }

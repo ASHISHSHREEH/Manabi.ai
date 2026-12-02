@@ -31,7 +31,7 @@ import type {
   AuthMode,
   AuthUser,
   ProgressMap,
-  Question,
+  QuestionMeta,
   UserStudyState,
 } from "@/types/question";
 
@@ -55,7 +55,7 @@ function snapshotToStudyState(snap: StudentProgressSnapshot): UserStudyState {
  * - Guest Mode: purely in-memory React state (no DB writes, no localStorage writes).
  * - Registered Student Mode: authoritative persistence in Neon PostgreSQL via FastAPI.
  */
-export function useStudyState(questions: Question[], selectedExam: string) {
+export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
   const [authMode, setAuthMode] = useState<AuthMode>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [guestConfirmed, setGuestConfirmed] = useState(false);

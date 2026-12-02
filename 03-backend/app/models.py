@@ -36,6 +36,9 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     role: Mapped[str] = mapped_column(String(24), nullable=False, default="student")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # TOTP multi-factor auth (required for admin accounts; optional for students).
+    mfa_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     preferred_lang: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     daily_target: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     exam_dates_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)

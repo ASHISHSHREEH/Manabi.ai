@@ -20,16 +20,19 @@ import {
 import { StudyCalendar } from "@/components/calendar/StudyCalendar";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
-import { isChoiceCorrect, stripChoiceLabel } from "@/lib/quiz";
+import { optionIdFor, stripChoiceLabel } from "@/lib/quiz";
+import { fetchPracticeSession, gradePracticeAnswer } from "@/lib/practiceApi";
 import type {
   DailyActivityMap,
   LastPracticeSession,
+  PracticeGrade,
   ProgressMap,
   Question,
+  QuestionMeta,
 } from "@/types/question";
 
 interface StudyHubProps {
-  questions: Question[];
+  questions: QuestionMeta[];
   progress: ProgressMap;
   isAuthenticated: boolean;
   userEmail?: string | null;
@@ -221,6 +224,8 @@ export function StudyHub({
   const [flashcardIdx, setFlashcardIdx] = useState(0);
   const [flashcardFlipped, setFlashcardFlipped] = useState(false);
   const [flashcardPickedIdx, setFlashcardPickedIdx] = useState<number | null>(null);
+  // Backend answer key for the current flashcard — fetched only on reveal/pick.
+  const [flashcardGrade, setFlashcardGrade] = useState<PracticeGrade | null>(null);
 
   useEffect(() => {
     setMountedNow(new Date());
@@ -308,36 +313,55 @@ export function StudyHub({
       : null;
   }, [lastSession, selectedExam, snapshot.sections]);
 
-  // Flashcard deck prioritized by due wrong answers -> unseen -> remaining in scope
+  // Flashcard content (answer-free prompts) is fetched per session from the backend,
+  // not bundled. Students get a missed-first batch; it's re-ordered client-side by
+  // progress (due wrong -> unseen -> mastered) for the quick-review flow.
+  const [flashcardCards, setFlashcardCards] = useState<Question[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    const examCode = selectedExam === "ALL" ? "N4" : selectedExam;
+    fetchPracticeSession({
+      exam_code: examCode,
+      section: "ALL",
+      limit: 30,
+      missed_only: isAuthenticated,
+    })
+      .then((res) => {
+        if (!cancelled) setFlashcardCards(res.questions);
+      })
+      .catch(() => {
+        if (!cancelled) setFlashcardCards([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedExam, isAuthenticated]);
+
   const flashcardDeck = useMemo(() => {
-    const scoped =
-      selectedExam === "ALL"
-        ? questions
-        : questions.filter((q) => q.exam.toUpperCase() === selectedExam.toUpperCase());
-    const wrong = scoped.filter((q) => {
+    const wrong = flashcardCards.filter((q) => {
       const r = progress[q.id];
       return r && r.times_seen > 0 && !r.last_correct;
     });
-    const unseen = scoped.filter((q) => !progress[q.id]?.times_seen);
-    const mastered = scoped.filter((q) => progress[q.id]?.last_correct);
+    const unseen = flashcardCards.filter((q) => !progress[q.id]?.times_seen);
+    const mastered = flashcardCards.filter((q) => progress[q.id]?.last_correct);
     return [...wrong, ...unseen, ...mastered];
-  }, [questions, progress, selectedExam]);
+  }, [flashcardCards, progress]);
 
   const activeFlashcard =
     flashcardDeck.length > 0
       ? flashcardDeck[flashcardIdx % flashcardDeck.length]
       : undefined;
 
+  // Reset the fetched answer key whenever the active flashcard changes.
+  useEffect(() => {
+    setFlashcardGrade(null);
+  }, [activeFlashcard?.id]);
+
   const activeFlashcardAnswer = useMemo(() => {
-    if (!activeFlashcard) return "";
-    const matchIdx = activeFlashcard.choices.findIndex((c, idx) =>
-      isChoiceCorrect(activeFlashcard, c, idx)
-    );
-    if (matchIdx >= 0) {
-      return stripChoiceLabel(activeFlashcard.choices[matchIdx]);
-    }
-    return stripChoiceLabel(activeFlashcard.answer);
-  }, [activeFlashcard]);
+    if (!flashcardGrade) return "";
+    const right = flashcardGrade.options.find((o) => o.is_correct);
+    return right ? stripChoiceLabel(right.text) : "";
+  }, [flashcardGrade]);
 
   const smartSessionSize = Math.min(20, Math.max(snapshot.total, 1));
 
@@ -372,21 +396,44 @@ export function StudyHub({
     setEditingName(false);
   }
 
-  function handleRateFlashcard(isCorrect: boolean) {
-    if (!activeFlashcard) return;
-    onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
+  function advanceFlashcard() {
     setFlashcardFlipped(false);
     setFlashcardPickedIdx(null);
+    setFlashcardGrade(null);
     setFlashcardIdx((i) => i + 1);
   }
 
-  function handleSelectFlashcardOption(choiceIdx: number) {
+  function handleRateFlashcard(isCorrect: boolean) {
+    if (!activeFlashcard) return;
+    onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
+    advanceFlashcard();
+  }
+
+  async function handleSelectFlashcardOption(choiceIdx: number) {
     if (!activeFlashcard || flashcardPickedIdx !== null) return;
-    const chosen = activeFlashcard.choices[choiceIdx];
-    const isCorrect = isChoiceCorrect(activeFlashcard, chosen, choiceIdx);
+    const optionId = optionIdFor(activeFlashcard.id, choiceIdx);
     setFlashcardPickedIdx(choiceIdx);
     setFlashcardFlipped(true);
-    onRecordFlashcardAnswer(activeFlashcard.id, isCorrect);
+    try {
+      const grade = await gradePracticeAnswer(activeFlashcard.id, optionId);
+      setFlashcardGrade(grade);
+      onRecordFlashcardAnswer(activeFlashcard.id, grade.is_correct);
+    } catch {
+      // Leave the card flipped; the learner can retry or skip on transient failures.
+    }
+  }
+
+  // Reveal the answer without committing a pick (self-check "flip" affordance).
+  async function handleToggleReveal() {
+    const next = !flashcardFlipped;
+    setFlashcardFlipped(next);
+    if (next && activeFlashcard && !flashcardGrade) {
+      try {
+        setFlashcardGrade(await gradePracticeAnswer(activeFlashcard.id, null));
+      } catch {
+        // Keep the card flipped; answer text simply won't show on transient failure.
+      }
+    }
   }
 
   const weakName = weakestSection
@@ -1061,7 +1108,9 @@ export function StudyHub({
             <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-2">
               {activeFlashcard.choices.map((rawChoice, cIdx) => {
                 const label = stripChoiceLabel(rawChoice);
-                const isCorrect = isChoiceCorrect(activeFlashcard, rawChoice, cIdx);
+                const optionId = optionIdFor(activeFlashcard.id, cIdx);
+                const isCorrect =
+                  flashcardGrade?.options.find((o) => o.id === optionId)?.is_correct ?? false;
                 const isPicked = flashcardPickedIdx === cIdx;
                 const revealed = flashcardFlipped || flashcardPickedIdx !== null;
 
@@ -1100,9 +1149,9 @@ export function StudyHub({
                   <Check className="h-4 w-4 text-emerald-600" aria-hidden="true" />
                   <span className="jp-text">{activeFlashcardAnswer}</span>
                 </div>
-                {activeFlashcard.explanation && (
+                {flashcardGrade?.explanation && (
                   <p className="jp-text m-0 text-sm text-slate-700">
-                    {activeFlashcard.explanation}
+                    {flashcardGrade.explanation}
                   </p>
                 )}
               </div>
@@ -1113,7 +1162,7 @@ export function StudyHub({
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => setFlashcardFlipped((f) => !f)}
+                onClick={() => void handleToggleReveal()}
                 className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-nav px-4 text-xs font-bold text-white transition-colors hover:bg-nav-soft"
               >
                 {flashcardFlipped ? (
@@ -1147,11 +1196,7 @@ export function StudyHub({
 
             <button
               type="button"
-              onClick={() => {
-                setFlashcardFlipped(false);
-                setFlashcardPickedIdx(null);
-                setFlashcardIdx((i) => i + 1);
-              }}
+              onClick={advanceFlashcard}
               className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />

@@ -1,11 +1,11 @@
 import type { Question } from "@/types/question";
 
 export interface ShuffledChoice {
+  /** Backend option id used to grade this choice: `${question.id}::opt-${originalIndex}`. */
+  optionId: string;
   displayText: string;
   originalText: string;
   originalIndex: number;
-  isCorrect: boolean;
-  explanation?: string;
 }
 
 export interface SessionQuestion {
@@ -20,46 +20,9 @@ export function stripChoiceLabel(choice: string): string {
   return stripped || trimmed;
 }
 
-/**
- * Determine whether a selected choice matches the question's answer.
- * Supports exact text, label prefixes ("B.", "2)"), 1-based numeric index, or A-D letter index.
- */
-export function isChoiceCorrect(
-  question: Question,
-  selectedChoice: string,
-  selectedIndex: number
-): boolean {
-  const expected = question.answer.trim();
-  const chosen = selectedChoice.trim();
-  if (!expected) return false;
-
-  if (chosen.toLowerCase() === expected.toLowerCase()) {
-    return true;
-  }
-
-  const normalizedPrefix = new RegExp(`^${escapeRegExp(expected)}(?:[.)\\]:\\s]|$)`, "i");
-  const hasExactChoiceMatch = question.choices.some(
-    (c) => c.trim().toLowerCase() === expected.toLowerCase()
-  );
-
-  if (!hasExactChoiceMatch && normalizedPrefix.test(chosen)) {
-    return true;
-  }
-
-  if (!hasExactChoiceMatch && /^[1-9]$/.test(expected)) {
-    return selectedIndex + 1 === Number(expected);
-  }
-
-  if (!hasExactChoiceMatch && /^[a-z]$/i.test(expected)) {
-    const letterIndex = expected.toUpperCase().charCodeAt(0) - 65;
-    return selectedIndex === letterIndex;
-  }
-
-  return false;
-}
-
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** Deterministic backend option id for a choice (matches the seeder's id scheme). */
+export function optionIdFor(questionId: string, originalIndex: number): string {
+  return `${questionId}::opt-${originalIndex}`;
 }
 
 /** Filter questions by exam and section ("ALL" disables either filter). */
@@ -76,19 +39,20 @@ export function filterQuestions(
   });
 }
 
-/** Shuffle a question's choices using Fisher-Yates so answer positions vary every session. */
+/**
+ * Shuffle a question's choices (Fisher-Yates) so positions vary every session.
+ * Correctness is intentionally NOT computed here — it is resolved per answer by the
+ * backend grade endpoint, keyed by `optionId`.
+ */
 export function shuffleQuestionChoices(
   question: Question,
   randomFn: () => number = Math.random
 ): SessionQuestion {
   const items: ShuffledChoice[] = question.choices.map((choice, idx) => ({
+    optionId: optionIdFor(question.id, idx),
     displayText: stripChoiceLabel(choice),
     originalText: choice,
     originalIndex: idx,
-    isCorrect: isChoiceCorrect(question, choice, idx),
-    ...(question.choice_explanations?.[idx]
-      ? { explanation: question.choice_explanations[idx] }
-      : {}),
   }));
 
   for (let i = items.length - 1; i > 0; i--) {

@@ -15,14 +15,12 @@ import type {
   MockAttemptHistoryItem,
   MockAttemptResult,
   MockAttemptState,
-  Question,
 } from "@/types/question";
 import { MockLobby } from "@/components/mock/MockLobby";
 import { MockResults } from "@/components/mock/MockResults";
 import { MockRunner } from "@/components/mock/MockRunner";
 
 interface MockExamViewProps {
-  questions: Question[];
   isAuthenticated: boolean;
   initialExamCode: string;
   onSyncAnswerToLocalProgress: (questionId: string, isCorrect: boolean) => void;
@@ -32,7 +30,6 @@ interface MockExamViewProps {
 }
 
 export function MockExamView({
-  questions,
   isAuthenticated,
   initialExamCode,
   onSyncAnswerToLocalProgress,
@@ -53,7 +50,7 @@ export function MockExamView({
 
   async function refreshLobbyData() {
     const [catalogRes, historyRes] = await Promise.all([
-      fetchExamCatalog(questions),
+      fetchExamCatalog(),
       fetchMockHistory(isAuthenticated),
     ]);
     setBackendMode(isAuthenticated ? catalogRes.mode : "guest-memory");
@@ -66,7 +63,7 @@ export function MockExamView({
     setActiveResult(null);
     void refreshLobbyData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [questions, isAuthenticated]);
+  }, [isAuthenticated]);
 
   async function handleStartMock(opts: {
     examCode: string;
@@ -84,7 +81,6 @@ export function MockExamView({
           section: opts.section,
           question_limit: opts.questionLimit,
         },
-        questions,
         isAuthenticated
       );
       setBackendMode(backend);
@@ -168,6 +164,37 @@ export function MockExamView({
     } else {
       setErrorMessage("Could not load that result. Please try again.");
     }
+  }
+
+  // Mock exams are account-only: scoring and the answer key stay server-side, and
+  // results must be saved to a student record. Guests see a sign-in gate instead.
+  if (!isAuthenticated) {
+    return (
+      <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+        <h2 className="text-lg font-bold text-nav">Mock exams need an account</h2>
+        <p className="mt-2 text-sm text-slate-600">
+          Full timed mock exams are graded securely on the server and saved to your
+          progress. Create a free account or log in to take one. You can keep practicing
+          questions and flashcards as a guest.
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => onOpenAuth("login")}
+            className="inline-flex h-10 items-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          >
+            Log in
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenAuth("signup")}
+            className="inline-flex h-10 items-center rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:opacity-90"
+          >
+            Sign up free
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (activeAttempt) {

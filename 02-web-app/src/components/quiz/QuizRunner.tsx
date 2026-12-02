@@ -5,10 +5,10 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 import {
   prepareSessionQuestions,
   shuffleQuestionChoices,
-  stripChoiceLabel,
   type SessionQuestion,
 } from "@/lib/quiz";
-import type { ProgressMap, Question } from "@/types/question";
+import { gradePracticeAnswer } from "@/lib/practiceApi";
+import type { PracticeGrade, ProgressMap, Question } from "@/types/question";
 import { Card } from "@/components/ui/Card";
 
 interface QuizRunnerProps {
@@ -29,50 +29,70 @@ export function QuizRunner({
   onRecordAnswer,
 }: QuizRunnerProps) {
   const [sessionQuestions, setSessionQuestions] = useState<SessionQuestion[]>([]);
-  const [sessionAnswers, setSessionAnswers] = useState<Record<number, number>>({});
+  // Per-question backend grade (answer key) — populated only after the user answers.
+  const [grades, setGrades] = useState<Record<number, PracticeGrade>>({});
+  const [pickedOptionId, setPickedOptionId] = useState<Record<number, string>>({});
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [grading, setGrading] = useState(false);
+  const [gradeError, setGradeError] = useState("");
   const [done, setDone] = useState(false);
 
-  useEffect(() => {
-    setSessionQuestions(prepareSessionQuestions(sourceQuestions));
-    setSessionAnswers({});
+  function resetSession(questions: SessionQuestion[]) {
+    setSessionQuestions(questions);
+    setGrades({});
+    setPickedOptionId({});
     setCurrentIndex(0);
+    setGrading(false);
+    setGradeError("");
     setDone(false);
+  }
+
+  useEffect(() => {
+    resetSession(prepareSessionQuestions(sourceQuestions));
   }, [sourceQuestions, sessionKey]);
 
   const currentSessionItem = sessionQuestions[currentIndex];
   const currentQuestion = currentSessionItem?.question;
-  const selectedChoiceIndex = sessionAnswers[currentIndex] ?? null;
-  const hasAnswered = selectedChoiceIndex !== null;
+  const currentGrade = grades[currentIndex];
+  const hasAnswered = currentGrade !== undefined;
+  const pickedId = pickedOptionId[currentIndex];
 
-  const isCorrectSelection =
-    hasAnswered &&
-    Boolean(currentSessionItem?.choices[selectedChoiceIndex]?.isCorrect);
+  const gradeByOptionId = useMemo(() => {
+    const map = new Map<string, PracticeGrade["options"][number]>();
+    if (currentGrade) {
+      for (const o of currentGrade.options) map.set(o.id, o);
+    }
+    return map;
+  }, [currentGrade]);
 
   const correctAnswerDisplay = useMemo(() => {
-    if (!currentSessionItem) return "";
-    const right = currentSessionItem.choices.find((c) => c.isCorrect);
-    return right?.displayText ?? stripChoiceLabel(currentSessionItem.question.answer);
-  }, [currentSessionItem]);
+    if (!currentGrade) return "";
+    const right = currentGrade.options.find((o) => o.is_correct);
+    return right?.text ?? "";
+  }, [currentGrade]);
 
-  const sessionCorrect = useMemo(() => {
-    return sessionQuestions.reduce((count, item, idx) => {
-      const picked = sessionAnswers[idx];
-      if (picked === undefined) return count;
-      return count + (item.choices[picked]?.isCorrect ? 1 : 0);
-    }, 0);
-  }, [sessionQuestions, sessionAnswers]);
+  const sessionCorrect = useMemo(
+    () => Object.values(grades).filter((g) => g.is_correct).length,
+    [grades]
+  );
 
-  function handleSelectChoice(idx: number) {
-    if (!currentSessionItem || hasAnswered) return;
-    const correct = Boolean(currentSessionItem.choices[idx]?.isCorrect);
-
-    setSessionAnswers((prev) => ({
-      ...prev,
-      [currentIndex]: idx,
-    }));
-
-    onRecordAnswer(currentSessionItem.question.id, correct);
+  async function handleSelectChoice(optionId: string) {
+    if (!currentSessionItem || hasAnswered || grading) return;
+    const qid = currentSessionItem.question.id;
+    setGrading(true);
+    setGradeError("");
+    try {
+      const grade = await gradePracticeAnswer(qid, optionId);
+      setPickedOptionId((prev) => ({ ...prev, [currentIndex]: optionId }));
+      setGrades((prev) => ({ ...prev, [currentIndex]: grade }));
+      onRecordAnswer(qid, grade.is_correct);
+    } catch (err) {
+      setGradeError(
+        err instanceof Error ? err.message : "Could not check your answer. Try again."
+      );
+    } finally {
+      setGrading(false);
+    }
   }
 
   function handlePrevious() {
@@ -90,10 +110,7 @@ export function QuizRunner({
   }
 
   function handleReshuffle() {
-    setSessionQuestions(prepareSessionQuestions(sourceQuestions));
-    setSessionAnswers({});
-    setCurrentIndex(0);
-    setDone(false);
+    resetSession(prepareSessionQuestions(sourceQuestions));
   }
 
   function handleRetryQuestion() {
@@ -103,11 +120,17 @@ export function QuizRunner({
         idx === currentIndex ? shuffleQuestionChoices(item.question) : item
       )
     );
-    setSessionAnswers((prev) => {
+    setGrades((prev) => {
       const next = { ...prev };
       delete next[currentIndex];
       return next;
     });
+    setPickedOptionId((prev) => {
+      const next = { ...prev };
+      delete next[currentIndex];
+      return next;
+    });
+    setGradeError("");
   }
 
   if (sessionQuestions.length === 0) {
@@ -173,12 +196,13 @@ export function QuizRunner({
 
           <div className="flex flex-col gap-2.5">
             {currentSessionItem.choices.map((choice, idx) => {
-              const isSelected = selectedChoiceIndex === idx;
+              const isSelected = pickedId === choice.optionId;
+              const graded = gradeByOptionId.get(choice.optionId);
 
               let style =
                 "border-slate-200 bg-white text-slate-900 hover:border-indigo-300 active:bg-slate-50";
               if (hasAnswered) {
-                if (choice.isCorrect) {
+                if (graded?.is_correct) {
                   style = "border-emerald-500 bg-emerald-50 text-emerald-950";
                 } else if (isSelected) {
                   style = "border-rose-500 bg-rose-50 text-rose-950";
@@ -189,11 +213,11 @@ export function QuizRunner({
 
               return (
                 <button
-                  key={`${currentQuestion.id}-${choice.originalIndex}`}
+                  key={choice.optionId}
                   type="button"
-                  disabled={hasAnswered}
-                  onClick={() => handleSelectChoice(idx)}
-                  className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition sm:text-base ${style}`}
+                  disabled={hasAnswered || grading}
+                  onClick={() => handleSelectChoice(choice.optionId)}
+                  className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition disabled:cursor-not-allowed sm:text-base ${style}`}
                 >
                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
                     {idx + 1}
@@ -204,46 +228,56 @@ export function QuizRunner({
             })}
           </div>
 
-          {hasAnswered && (
+          {grading && (
+            <p className="text-center text-xs font-medium text-slate-400">Checking…</p>
+          )}
+          {gradeError && (
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-xs font-medium text-rose-700">
+              {gradeError}
+            </p>
+          )}
+
+          {hasAnswered && currentGrade && (
             <div
               className={`rounded-2xl border p-4 text-sm ${
-                isCorrectSelection
+                currentGrade.is_correct
                   ? "border-emerald-200 bg-emerald-50 text-emerald-950"
                   : "border-rose-200 bg-rose-50 text-rose-950"
               }`}
             >
               <p className="font-bold">
-                {isCorrectSelection
+                {currentGrade.is_correct
                   ? "Correct!"
                   : `Wrong — Answer: ${correctAnswerDisplay}`}
               </p>
 
-              {currentQuestion.explanation && (
+              {currentGrade.explanation && (
                 <p className="jp-text mt-2 whitespace-pre-wrap">
-                  {currentQuestion.explanation}
+                  {currentGrade.explanation}
                 </p>
               )}
 
-              {currentSessionItem.choices.some((c) => c.explanation) && (
+              {currentGrade.options.some((o) => o.explanation) && (
                 <div className="mt-3.5 border-t border-current/15 pt-3">
                   <p className="text-xs font-bold uppercase tracking-wide opacity-75">
                     All Options (English Breakdown)
                   </p>
                   <ul className="mt-2 space-y-2">
                     {currentSessionItem.choices.map((choice, idx) => {
+                      const graded = gradeByOptionId.get(choice.optionId);
                       const isUserWrongPick =
-                        !choice.isCorrect && selectedChoiceIndex === idx;
-                      const itemStyle = choice.isCorrect
+                        !graded?.is_correct && pickedId === choice.optionId;
+                      const itemStyle = graded?.is_correct
                         ? "border-emerald-300/80 bg-white/90 text-slate-900"
                         : isUserWrongPick
                           ? "border-rose-300/80 bg-white/90 text-slate-900"
                           : "border-slate-200/80 bg-white/75 text-slate-800";
-                      const tagStyle = choice.isCorrect
+                      const tagStyle = graded?.is_correct
                         ? "bg-emerald-100 text-emerald-800"
                         : isUserWrongPick
                           ? "bg-rose-100 text-rose-800"
                           : "bg-slate-100 text-slate-600";
-                      const tagLabel = choice.isCorrect
+                      const tagLabel = graded?.is_correct
                         ? "Correct"
                         : isUserWrongPick
                           ? "Your pick · Wrong"
@@ -251,7 +285,7 @@ export function QuizRunner({
 
                       return (
                         <li
-                          key={`breakdown-${currentQuestion.id}-${choice.originalIndex}`}
+                          key={`breakdown-${choice.optionId}`}
                           className={`rounded-xl border px-3 py-2 text-xs leading-relaxed sm:text-sm ${itemStyle}`}
                         >
                           <div className="flex flex-wrap items-center gap-1.5 font-semibold">
@@ -265,9 +299,9 @@ export function QuizRunner({
                               {tagLabel}
                             </span>
                           </div>
-                          {choice.explanation && (
+                          {graded?.explanation && (
                             <p className="mt-1 pl-6 text-slate-600">
-                              {choice.explanation}
+                              {graded.explanation}
                             </p>
                           )}
                         </li>
@@ -275,18 +309,6 @@ export function QuizRunner({
                     })}
                   </ul>
                 </div>
-              )}
-
-              {currentQuestion.my_wrong_answer && (
-                <p className="mt-2 text-xs opacity-80">
-                  Original mistake logged: {currentQuestion.my_wrong_answer}
-                </p>
-              )}
-
-              {currentQuestion.source && (
-                <p className="mt-1 text-xs opacity-75">
-                  Source: {currentQuestion.source}
-                </p>
               )}
             </div>
           )}
@@ -317,7 +339,7 @@ export function QuizRunner({
             >
               {currentIndex + 1 >= sessionQuestions.length
                 ? "Finish"
-                : "Next \u2192"}
+                : "Next →"}
             </button>
           </div>
         </div>

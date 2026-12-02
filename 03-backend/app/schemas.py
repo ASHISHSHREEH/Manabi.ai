@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class SectionQuotaSchema(BaseModel):
@@ -37,6 +37,63 @@ class StartAttemptRequest(BaseModel):
 class PublicOptionSchema(BaseModel):
     id: str
     text: str
+
+
+# --- Practice (answer-free question delivery + per-question grading) -----------
+# These power guest + student self-study. Session responses NEVER contain answers;
+# correctness and explanations are only returned by /practice/grade after the user
+# commits an answer (or explicitly reveals), matching the mock-exam security model.
+class PracticeSessionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    exam_code: str = Field(..., max_length=16)
+    section: str = Field(default="ALL", max_length=32)
+    limit: int = Field(default=20, ge=1, le=60)
+    missed_only: bool = False
+
+
+class QuestionMetaItem(BaseModel):
+    """Content-free question metadata (no prompt, no answer) for client-side progress
+    analytics and coverage counts. The actual prompts come per-session from /practice."""
+    id: str
+    exam: str
+    section: str
+
+
+class PracticePublicQuestion(BaseModel):
+    # Mirrors the client Question shape (answer-free): choices are option texts in a
+    # stable order; the client shuffles for display and grades each by option id.
+    id: str
+    exam: str
+    section: str
+    question: str
+    choices: list[str]
+
+
+class PracticeSessionResponse(BaseModel):
+    exam_code: str
+    section: str
+    questions: list[PracticePublicQuestion]
+
+
+class PracticeGradeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question_id: str = Field(..., max_length=64)
+    selected_option_id: str | None = Field(default=None, max_length=80)
+
+
+class PracticeGradedOption(BaseModel):
+    id: str
+    text: str
+    is_correct: bool
+    explanation: str | None = None
+
+
+class PracticeGradeResponse(BaseModel):
+    question_id: str
+    is_correct: bool
+    correct_option_id: str
+    explanation: str
+    options: list[PracticeGradedOption]
 
 
 class AttemptQuestionSchema(BaseModel):
@@ -185,6 +242,8 @@ class RegisterRequest(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(..., max_length=255)
     password: str = Field(..., max_length=128)
+    # Required when the account has MFA enabled (all admin accounts do).
+    mfa_code: str | None = Field(default=None, max_length=12)
 
 
 class UserPublicSchema(BaseModel):
@@ -213,12 +272,22 @@ class RecordAnswerRequest(BaseModel):
     date_key: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+# extra="forbid" so a self-service caller can never smuggle privileged fields such as
+# role or is_active into their own profile update — those are admin-only, server-side.
 class UpdateSettingsRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
     daily_target: int | None = Field(default=None, ge=5, le=200)
     exam_dates: dict[str, str] | None = None
     last_session: dict | None = None
     mark_backup: bool = False
+
+
+class AdminIdentity(BaseModel):
+    id: str
+    email: str
+    display_name: str
+    role: str
 
 
 class StudentProgressSnapshotResponse(BaseModel):

@@ -93,10 +93,9 @@ def extract_raw_token(
     return None
 
 
-def get_optional_user(
-    raw_token: str | None = Depends(extract_raw_token),
-    db: Session = Depends(get_db),
-) -> User | None:
+def _user_from_raw_token(db: Session, raw_token: str | None) -> User | None:
+    """Resolve an active user from a session token, re-reading role/is_active from the
+    DB on every call so suspension or demotion takes effect on the very next request."""
     if not raw_token:
         return None
     token_hash = hash_session_token(raw_token)
@@ -111,6 +110,13 @@ def get_optional_user(
     return user
 
 
+def get_optional_user(
+    raw_token: str | None = Depends(extract_raw_token),
+    db: Session = Depends(get_db),
+) -> User | None:
+    return _user_from_raw_token(db, raw_token)
+
+
 def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
     if user is None:
         raise HTTPException(
@@ -119,3 +125,50 @@ def get_current_user(user: User | None = Depends(get_optional_user)) -> User:
             headers={"WWW-Authenticate": "Bearer"},
         )
     return user
+
+
+def extract_bearer_token(authorization: str | None = Header(default=None)) -> str | None:
+    """Bearer token from the Authorization header ONLY — deliberately ignores the
+    session cookie. Admin endpoints require this header, which a cross-site page cannot
+    set without a CORS preflight, giving CSRF protection for privileged actions."""
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization[7:].strip()
+        if token:
+            return token
+    return None
+
+
+def require_roles(*roles: str):
+    """Build a dependency that admits only header-authenticated users whose (freshly
+    re-read) role is in ``roles``. Written as a role set so a narrower role such as
+    ``content_editor`` can be granted to specific endpoints later without rewrites.
+
+    - No/invalid token -> 401 (unauthenticated)
+    - Authenticated but wrong role -> 403 (forbidden)
+    """
+    allowed = set(roles)
+
+    def dependency(
+        raw_token: str | None = Depends(extract_bearer_token),
+        db: Session = Depends(get_db),
+    ) -> User:
+        user = _user_from_raw_token(db, raw_token)
+        if user is None:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
+        if user.role not in allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You do not have permission to perform this action",
+            )
+        return user
+
+    return dependency
+
+
+# Admin-only guard. Compose require_roles("admin", "content_editor") on question/exam
+# endpoints later to admit a future limited editor role without touching this one.
+get_current_admin = require_roles("admin")

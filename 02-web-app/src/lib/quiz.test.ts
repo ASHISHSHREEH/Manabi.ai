@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   filterQuestions,
-  isChoiceCorrect,
+  optionIdFor,
   prepareSessionQuestions,
   stripChoiceLabel,
 } from "./quiz.ts";
@@ -14,29 +14,11 @@ const sampleQuestion: Question = {
   section: "grammar",
   question: "Sample",
   choices: ["1. のに", "2. から", "3. ので", "4. ても"],
-  answer: "2",
-  explanation: "Explanation",
 };
 
-test("isChoiceCorrect supports exact text, numeric index, and letter index", () => {
-  assert.equal(isChoiceCorrect(sampleQuestion, "2. から", 1), true);
-  assert.equal(isChoiceCorrect(sampleQuestion, "1. のに", 0), false);
-
-  const exactQuestion: Question = {
-    ...sampleQuestion,
-    choices: ["のに", "から", "ので", "ても"],
-    answer: "から",
-  };
-  assert.equal(isChoiceCorrect(exactQuestion, "から", 1), true);
-  assert.equal(isChoiceCorrect(exactQuestion, "のに", 0), false);
-
-  const letterQuestion: Question = {
-    ...sampleQuestion,
-    choices: ["Apple", "Banana", "Cherry", "Date"],
-    answer: "C",
-  };
-  assert.equal(isChoiceCorrect(letterQuestion, "Cherry", 2), true);
-  assert.equal(isChoiceCorrect(letterQuestion, "Apple", 0), false);
+test("optionIdFor builds the backend option id scheme", () => {
+  assert.equal(optionIdFor("N2-001", 0), "N2-001::opt-0");
+  assert.equal(optionIdFor("N2-001", 3), "N2-001::opt-3");
 });
 
 test("filterQuestions filters by exam and section", () => {
@@ -57,36 +39,24 @@ test("stripChoiceLabel removes leading choice numbers/letters without dropping n
   assert.equal(stripChoiceLabel("plain"), "plain");
 });
 
-test("prepareSessionQuestions shuffles choice order while preserving exact correctness and explanations", () => {
-  const withChoiceExplanations: Question = {
-    ...sampleQuestion,
-    choice_explanations: [
-      "Wrong: のに means even though.",
-      "Correct: から means because.",
-      "Wrong: ので is softer reason.",
-      "Wrong: ても means even if.",
-    ],
-  };
-
+test("prepareSessionQuestions shuffles choice order while keeping stable, answer-free option ids", () => {
   let seed = 0.2;
   const deterministicRandom = () => {
     seed = (seed + 0.37) % 1;
     return seed;
   };
 
-  const [prepared] = prepareSessionQuestions([withChoiceExplanations], deterministicRandom);
+  const [prepared] = prepareSessionQuestions([sampleQuestion], deterministicRandom);
   assert.equal(prepared.choices.length, 4);
 
-  const correctChoices = prepared.choices.filter((c) => c.isCorrect);
-  assert.equal(correctChoices.length, 1);
-  assert.equal(correctChoices[0].displayText, "から");
-  assert.equal(correctChoices[0].originalIndex, 1);
-  assert.equal(correctChoices[0].explanation, "Correct: から means because.");
-
+  // No correctness/answer data is present client-side — only display + backend ids.
   for (const choice of prepared.choices) {
-    assert.equal(
-      choice.explanation,
-      withChoiceExplanations.choice_explanations?.[choice.originalIndex]
-    );
+    assert.ok(!("isCorrect" in choice));
+    assert.equal(choice.optionId, optionIdFor(sampleQuestion.id, choice.originalIndex));
+    assert.equal(choice.displayText, stripChoiceLabel(choice.originalText));
   }
+
+  // Every original choice is present exactly once after shuffling.
+  const indices = prepared.choices.map((c) => c.originalIndex).sort();
+  assert.deepEqual(indices, [0, 1, 2, 3]);
 });
