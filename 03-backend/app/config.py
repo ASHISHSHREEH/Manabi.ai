@@ -51,5 +51,5 @@ _RAW_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
 SESSION_COOKIE_SAMESITE = _RAW_SAMESITE if _RAW_SAMESITE in {"lax", "strict", "none"} else "lax"
 
 DEFAULT_USER_ID = "student-default"
-DEFAULT_USER_EMAIL = "ashish@manabi.local"
-DEFAULT_USER_NAME = "Ashish"
+DEFAULT_USER_EMAIL = "manabi_ai@manabi.local"
+DEFAULT_USER_NAME = "manabi"
