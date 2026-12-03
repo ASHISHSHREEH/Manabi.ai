@@ -14,6 +14,9 @@ services:
     dockerfilePath: ./03-backend/Dockerfile.render
     dockerContext: .
     plan: free
+    # Co-located with the Neon DB (ap-southeast-1) and closer to users in South Asia,
+    # which cuts per-answer grade round-trip latency versus the US default.
+    region: singapore
     healthCheckPath: /health
     autoDeploy: true
     envVars:
