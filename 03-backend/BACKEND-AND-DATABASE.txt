@@ -15,10 +15,11 @@ grades them with each exam's real scoring rules, and remembers your mistakes.
               PostgreSQL when DATABASE_URL points to Postgres (psycopg 3 driver)
 - Users     : single user only ("student-default"), no login
 
-The web app (02-web-app) calls this API for mock exams. If the API cannot be
-reached, the web app falls back to running mock exams in the browser and saves
-them in localStorage. The live Vercel site currently always uses that fallback,
-because the backend is not deployed yet.
+The web app (02-web-app) calls this API. Mock-exam scoring can fall back to the
+browser + localStorage when the API is unreachable, but ACCOUNTS and PRACTICE
+have no fallback — if this backend is not reachable the live site cannot sign in
+or load questions (see section 9 for deploying it). The Neon database is live
+and seeded; the remaining gap is hosting this FastAPI process publicly.
 
 
 2. FOLDER LAYOUT
@@ -290,26 +291,46 @@ Recently fixed:
     section proportionally instead of slicing the first N questions.
 
 
-9. NOTES FOR DEPLOYING ON VERCEL
---------------------------------
-Vercel can run this FastAPI app as Python serverless functions, but:
+9. DEPLOYING (Vercel frontend + separate backend host + Neon)
+-------------------------------------------------------------
+Full step-by-step lives in ../DEPLOYMENT.md. Summary and the why:
 
-  - SQLite will not work there. Vercel's disk is temporary and wiped, so data
-    would be lost. Use hosted Postgres instead: Neon (free tier) added from
-    Vercel -> Storage. It sets DATABASE_URL; the URL scheme must be
-    postgresql+psycopg:// for this code (Neon gives postgres://...).
-  - The seeder reads ../02-web-app/data/questions.json, which is outside
-    03-backend. A Vercel project rooted at 03-backend cannot see that file, so
-    the questions need to be copied in at build time or loaded once from a
-    local machine.
-  - Running create_all + seeding on every cold start slows the first request.
-    Better: run "alembic upgrade head" and the seeder once, from your machine,
-    against the Neon database.
-  - CORS_ORIGINS must include https://manabi-ai-eta.vercel.app.
-  - The web app needs NEXT_PUBLIC_API_BASE_URL set to the backend's Vercel URL,
-    then a redeploy.
-  - Before it is public, add a simple shared secret (API key header) so random
-    visitors cannot write to the database.
+Architecture: the frontend (Vercel) and this backend deploy as TWO services and
+talk over HTTPS. Auth and practice no longer have an in-browser fallback, so the
+live site is blank/404 until this backend is reachable. "127.0.0.1:8000" is only
+your laptop and is invisible from Vercel — that unreachable target is the cause
+of the live-site "Request failed (404)" and 0-questions symptoms.
+
+Host the backend on Render (not Vercel Python functions):
+  - render.yaml (repo root) is a Render Blueprint: Render → New → Blueprint →
+    this repo builds 03-backend/Dockerfile.render as a Docker web service.
+  - Dockerfile.render is built with the REPO ROOT as context, so it bundles
+    02-web-app/data/questions.json into the image (that file is outside
+    03-backend; without bundling it the API seeds 0 questions). It sets
+    QUESTIONS_JSON_PATH to the bundled copy. config.py resolves the question
+    bank in this order: QUESTIONS_JSON_PATH > workspace copy > bundled copy.
+  - Set DATABASE_URL on Render to the SAME Neon URL in 03-backend/.env — the
+    Neon DB already exists and is already seeded with 804 questions, so no
+    re-seed is needed. config.py rewrites postgres:// -> postgresql+psycopg://.
+  - The app self-seeds idempotently on startup (main.py lifespan): a fresh DB
+    fills on first boot, existing rows are skipped. To seed/verify by hand:
+    set DATABASE_URL and run `python scripts/seed_db.py` (exits non-zero if it
+    would leave the DB with 0 questions).
+  - Cross-site cookie flags COOKIE_SECURE=true and COOKIE_SAMESITE=none are set
+    by render.yaml; CORS_ORIGINS must include your exact Vercel origin
+    (e.g. https://manabi-ai-eta.vercel.app). The CORS regex also allows
+    *.vercel.app for preview builds.
+
+Point the frontend at it (Vercel):
+  - Vercel project Root Directory = 02-web-app (monorepo; dashboard setting).
+  - Set NEXT_PUBLIC_API_BASE_URL to the backend's HTTPS URL, then REDEPLOY
+    (env vars only apply on a new build — stale deploys keep 404-ing).
+  - Login returns a Bearer token stored client-side, so sign-in works even if
+    third-party cookies are blocked.
+
+Still open (pre-public hardening): add a shared secret / finish per-student
+ownership checks so random visitors cannot read or write others' data
+(ROADMAP Phases 6 & 8).
 
 
 10. ROADMAP CROSS-REFERENCE (PRODUCT PHASE GATES)

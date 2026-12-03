@@ -1,0 +1,28 @@
+# Deploy image for hosting the FastAPI backend standalone (Render / Railway / Fly).
+#
+# Unlike 03-backend/Dockerfile (build context = 03-backend, used by docker-compose for
+# local Postgres), this image is built with the REPO ROOT as context so it can bundle the
+# question bank that lives in the frontend tier (02-web-app/data/questions.json). Without
+# that file the seeder inserts 0 questions and the live API looks empty.
+#
+# render.yaml points at this file with dockerContext: "." (repo root).
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install deps first for layer caching.
+COPY 03-backend/requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Backend source.
+COPY 03-backend/ ./
+
+# Bundle the seed data from the frontend tier and tell config.py to read it from here.
+COPY 02-web-app/data/questions.json /app/seed-data/questions.json
+ENV QUESTIONS_JSON_PATH=/app/seed-data/questions.json
+
+# Render (and most PaaS) inject $PORT; fall back to 8000 for local `docker run`.
+# The app self-seeds idempotently on startup (main.py lifespan), so a fresh Neon DB fills
+# on first boot; existing rows are skipped on subsequent boots.
+EXPOSE 8000
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

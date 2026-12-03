@@ -4,7 +4,21 @@ from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 WORKSPACE_ROOT = BASE_DIR.parent
-DEFAULT_QUESTIONS_JSON = WORKSPACE_ROOT / "02-web-app" / "data" / "questions.json"
+
+# Where the seeder reads questions from. In the monorepo the canonical copy lives in the
+# frontend tier (02-web-app/data). A standalone deploy (Docker image rooted at 03-backend)
+# cannot see that path, so it must either set QUESTIONS_JSON_PATH or bundle a copy at
+# 03-backend/seed-data/questions.json. Resolution order: explicit env > workspace copy >
+# bundled copy. Without this, seeding silently finds nothing and the API serves 0 questions.
+_WORKSPACE_QUESTIONS_JSON = WORKSPACE_ROOT / "02-web-app" / "data" / "questions.json"
+_BUNDLED_QUESTIONS_JSON = BASE_DIR / "seed-data" / "questions.json"
+_ENV_QUESTIONS_JSON = os.getenv("QUESTIONS_JSON_PATH", "").strip()
+if _ENV_QUESTIONS_JSON:
+    DEFAULT_QUESTIONS_JSON = Path(_ENV_QUESTIONS_JSON)
+elif _WORKSPACE_QUESTIONS_JSON.exists():
+    DEFAULT_QUESTIONS_JSON = _WORKSPACE_QUESTIONS_JSON
+else:
+    DEFAULT_QUESTIONS_JSON = _BUNDLED_QUESTIONS_JSON
 
 # Load 03-backend/.env automatically if present
 load_dotenv(BASE_DIR / ".env")
