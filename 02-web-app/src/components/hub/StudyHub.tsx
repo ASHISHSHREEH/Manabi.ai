@@ -4,12 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Check,
-  Database,
   Eye,
   EyeOff,
   Layers,
   LogIn,
-  LogOut,
   Pencil,
   Play,
   RotateCw,
@@ -35,7 +33,6 @@ interface StudyHubProps {
   questions: QuestionMeta[];
   progress: ProgressMap;
   isAuthenticated: boolean;
-  userEmail?: string | null;
   guestConfirmed: boolean;
   selectedExam: string;
   onSelectExam: (exam: string) => void;
@@ -53,7 +50,6 @@ interface StudyHubProps {
   lastSession?: LastPracticeSession;
   onOpenAuth: (tab: "login" | "signup") => void;
   onContinueAsGuest: () => void;
-  onLogout: () => void;
   onRecordFlashcardAnswer: (questionId: string, isCorrect: boolean) => void;
   onUpdateProfileName: (name: string) => void;
   onUpdateExamDate: (exam: string, dateIso: string) => void;
@@ -184,7 +180,6 @@ export function StudyHub({
   questions,
   progress,
   isAuthenticated,
-  userEmail,
   guestConfirmed,
   selectedExam,
   onSelectExam,
@@ -202,7 +197,6 @@ export function StudyHub({
   lastSession,
   onOpenAuth,
   onContinueAsGuest,
-  onLogout,
   onRecordFlashcardAnswer,
   onUpdateProfileName,
   onUpdateExamDate,
@@ -449,92 +443,76 @@ export function StudyHub({
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
-      {/* 0. Student Access / Guest Mode Banner */}
-      {isAuthenticated ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-brand-soft/60 px-4 py-3">
-          <div className="flex items-center gap-2.5 text-xs text-slate-800 md:text-sm">
-            <Database className="h-4 w-4 shrink-0 text-brand-strong" aria-hidden="true" />
-            <span>
-              Signed in as <strong className="font-bold text-slate-900">{profileName}</strong>
-              {userEmail ? <span className="text-slate-600"> ({userEmail})</span> : null} · Progress, mistakes &amp; mock history saved to Neon PostgreSQL
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            Log Out
-          </button>
-        </section>
-      ) : guestConfirmed ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-2.5">
-          <div className="flex items-center gap-2 text-xs text-amber-950">
-            <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-            <span>
-              <strong>Guest Mode:</strong> Temporary practice only — quiz answers &amp; results are not saved on refresh.
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenAuth("login")}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
-            >
-              <LogIn className="h-3 w-3" aria-hidden="true" />
-              Log In
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenAuth("signup")}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-brand px-2.5 text-xs font-bold text-white hover:bg-brand-strong"
-            >
-              <UserPlus className="h-3 w-3" aria-hidden="true" />
-              Sign Up
-            </button>
-          </div>
-        </section>
-      ) : (
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:p-5">
-          <div className="min-w-[260px] flex-1 space-y-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-bold text-brand-strong">
-              Guest Mode · Open Question Bank
-            </span>
-            <h2 className="m-0 text-base font-bold text-slate-900 md:text-lg">
-              Browse &amp; practice freely, or sign in to track your progress
-            </h2>
-            <p className="m-0 text-xs text-slate-600 md:text-sm">
-              Guests can explore all {questions.length} JFT-Basic &amp; JLPT questions with feedback (in-memory only, not saved). Registered students save answers, mock exams &amp; weak topics in Neon PostgreSQL.
-            </p>
-          </div>
+      {/* 0. Guest Mode Banner */}
+      {!isAuthenticated && (
+        guestConfirmed ? (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-2.5">
+            <div className="flex items-center gap-2 text-xs text-amber-950">
+              <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
+              <span>
+                <strong>Guest Mode:</strong> Temporary practice only — quiz answers &amp; results are not saved on refresh.
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenAuth("login")}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-bold text-slate-800 hover:bg-slate-50"
+              >
+                <LogIn className="h-3 w-3" aria-hidden="true" />
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth("signup")}
+                className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-brand px-2.5 text-xs font-bold text-white hover:bg-brand-strong"
+              >
+                <UserPlus className="h-3 w-3" aria-hidden="true" />
+                Sign Up
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:p-5">
+            <div className="min-w-[260px] flex-1 space-y-1">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-bold text-brand-strong">
+                Guest Mode · Open Question Bank
+              </span>
+              <h2 className="m-0 text-base font-bold text-slate-900 md:text-lg">
+                Browse &amp; practice freely, or sign in to track your progress
+              </h2>
+              <p className="m-0 text-xs text-slate-600 md:text-sm">
+                Guests can explore all {questions.length} JFT-Basic &amp; JLPT questions with feedback (in-memory only, not saved). Registered students save answers, mock exams &amp; weak topics in Neon PostgreSQL.
+              </p>
+            </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenAuth("login")}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50"
-            >
-              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
-              Log In
-            </button>
-            <button
-              type="button"
-              onClick={() => onOpenAuth("signup")}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white transition-colors hover:bg-brand-strong"
-            >
-              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-              Sign Up
-            </button>
-            <button
-              type="button"
-              onClick={onContinueAsGuest}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
-            >
-              Continue as Guest
-            </button>
-          </div>
-        </section>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenAuth("login")}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50"
+              >
+                <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenAuth("signup")}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white transition-colors hover:bg-brand-strong"
+              >
+                <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                Sign Up
+              </button>
+              <button
+                type="button"
+                onClick={onContinueAsGuest}
+                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+              >
+                Continue as Guest
+              </button>
+            </div>
+          </section>
+        )
       )}
 
       {/* 1. Greeting + Navy-to-Brand Exam Countdown */}

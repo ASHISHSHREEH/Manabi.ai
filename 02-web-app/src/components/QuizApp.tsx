@@ -44,7 +44,6 @@ export default function QuizApp() {
 
   const {
     isAuthenticated,
-    user,
     guestConfirmed,
     progress,
     dailyActivity,
@@ -191,7 +190,6 @@ export default function QuizApp() {
             questions={questions}
             progress={progress}
             isAuthenticated={isAuthenticated}
-            userEmail={user?.email}
             guestConfirmed={guestConfirmed}
             selectedExam={selectedExam}
             onSelectExam={setSelectedExam}
@@ -209,7 +207,6 @@ export default function QuizApp() {
             lastSession={lastSession}
             onOpenAuth={openAuth}
             onContinueAsGuest={continueAsGuest}
-            onLogout={() => void handleLogout()}
             onRecordFlashcardAnswer={recordAnswer}
             onUpdateProfileName={updateProfileName}
             onUpdateExamDate={updateExamDate}
