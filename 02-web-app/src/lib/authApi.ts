@@ -30,15 +30,24 @@ async function authFetch<T>(
   tokenOverride?: string | null
 ): Promise<T> {
   const token = tokenOverride !== undefined ? tokenOverride : loadAuthToken();
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.headers ?? {}),
-    },
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch {
+    // fetch only rejects on network-level failure (server down, DNS, CORS block).
+    // Surface an actionable message instead of the browser's opaque "Failed to fetch".
+    throw new Error(
+      `Can't reach the account server at ${API_BASE}. Make sure the backend is running.`
+    );
+  }
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;

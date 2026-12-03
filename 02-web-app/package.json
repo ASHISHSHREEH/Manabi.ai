@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:all": "node scripts/dev-all.mjs",
     "dev:mobile": "next dev -H 0.0.0.0",
     "dev:public": "node scripts/public-server.mjs --mode=dev",
     "build": "next build",
