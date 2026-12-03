@@ -1,8 +1,6 @@
+import { API_BASE } from "@/lib/apiBase";
 import { loadAuthToken } from "@/lib/storage";
 import type { PracticeGrade, Question, QuestionMeta } from "@/types/question";
-
-const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
 /**
  * Deterministic backend option id for a client choice. The seeder assigns option ids

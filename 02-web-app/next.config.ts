@@ -22,6 +22,9 @@ const previewHostOrigins =
     ? [`3000-${process.env.BASE44_PUBLIC_HOST_SUFFIX}`]
     : [];
 
+const backendOrigin =
+  (process.env.BACKEND_INTERNAL_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+
 const nextConfig: NextConfig = {
   allowedDevOrigins: [
     "*.trycloudflare.com",
@@ -29,6 +32,14 @@ const nextConfig: NextConfig = {
     ...getLocalIpv4Addresses(),
     ...previewHostOrigins,
   ],
+  async rewrites() {
+    return [
+      {
+        source: "/api/v1/:path*",
+        destination: `${backendOrigin}/api/v1/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

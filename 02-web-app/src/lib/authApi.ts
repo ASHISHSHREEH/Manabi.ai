@@ -1,3 +1,4 @@
+import { API_BASE, API_BASE_HINT } from "@/lib/apiBase";
 import { loadAuthToken, saveAuthToken } from "@/lib/storage";
 import type {
   AuthUser,
@@ -5,9 +6,6 @@ import type {
   LastPracticeSession,
   ProgressMap,
 } from "@/types/question";
-
-export const API_BASE =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "http://127.0.0.1:8000";
 
 export interface AuthPayload {
   token: string;
@@ -45,7 +43,7 @@ async function authFetch<T>(
     // fetch only rejects on network-level failure (server down, DNS, CORS block).
     // Surface an actionable message instead of the browser's opaque "Failed to fetch".
     throw new Error(
-      `Can't reach the account server at ${API_BASE}. Make sure the backend is running.`
+      `Can't reach the account server (${API_BASE_HINT}). Make sure the backend is running (npm run dev:all).`
     );
   }
 

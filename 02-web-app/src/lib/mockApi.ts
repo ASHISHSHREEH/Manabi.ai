@@ -1,4 +1,4 @@
-import { API_BASE } from "@/lib/authApi";
+import { API_BASE } from "@/lib/apiBase";
 import { loadAuthToken } from "@/lib/storage";
 import type {
   ExamCatalogItem,
