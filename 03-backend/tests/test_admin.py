@@ -136,6 +136,35 @@ def test_suspension_and_demotion_take_effect_immediately(env):
     assert client.get("/api/v1/admin/me", headers=hdr).status_code == 403
 
 
+def test_admin_users_list(env):
+    client, Session = env
+    # A student signs up (and thereby logs in once), then an admin lists users.
+    _student_token(client, email="learner@manabi.jp")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    resp = client.get("/api/v1/admin/users", headers=hdr)
+    assert resp.status_code == 200, resp.text
+    rows = resp.json()
+    by_email = {r["email"]: r for r in rows}
+
+    # Both accounts appear; no password/token hash fields are leaked.
+    assert "learner@manabi.jp" in by_email
+    assert "admin@manabi.jp" in by_email
+    assert by_email["admin@manabi.jp"]["role"] == "admin"
+    assert by_email["learner@manabi.jp"]["role"] == "student"
+    assert by_email["learner@manabi.jp"]["total_logins"] >= 1
+    assert "password_hash" not in by_email["admin@manabi.jp"]
+    assert "token_hash" not in by_email["admin@manabi.jp"]
+
+
+def test_admin_users_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/users").status_code == 401
+    token = _student_token(client)
+    assert client.get("/api/v1/admin/users", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+
+
 def test_self_service_settings_cannot_set_role_or_status(env):
     client, Session = env
     token = _student_token(client)

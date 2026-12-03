@@ -290,6 +290,20 @@ class AdminIdentity(BaseModel):
     role: str
 
 
+class AdminUserItem(BaseModel):
+    """One row in the admin Users view. Never exposes password or session-token hashes —
+    only identity, role, and login activity derived from the sessions table."""
+    id: str
+    email: str
+    display_name: str
+    role: str
+    is_active: bool
+    created_at: datetime
+    last_login_at: datetime | None = None
+    total_logins: int = 0
+    active_sessions: int = 0
+
+
 class StudentProgressSnapshotResponse(BaseModel):
     progress: dict[str, dict]
     daily_activity: dict[str, dict]
