@@ -27,6 +27,9 @@ export default function QuizApp() {
   const [questions, setQuestions] = useState<QuestionMeta[]>([]);
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState("");
+  // True while a timed mock attempt is in progress — hides the bottom tab bar so a
+  // student can't accidentally navigate out of a live, timed exam.
+  const [mockAttemptActive, setMockAttemptActive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -225,6 +228,7 @@ export default function QuizApp() {
             initialExamCode={selectedExam}
             onSyncAnswerToLocalProgress={recordAnswer}
             onRefreshServerProgress={refreshServerProgress}
+            onAttemptActiveChange={setMockAttemptActive}
             onOpenAuth={openAuth}
             onPracticeWeakestSection={(examCode, section) => {
               setSelectedExam(examCode);
@@ -307,7 +311,7 @@ export default function QuizApp() {
         />
       )}
 
-      {activeView !== "quiz" && (
+      {activeView !== "quiz" && !(activeView === "mock" && mockAttemptActive) && (
         <MobileBottomNav
           activeView={activeView}
           onSelectView={setActiveView}

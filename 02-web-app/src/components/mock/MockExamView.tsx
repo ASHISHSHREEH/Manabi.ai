@@ -26,6 +26,7 @@ interface MockExamViewProps {
   onSyncAnswerToLocalProgress: (questionId: string, isCorrect: boolean) => void;
   onRefreshServerProgress: () => Promise<void>;
   onPracticeWeakestSection: (examCode: string, section: string) => void;
+  onAttemptActiveChange?: (active: boolean) => void;
   onOpenAuth: (tab: "login" | "signup") => void;
 }
 
@@ -35,6 +36,7 @@ export function MockExamView({
   onSyncAnswerToLocalProgress,
   onRefreshServerProgress,
   onPracticeWeakestSection,
+  onAttemptActiveChange,
   onOpenAuth,
 }: MockExamViewProps) {
   const [backendMode, setBackendMode] = useState<MockBackendMode>(
@@ -64,6 +66,16 @@ export function MockExamView({
     void refreshLobbyData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
+
+  // Tell the shell whether a timed attempt is live so it can hide the mobile tab bar.
+  // Clear it on unmount (e.g. navigating away) so the bar reappears everywhere else.
+  useEffect(() => {
+    onAttemptActiveChange?.(activeAttempt !== null);
+  }, [activeAttempt, onAttemptActiveChange]);
+
+  useEffect(() => {
+    return () => onAttemptActiveChange?.(false);
+  }, [onAttemptActiveChange]);
 
   async function handleStartMock(opts: {
     examCode: string;
