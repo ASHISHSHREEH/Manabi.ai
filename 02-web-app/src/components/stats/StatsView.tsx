@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Download, Flame, LogIn, ShieldAlert, Target, Trash2, Trophy, UserPlus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { StudyCalendar } from "@/components/calendar/StudyCalendar";
+import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import { WeeklyAnalytics } from "@/components/stats/WeeklyAnalytics";
 import type { ExamBreakdown, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import type { DailyActivityMap } from "@/types/question";

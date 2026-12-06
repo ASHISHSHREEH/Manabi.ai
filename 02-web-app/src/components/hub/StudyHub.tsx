@@ -15,7 +15,7 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { StudyCalendar } from "@/components/calendar/StudyCalendar";
+import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { optionIdFor, stripChoiceLabel } from "@/lib/quiz";
