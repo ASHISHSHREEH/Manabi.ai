@@ -28,10 +28,25 @@ interface InMemoryAttemptBundle {
 const guestAttemptStore = new Map<string, InMemoryAttemptBundle>();
 
 
-async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+// A read that is allowed to fail fast and fall back to a guest/empty view can use a
+// short timeout. Anything that creates or grades an attempt must tolerate a cold-
+// starting backend (Render free tiers can take tens of seconds to wake), so it gets a
+// much longer budget — timing those out at 3s is what surfaced as the opaque
+// "signal is aborted without reason" DOMException when starting a mock.
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+async function apiFetch<T>(
+  path: string,
+  init?: RequestInit,
+  opts?: { timeoutMs?: number }
+): Promise<T> {
   const token = loadAuthToken();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  let timedOut = false;
+  const timeout = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
   try {
     const res = await fetch(`${API_BASE}${path}`, {
       ...init,
@@ -48,6 +63,14 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
       throw new Error(msg || `API error ${res.status}`);
     }
     return (await res.json()) as T;
+  } catch (err) {
+    // Turn the raw abort into something a student can act on.
+    if (timedOut || (err instanceof DOMException && err.name === "AbortError")) {
+      throw new Error(
+        "The server took too long to respond — it may be waking up from sleep. Please try again in a moment."
+      );
+    }
+    throw err;
   } finally {
     clearTimeout(timeout);
   }
@@ -60,7 +83,13 @@ export async function fetchExamCatalog(): Promise<{
   // Catalog counts come from the backend (/exams). Mock exams are account-only, so
   // there is no guest catalog to synthesize from a client bundle.
   try {
-    const exams = await apiFetch<ExamCatalogItem[]>("/api/v1/exams");
+    const exams = await apiFetch<ExamCatalogItem[]>(
+      "/api/v1/exams",
+      undefined,
+      // Patient enough to survive a cold start, but still bounded so the lobby isn't
+      // stuck indefinitely before falling back.
+      { timeoutMs: 12_000 }
+    );
     return { mode: "fastapi", exams };
   } catch {
     return { mode: "guest-memory", exams: [] };
@@ -93,10 +122,16 @@ export async function startMockAttempt(
   if (!isAuthenticated) {
     throw new Error("Please sign in to take a mock exam.");
   }
-  const attempt = await apiFetch<MockAttemptState>("/api/v1/attempts", {
-    method: "POST",
-    body: JSON.stringify(params),
-  });
+  const attempt = await apiFetch<MockAttemptState>(
+    "/api/v1/attempts",
+    {
+      method: "POST",
+      body: JSON.stringify(params),
+    },
+    // Creating an attempt builds the question set server-side and may hit a sleeping
+    // backend — give it room so it doesn't abort mid-start.
+    { timeoutMs: 45_000 }
+  );
   return { backend: "fastapi", attempt };
 }
 
@@ -143,7 +178,9 @@ export async function submitMockAttempt(
       {
         method: "POST",
         body: JSON.stringify({ total_time_sec: totalTimeSec }),
-      }
+      },
+      // Grading is the one call a student absolutely cannot lose — never abort it early.
+      { timeoutMs: 45_000 }
     );
   }
 

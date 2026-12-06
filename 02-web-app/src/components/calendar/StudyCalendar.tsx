@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Flag, Target, Trash2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CalendarDays, Flag, Target, Trash2 } from "lucide-react";
+import { Calendar, type CalendarHandle, type ISODateString } from "@astryxdesign/core/Calendar";
+import { Theme } from "@astryxdesign/core/theme";
+import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import {
-  buildMonthGrid,
   formatReadableDate,
   getActivityTier,
   getMonthSummary,
@@ -20,7 +22,6 @@ interface StudyCalendarProps {
   onUpdateExamDate?: (exam: string, dateIso: string) => void;
 }
 
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ASSIGNABLE_EXAMS = [
   { code: "JFT", label: "JFT-Basic" },
   { code: "N5", label: "N5" },
@@ -30,6 +31,13 @@ const ASSIGNABLE_EXAMS = [
   { code: "N1", label: "N1" },
 ];
 
+const INITIAL_DATE: ISODateString = "2026-11-25";
+
+function asIsoDate(value: string): ISODateString | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || !parseDateKey(value)) return null;
+  return value as ISODateString;
+}
+
 export function StudyCalendar({
   dailyActivity,
   dailyTarget,
@@ -37,29 +45,36 @@ export function StudyCalendar({
   selectedExam,
   onUpdateExamDate,
 }: StudyCalendarProps) {
+  const calendarRef = useRef<CalendarHandle | null>(null);
+
   // Default SSR cursor cleanly to prevent hydration mismatch, then sync to real client date on mount
-  const [todayKey, setTodayKey] = useState("2026-11-25");
-  const [viewYear, setViewYear] = useState(2026);
-  const [viewMonth, setViewMonth] = useState(10); // 0-indexed (Nov)
-  const [selectedDateKey, setSelectedDateKey] = useState("2026-11-25");
+  const [todayKey, setTodayKey] = useState<ISODateString>(INITIAL_DATE);
+  const [focusDateKey, setFocusDateKey] = useState<ISODateString>(INITIAL_DATE);
+  const [selectedDateKey, setSelectedDateKey] = useState<ISODateString>(INITIAL_DATE);
 
   useEffect(() => {
-    const now = new Date();
-    const realToday = getLocalDateKey(now);
+    const realToday = asIsoDate(getLocalDateKey(new Date()));
+    if (!realToday) return;
     setTodayKey(realToday);
-    setViewYear(now.getFullYear());
-    setViewMonth(now.getMonth());
+    setFocusDateKey(realToday);
     setSelectedDateKey(realToday);
+    calendarRef.current?.navigateTo(realToday);
   }, []);
 
-  const cells = useMemo(
-    () => buildMonthGrid(viewYear, viewMonth),
-    [viewYear, viewMonth]
+  const focusParsed = useMemo(
+    () => parseDateKey(focusDateKey) ?? { year: 2026, monthIndex: 10, day: 25 },
+    [focusDateKey]
   );
 
   const monthSummary = useMemo(
-    () => getMonthSummary(dailyActivity, viewYear, viewMonth, dailyTarget),
-    [dailyActivity, viewYear, viewMonth, dailyTarget]
+    () =>
+      getMonthSummary(
+        dailyActivity,
+        focusParsed.year,
+        focusParsed.monthIndex,
+        dailyTarget
+      ),
+    [dailyActivity, focusParsed.year, focusParsed.monthIndex, dailyTarget]
   );
 
   // Map YYYY-MM-DD -> array of exam codes scheduled that day
@@ -72,25 +87,31 @@ export function StudyCalendar({
     return map;
   }, [examDates]);
 
-  const monthTitle = useMemo(() => {
-    return new Date(viewYear, viewMonth, 1).toLocaleDateString("en-US", {
-      month: "long",
-      year: "numeric",
-    });
-  }, [viewYear, viewMonth]);
+  const scheduledExamsList = useMemo(() => {
+    return Object.entries(examDates)
+      .filter(([, dateIso]) => Boolean(dateIso))
+      .sort((a, b) => a[1].localeCompare(b[1]));
+  }, [examDates]);
 
-  function shiftMonth(delta: number) {
-    const next = new Date(viewYear, viewMonth + delta, 1);
-    setViewYear(next.getFullYear());
-    setViewMonth(next.getMonth());
-  }
+  const activeDaysInMonth = useMemo(() => {
+    const prefix = `${focusParsed.year}-${String(focusParsed.monthIndex + 1).padStart(2, "0")}-`;
+    return Object.entries(dailyActivity)
+      .filter(([dateKey, entry]) => dateKey.startsWith(prefix) && entry.answered > 0)
+      .sort((a, b) => a[0].localeCompare(b[0]))
+      .map(([dateKey, entry]) => ({
+        dateKey,
+        day: Number(dateKey.slice(8, 10)),
+        answered: entry.answered,
+        tier: getActivityTier(entry.answered, dailyTarget),
+      }));
+  }, [dailyActivity, focusParsed.year, focusParsed.monthIndex, dailyTarget]);
 
   function jumpToDateKey(dateKey: string) {
-    const parsed = parseDateKey(dateKey);
-    if (!parsed) return;
-    setViewYear(parsed.year);
-    setViewMonth(parsed.monthIndex);
-    setSelectedDateKey(dateKey);
+    const iso = asIsoDate(dateKey);
+    if (!iso) return;
+    setSelectedDateKey(iso);
+    setFocusDateKey(iso);
+    calendarRef.current?.navigateTo(iso);
   }
 
   const activeCountdownExam =
@@ -154,147 +175,81 @@ export function StudyCalendar({
           >
             Today
           </button>
-
-          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white">
-            <button
-              type="button"
-              onClick={() => shiftMonth(-1)}
-              aria-label="Previous month"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-l-xl text-slate-600 hover:bg-slate-50"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-[120px] px-2 text-center text-xs font-bold text-slate-900 md:text-sm">
-              {monthTitle}
-            </span>
-            <button
-              type="button"
-              onClick={() => shiftMonth(1)}
-              aria-label="Next month"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-r-xl text-slate-600 hover:bg-slate-50"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Calendar grid + Selected Day Inspector */}
+      {/* Astryx Calendar + Selected Day Inspector */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {/* Left 2 cols: Proper 7-col Calendar Grid */}
-        <div className="flex flex-col gap-2 lg:col-span-2">
-          <div className="grid grid-cols-7 gap-1.5 text-center">
-            {WEEKDAYS.map((wd) => (
-              <div
-                key={wd}
-                className="py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400"
-              >
-                {wd}
-              </div>
-            ))}
+        {/* Left 2 cols: Astryx Calendar + Quick Study/Exam Highlights */}
+        <div className="flex flex-col gap-3 lg:col-span-2">
+          <div className="flex justify-center rounded-xl border border-slate-200 bg-slate-50/50 p-3 md:p-4">
+            <Theme theme={neutralTheme} mode="light">
+              <Calendar
+                handleRef={calendarRef}
+                mode="single"
+                value={selectedDateKey}
+                onChange={(iso) => {
+                  setSelectedDateKey(iso);
+                  setFocusDateKey(iso);
+                }}
+                focusDate={focusDateKey}
+                onFocusDateChange={(iso) => setFocusDateKey(iso)}
+                weekStartsOn="sun"
+                hasOutsideDays
+                aria-label="Study and exam calendar"
+              />
+            </Theme>
           </div>
 
-          <div className="grid grid-cols-7 gap-1.5">
-            {cells.map((cell) => {
-              const entry = dailyActivity[cell.dateKey];
-              const answered = entry?.answered ?? 0;
-              const tier = getActivityTier(answered, dailyTarget);
-              const examsHere = examsByDate[cell.dateKey] ?? [];
-              const isToday = cell.dateKey === todayKey;
-              const isSelected = cell.dateKey === selectedDateKey;
+          {(scheduledExamsList.length > 0 || activeDaysInMonth.length > 0) && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 text-[11px] text-slate-600">
+              {scheduledExamsList.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="font-semibold text-slate-700">Exams:</span>
+                  {scheduledExamsList.map(([code, dateIso]) => (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => jumpToDateKey(dateIso)}
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                        selectedDateKey === dateIso
+                          ? "border-amber-500 bg-amber-500 text-white"
+                          : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
+                      }`}
+                    >
+                      <Flag className="h-2.5 w-2.5" aria-hidden="true" />
+                      {code} · {dateIso}
+                    </button>
+                  ))}
+                </div>
+              )}
 
-              const tierClasses =
-                !cell.inCurrentMonth
-                  ? "bg-slate-50/60 text-slate-300 border-slate-100"
-                  : tier === 3
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : tier === 2
-                      ? "bg-indigo-200/80 text-indigo-950 border-indigo-300"
-                      : tier === 1
-                        ? "bg-indigo-50 text-indigo-900 border-indigo-200"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50";
-
-              return (
-                <button
-                  key={cell.dateKey}
-                  type="button"
-                  onClick={() => {
-                    if (!cell.inCurrentMonth) {
-                      jumpToDateKey(cell.dateKey);
-                    } else {
-                      setSelectedDateKey(cell.dateKey);
-                    }
-                  }}
-                  aria-label={`${cell.dateKey}: ${answered} questions`}
-                  className={`relative flex min-h-[54px] cursor-pointer flex-col items-start justify-between rounded-xl border p-1.5 text-left transition-all md:min-h-[64px] md:p-2 ${tierClasses} ${
-                    isSelected
-                      ? "ring-2 ring-slate-900 ring-offset-1"
-                      : isToday
-                        ? "ring-2 ring-indigo-500"
-                        : ""
-                  }`}
-                >
-                  <div className="flex w-full items-center justify-between gap-1">
-                    <span className="text-xs font-bold tabular-nums">
-                      {cell.dayNumber}
-                    </span>
-                    {isToday && (
-                      <span
-                        className={`rounded px-1 text-[9px] font-bold uppercase ${
-                          tier === 3
-                            ? "bg-white/25 text-white"
-                            : "bg-indigo-100 text-indigo-700"
-                        }`}
-                      >
-                        Today
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex w-full flex-wrap items-center justify-between gap-1">
-                    {answered > 0 && cell.inCurrentMonth && (
-                      <span
-                        className={`text-[10px] font-bold tabular-nums ${
-                          tier === 3 ? "text-indigo-100" : "text-indigo-700"
-                        }`}
-                      >
-                        {answered}Q
-                      </span>
-                    )}
-
-                    {examsHere.length > 0 && (
-                      <span className="ml-auto inline-flex items-center rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white">
-                        {examsHere[0]}
-                        {examsHere.length > 1 ? `+${examsHere.length - 1}` : ""}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Legend */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-slate-500">
-            <div className="flex items-center gap-2">
-              <span>Activity:</span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-3 w-3 rounded border border-slate-200 bg-white" /> 0
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-3 w-3 rounded border border-indigo-200 bg-indigo-50" /> Started
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-3 w-3 rounded border border-indigo-300 bg-indigo-200" /> 50%+
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <span className="h-3 w-3 rounded bg-indigo-600" /> Goal ({dailyTarget}+)
-              </span>
+              {activeDaysInMonth.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="font-semibold text-slate-700">Active days:</span>
+                  {activeDaysInMonth.slice(0, 8).map((item) => (
+                    <button
+                      key={item.dateKey}
+                      type="button"
+                      onClick={() => jumpToDateKey(item.dateKey)}
+                      className={`cursor-pointer rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${
+                        selectedDateKey === item.dateKey
+                          ? "border-slate-900 bg-slate-900 text-white"
+                          : item.tier === 3
+                            ? "border-indigo-600 bg-indigo-600 text-white"
+                            : item.tier === 2
+                              ? "border-indigo-300 bg-indigo-100 text-indigo-900"
+                              : "border-indigo-200 bg-indigo-50 text-indigo-800"
+                      }`}
+                      title={`${item.dateKey}: ${item.answered} questions`}
+                    >
+                      {item.day} ({item.answered}Q)
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-            <span className="inline-flex items-center gap-1">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-500" /> Exam target day
-            </span>
-          </div>
+          )}
         </div>
 
         {/* Right Col: Selected Day Inspector & Exam Date Setter */}
