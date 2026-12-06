@@ -53,7 +53,7 @@ export function TopNav({
 
   return (
     <header className="sticky top-0 z-30 border-b border-nav-border bg-nav pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between gap-3 px-4 md:gap-5 md:px-6">
+      <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between gap-2 px-4 md:gap-5 md:px-6">
         <button
           type="button"
           onClick={() => onSelectView("hub")}
@@ -88,13 +88,13 @@ export function TopNav({
           })}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
           <LanguageSwitcher />
 
           {isAuthenticated ? (
             <>
               <span
-                className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-bold text-amber-300"
+                className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-bold text-amber-300 sm:inline-flex"
                 title={`${streakDays} day streak`}
               >
                 <Flame className="h-3.5 w-3.5" aria-hidden="true" />
@@ -147,7 +147,7 @@ export function TopNav({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white transition-colors hover:bg-brand-bright"
+                className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white transition-colors hover:bg-brand-bright sm:inline-flex"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign Up</span>

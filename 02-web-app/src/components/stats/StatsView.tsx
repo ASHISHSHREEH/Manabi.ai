@@ -64,14 +64,14 @@ export function StatsView({
             <button
               type="button"
               onClick={() => onOpenAuth("login")}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-2.5 font-bold text-slate-800"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 font-bold text-slate-800 sm:min-h-0 sm:h-8"
             >
               <LogIn className="h-3 w-3" /> Log In
             </button>
             <button
               type="button"
               onClick={() => onOpenAuth("signup")}
-              className="inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg bg-brand px-2.5 font-bold text-white"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-brand px-3 font-bold text-white sm:min-h-0 sm:h-8"
             >
               <UserPlus className="h-3 w-3" /> Sign Up
             </button>
@@ -82,7 +82,9 @@ export function StatsView({
         <Card className="flex items-center justify-between p-4">
           <div>
             <p className="text-xs font-medium text-slate-500">Streak</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">{streakDays} days</p>
+            <p className="mt-1 text-2xl font-bold text-slate-900">
+              {streakDays} {streakDays === 1 ? "day" : "days"}
+            </p>
           </div>
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
             <Flame className="h-5 w-5" />
@@ -200,7 +202,7 @@ export function StatsView({
               key={num}
               type="button"
               onClick={() => onUpdateDailyTarget(num)}
-              className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex min-h-11 items-center justify-center rounded-xl border px-3.5 text-xs font-semibold transition sm:min-h-0 sm:py-1.5 ${
                 dailyTarget === num
                   ? "border-brand bg-brand text-white"
                   : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"

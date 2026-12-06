@@ -22,7 +22,7 @@ export function LanguageSwitcher() {
         className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[13px] font-bold text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
       >
         <Globe className="h-4 w-4" aria-hidden="true" />
-        <span>{current.native}</span>
+        <span className="hidden sm:inline">{current.native}</span>
       </button>
 
       {open && (

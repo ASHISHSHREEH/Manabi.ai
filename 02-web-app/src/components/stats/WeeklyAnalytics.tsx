@@ -55,6 +55,19 @@ export function WeeklyAnalytics({ data }: WeeklyAnalyticsProps) {
         </div>
       </div>
 
+      {/* Series are distinguished by colour; a visible legend avoids relying on the
+          hover-only tooltip, which most touch users never trigger. */}
+      <div className="flex items-center gap-4 text-xs font-medium text-slate-600">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#4f46e5]" aria-hidden="true" />
+          Answered
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#10b981]" aria-hidden="true" />
+          Correct
+        </span>
+      </div>
+
       <div className="h-56 w-full min-w-0">
         {mounted ? (
           <ResponsiveContainer width="100%" height="100%">

@@ -474,7 +474,7 @@ export function StudyHub({
           </section>
         ) : (
           <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:p-5">
-            <div className="min-w-[260px] flex-1 space-y-1">
+            <div className="min-w-[200px] flex-1 space-y-1">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-bold text-brand-strong">
                 Guest Mode · Open Question Bank
               </span>
@@ -490,7 +490,7 @@ export function StudyHub({
               <button
                 type="button"
                 onClick={() => onOpenAuth("login")}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-xs font-bold text-slate-800 transition-colors hover:bg-slate-50 md:h-10"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 Log In
@@ -498,7 +498,7 @@ export function StudyHub({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white transition-colors hover:bg-brand-strong"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white transition-colors hover:bg-brand-strong md:h-10"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 Sign Up
@@ -506,7 +506,7 @@ export function StudyHub({
               <button
                 type="button"
                 onClick={onContinueAsGuest}
-                className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100"
+                className="inline-flex h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 md:h-10"
               >
                 Continue as Guest
               </button>
@@ -904,7 +904,7 @@ export function StudyHub({
               style={{ bottom: `${targetLineBottomPx}px` }}
             />
             <span
-              className="pointer-events-none absolute right-0 text-[11px] font-medium text-slate-500"
+              className="pointer-events-none absolute right-0 text-xs font-medium text-slate-500"
               style={{ bottom: `${targetLineBottomPx + 4}px` }}
             >
               {dailyTarget}
@@ -928,7 +928,7 @@ export function StudyHub({
                   className="flex flex-1 flex-col items-center gap-1"
                   title={`${day.dayLabel} (${day.dateKey}): ${day.answered} answered, ${day.correct} correct`}
                 >
-                  <span className="text-[11px] text-slate-600 tabular-nums">
+                  <span className="text-xs text-slate-600 tabular-nums">
                     {day.answered === 0 ? "—" : day.answered}
                   </span>
                   <div
@@ -944,7 +944,7 @@ export function StudyHub({
             {weeklySeries.map((day) => (
               <span
                 key={day.dateKey}
-                className="flex-1 text-center text-[11px] text-slate-500 md:text-xs"
+                className="flex-1 text-center text-xs text-slate-500"
               >
                 <span className="md:hidden">{day.dayLabel.slice(0, 1)}</span>
                 <span className="hidden md:inline">{day.dayLabel}</span>
@@ -1209,14 +1209,14 @@ export function StudyHub({
             <button
               type="button"
               onClick={onOpenMock}
-              className="cursor-pointer rounded-full bg-brand-soft px-3 py-1 text-xs font-bold text-brand-strong hover:bg-indigo-100"
+              className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-brand-soft px-3.5 text-xs font-bold text-brand-strong hover:bg-indigo-100 sm:min-h-0 sm:px-3 sm:py-1"
             >
               {t("hub.timedMock")} →
             </button>
             <button
               type="button"
               onClick={onOpenBank}
-              className="cursor-pointer text-xs font-semibold text-slate-600 hover:text-brand-strong hover:underline"
+              className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-slate-600 hover:text-brand-strong hover:underline sm:min-h-0"
             >
               {t("hub.browseBank")} ({snapshot.total})
             </button>

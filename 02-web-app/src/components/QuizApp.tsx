@@ -166,18 +166,23 @@ export default function QuizApp() {
   return (
     <I18nProvider>
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
-      <TopNav
-        activeView={activeView}
-        isAuthenticated={isAuthenticated}
-        streakDays={summary.streakDays}
-        profileName={profileName}
-        onSelectView={setActiveView}
-        onStartPractice={handleStartSmartSession}
-        onExportBackup={exportBackup}
-        onOpenProfile={handleOpenProfile}
-        onOpenAuth={openAuth}
-        onLogout={() => void handleLogout()}
-      />
+      {/* Mid-quiz, phone screens are tight and the brand/nav bar is just noise — collapse
+          it so the question gets the full viewport (QuizRunner has its own Back control).
+          Restored at md+ where there's room. */}
+      <div className={activeView === "quiz" ? "hidden md:contents" : "contents"}>
+        <TopNav
+          activeView={activeView}
+          isAuthenticated={isAuthenticated}
+          streakDays={summary.streakDays}
+          profileName={profileName}
+          onSelectView={setActiveView}
+          onStartPractice={handleStartSmartSession}
+          onExportBackup={exportBackup}
+          onOpenProfile={handleOpenProfile}
+          onOpenAuth={openAuth}
+          onLogout={() => void handleLogout()}
+        />
+      </div>
 
       {showLevelSwitcher && (
         <LevelSwitcher
@@ -187,7 +192,13 @@ export default function QuizApp() {
         />
       )}
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-4 pb-8 md:px-6 md:py-8 md:pb-12">
+      <main
+        className={`mx-auto w-full max-w-5xl flex-1 px-4 py-4 pb-8 md:px-6 md:py-8 md:pb-12 ${
+          activeView === "quiz"
+            ? "pt-[calc(1rem+env(safe-area-inset-top))] md:pt-8"
+            : ""
+        }`}
+      >
         {activeView === "hub" && (
           <StudyHub
             questions={questions}
