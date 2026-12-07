@@ -437,6 +437,29 @@ def test_revoke_admin_guards(env):
     assert rows["second.admin@gmail.com"]["role"] == "student"
 
 
+def test_my_mfa_returns_own_enrolment(env):
+    client, Session = env
+    token, secret = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    r = client.get("/api/v1/admin/me/mfa", headers=hdr)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["email"] == "admin@manabi.jp"
+    # The returned secret matches the account's real secret and the URI is scannable.
+    assert data["mfa_secret"] == secret
+    assert data["otpauth_uri"].startswith("otpauth://totp/")
+    assert secret in data["otpauth_uri"]
+
+
+def test_my_mfa_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/me/mfa").status_code == 401
+    token = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/me/mfa", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 403
+
+
 def test_grant_revoke_denied_for_non_admin(env):
     client, Session = env
     token = _student_token(client)

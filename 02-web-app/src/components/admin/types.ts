@@ -54,6 +54,12 @@ export interface GrantAdminResult {
   otpauth_uri: string;
 }
 
+export interface AdminMfa {
+  email: string;
+  mfa_secret: string;
+  otpauth_uri: string;
+}
+
 export interface AdminActivityLogItem {
   id: string;
   actor_email: string | null;

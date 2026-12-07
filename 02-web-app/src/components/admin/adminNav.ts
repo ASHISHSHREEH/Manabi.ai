@@ -64,6 +64,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     group: "System & Security",
     items: [
+      { key: "security", label: "My Security (MFA)" },
       { key: "audit-logs", label: "Administrator Audit Logs" },
       { key: "app-logs", label: "Application Logs", soon: true },
       { key: "health", label: "System Health", soon: true },

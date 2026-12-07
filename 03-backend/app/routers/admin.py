@@ -23,6 +23,7 @@ from app.schemas import (
     AdminOverview,
     AdminOverviewExamCount,
     AdminUserItem,
+    AdminMfaResponse,
     GrantAdminResponse,
     PlatformSettingsResponse,
     UpdatePlatformSettingsRequest,
@@ -31,6 +32,7 @@ from app.services.admin import grant_admin, revoke_admin
 from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
 from app.services.settings import get_or_create_settings, update_settings
+from app.services.totp import provisioning_uri
 
 
 def _as_utc(dt):
@@ -211,6 +213,20 @@ def analytics(
     """Aggregate usage analytics for the trailing `days` window. Registered-student data
     only — see AdminAnalytics docstring for why guest usage isn't reported."""
     return build_analytics(db, days)
+
+
+@router.get("/me/mfa", response_model=AdminMfaResponse)
+def my_mfa(admin: User = Depends(get_current_admin)) -> AdminMfaResponse:
+    """The current admin's own authenticator-enrolment details, so they can scan a QR to
+    add the account to a phone authenticator app. Self-only — scoped to the caller's own
+    secret via get_current_admin, so one admin can never read another's."""
+    if not admin.mfa_secret:
+        raise HTTPException(status_code=400, detail="This account has no MFA secret set.")
+    return AdminMfaResponse(
+        email=admin.email,
+        mfa_secret=admin.mfa_secret,
+        otpauth_uri=provisioning_uri(admin.mfa_secret, admin.email),
+    )
 
 
 @router.get("/users", response_model=list[AdminUserItem])

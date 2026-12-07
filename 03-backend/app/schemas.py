@@ -371,6 +371,15 @@ class GrantAdminResponse(BaseModel):
     otpauth_uri: str
 
 
+class AdminMfaResponse(BaseModel):
+    """The current admin's own MFA enrolment details, so they can (re-)add their account
+    to a phone authenticator app by scanning a QR. Self-only — an admin can only ever see
+    their OWN secret, never another account's."""
+    email: str
+    mfa_secret: str
+    otpauth_uri: str
+
+
 class AnalyticsDayPoint(BaseModel):
     date: str
     answered: int
