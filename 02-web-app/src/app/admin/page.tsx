@@ -58,34 +58,48 @@ export default function AdminPage() {
   const loadConsole = useCallback(async (tok: string) => {
     setLoading(true);
     setError("");
+
+    // Step 1 — authentication. /me is the ONLY call that gates access. It is the cheapest,
+    // most stable admin endpoint, so a hiccup in a data panel can never lock an admin out.
     try {
-      const [me, roster, ov] = await Promise.all([
-        adminFetch<AdminIdentity>("/api/v1/admin/me", tok),
-        adminFetch<AdminUser[]>("/api/v1/admin/users", tok),
-        adminFetch<AdminOverview>("/api/v1/admin/overview", tok),
-      ]);
+      const me = await adminFetch<AdminIdentity>("/api/v1/admin/me", tok);
       setIdentity(me);
-      setUsers(roster);
-      setOverview(ov);
     } catch (err) {
       const status = (err as { status?: number }).status;
       // 401 = token invalid/expired, 403 = not an admin account. Either way, drop it.
       if (status === 401 || status === 403) {
         localStorage.removeItem(ADMIN_TOKEN_KEY);
         setToken(null);
-        setIdentity(null);
-        setUsers([]);
-        setOverview(null);
-        setError(
-          status === 403
-            ? "That account is not an admin."
-            : "Session expired — please sign in again.",
-        );
-      } else {
-        setError(
-          err instanceof Error ? err.message : "Could not load the admin console.",
-        );
       }
+      setIdentity(null);
+      setUsers([]);
+      setOverview(null);
+      setError(
+        status === 403
+          ? "That account is not an admin."
+          : status === 401
+            ? "Session expired — please sign in again."
+            : err instanceof Error
+              ? err.message
+              : "Could not reach the admin API.",
+      );
+      setLoading(false);
+      return;
+    }
+
+    // Step 2 — data panels. These load independently; a failure here surfaces as an
+    // in-panel error (each view has its own retry) and must NOT bounce the admin out.
+    try {
+      const [roster, ov] = await Promise.all([
+        adminFetch<AdminUser[]>("/api/v1/admin/users", tok),
+        adminFetch<AdminOverview>("/api/v1/admin/overview", tok),
+      ]);
+      setUsers(roster);
+      setOverview(ov);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Some panels could not be loaded.",
+      );
     } finally {
       setLoading(false);
     }
