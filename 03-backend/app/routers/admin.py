@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -24,13 +25,29 @@ from app.schemas import (
     AdminOverviewExamCount,
     AdminUserItem,
     AdminMfaResponse,
+    AdminQuestionDetail,
+    AdminQuestionListItem,
+    AdminQuestionPage,
+    ArchiveQuestionRequest,
+    CsvImportRequest,
+    CsvImportResult,
     GrantAdminResponse,
     PlatformSettingsResponse,
+    QuestionUpsertRequest,
     UpdatePlatformSettingsRequest,
 )
 from app.services.admin import grant_admin, revoke_admin
 from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
+from app.services.questions_admin import (
+    create_question,
+    csv_template,
+    delete_question,
+    import_csv,
+    list_questions,
+    set_question_active,
+    update_question,
+)
 from app.services.settings import get_or_create_settings, update_settings
 from app.services.totp import provisioning_uri
 
@@ -164,6 +181,121 @@ def revoke_admin_route(
     """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
     try:
         revoke_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.get("/questions", response_model=AdminQuestionPage)
+def questions_list(
+    db: Session = Depends(get_db),
+    exam: str | None = Query(default=None),
+    section: str | None = Query(default=None),
+    status: str = Query(default="all"),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> AdminQuestionPage:
+    """Paginated question bank with exam/section/status/text filters. Shows metadata only
+    in the list; the full prompt + answer key come from the detail endpoint."""
+    rows, total = list_questions(
+        db, exam=exam, section=section, status=status, q=q, limit=limit, offset=offset
+    )
+    items = [
+        AdminQuestionListItem(
+            id=r.id,
+            exam_code=r.exam_code,
+            section=r.section,
+            topic_tag=r.topic_tag,
+            prompt=r.prompt,
+            is_active=r.is_active,
+            option_count=len(r.options),
+            has_correct=any(o.is_correct for o in r.options),
+        )
+        for r in rows
+    ]
+    return AdminQuestionPage(items=items, total=total)
+
+
+@router.get("/questions/import/template", response_class=PlainTextResponse)
+def questions_import_template() -> str:
+    """Downloadable CSV template matching the importer's expected columns."""
+    return csv_template()
+
+
+@router.post("/questions/import", response_model=CsvImportResult)
+def questions_import(
+    payload: CsvImportRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> CsvImportResult:
+    """Validate (and optionally commit) a CSV upload. With commit=false returns a dry-run
+    report (row-level errors + duplicates). With commit=true, writes all rows in one
+    transaction only if there are zero errors — a failed import never partially writes."""
+    return import_csv(db, actor=admin, csv_text=payload.csv_text, commit=payload.commit)
+
+
+@router.get("/questions/{question_id}", response_model=AdminQuestionDetail)
+def question_detail(question_id: str, db: Session = Depends(get_db)) -> AdminQuestionDetail:
+    from app.models import Question
+
+    question = db.get(Question, question_id)
+    if question is None:
+        raise HTTPException(status_code=404, detail="No question with that id")
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.post("/questions", response_model=AdminQuestionDetail)
+def question_create(
+    payload: QuestionUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = create_question(db, actor=admin, data=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.put("/questions/{question_id}", response_model=AdminQuestionDetail)
+def question_update(
+    question_id: str,
+    payload: QuestionUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = update_question(db, actor=admin, question_id=question_id, data=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.post("/questions/{question_id}/archive", response_model=AdminQuestionDetail)
+def question_archive(
+    question_id: str,
+    payload: ArchiveQuestionRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = set_question_active(
+            db, actor=admin, question_id=question_id, is_active=payload.is_active
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.delete("/questions/{question_id}")
+def question_delete(
+    question_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    try:
+        delete_question(db, actor=admin, question_id=question_id)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True}

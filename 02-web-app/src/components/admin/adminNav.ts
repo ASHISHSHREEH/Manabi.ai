@@ -35,8 +35,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { key: "page-content", label: "Page Content", soon: true },
       { key: "announcements", label: "Announcements", soon: true },
-      { key: "questions", label: "Question Bank", soon: true },
-      { key: "csv-imports", label: "CSV Imports", soon: true },
+      { key: "questions", label: "Question Bank" },
     ],
   },
   {

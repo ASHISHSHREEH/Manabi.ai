@@ -419,6 +419,92 @@ class AdminAnalytics(BaseModel):
     generated_at: datetime
 
 
+class AdminQuestionOption(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str | None = None
+    text: str
+    is_correct: bool = False
+    explanation: str | None = None
+
+
+class AdminQuestionDetail(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    exam_code: str
+    section: str
+    topic_tag: str
+    prompt: str
+    explanation: str
+    source: str | None = None
+    is_active: bool
+    options: list[AdminQuestionOption]
+
+
+class AdminQuestionListItem(BaseModel):
+    id: str
+    exam_code: str
+    section: str
+    topic_tag: str
+    prompt: str
+    is_active: bool
+    option_count: int
+    has_correct: bool
+
+
+class AdminQuestionPage(BaseModel):
+    items: list[AdminQuestionListItem]
+    total: int
+
+
+class QuestionOptionInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=2000)
+    is_correct: bool = False
+    explanation: str | None = None
+
+
+class QuestionUpsertRequest(BaseModel):
+    """Create/replace a question. Exactly one correct option is enforced in the service.
+    On update the full option set is replaced; historical grading is preserved because
+    student_answers.is_correct was recorded at answer time (independent of the options)."""
+    model_config = ConfigDict(extra="forbid")
+    id: str | None = None
+    exam_code: str = Field(min_length=1, max_length=16)
+    section: str = Field(min_length=1, max_length=32)
+    topic_tag: str = Field(default="general", max_length=64)
+    prompt: str = Field(min_length=1)
+    explanation: str = ""
+    source: str | None = Field(default=None, max_length=120)
+    is_active: bool = True
+    options: list[QuestionOptionInput] = Field(min_length=2, max_length=8)
+
+
+class ArchiveQuestionRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_active: bool
+
+
+class CsvImportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    csv_text: str
+    commit: bool = False
+
+
+class CsvRowError(BaseModel):
+    row: int
+    errors: list[str]
+
+
+class CsvImportResult(BaseModel):
+    total_rows: int
+    valid_rows: int
+    error_rows: int
+    errors: list[CsvRowError]
+    duplicate_ids: list[str]
+    committed: bool
+    imported: int
+
+
 class StudentProgressSnapshotResponse(BaseModel):
     progress: dict[str, dict]
     daily_activity: dict[str, dict]

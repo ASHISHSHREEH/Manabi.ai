@@ -468,6 +468,126 @@ def test_grant_revoke_denied_for_non_admin(env):
     assert client.post("/api/v1/admin/users/anything/revoke-admin", headers=hdr).status_code == 403
 
 
+def _q_payload(**over):
+    base = {
+        "exam_code": "N4",
+        "section": "vocabulary",
+        "topic_tag": "test",
+        "prompt": "Test prompt?",
+        "explanation": "because",
+        "options": [
+            {"text": "choice one", "is_correct": True},
+            {"text": "choice two", "is_correct": False},
+        ],
+    }
+    base.update(over)
+    return base
+
+
+def test_question_crud_lifecycle(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    created = client.post("/api/v1/admin/questions", headers=hdr, json=_q_payload())
+    assert created.status_code == 200, created.text
+    qid = created.json()["id"]
+    assert created.json()["exam_code"] == "N4"
+    assert sum(1 for o in created.json()["options"] if o["is_correct"]) == 1
+
+    assert client.get(f"/api/v1/admin/questions/{qid}", headers=hdr).json()["prompt"] == "Test prompt?"
+
+    lst = client.get(
+        "/api/v1/admin/questions",
+        headers=hdr,
+        params={"exam": "N4", "section": "vocabulary", "q": "Test prompt"},
+    )
+    assert lst.status_code == 200 and any(i["id"] == qid for i in lst.json()["items"])
+
+    edited = client.put(
+        f"/api/v1/admin/questions/{qid}",
+        headers=hdr,
+        json=_q_payload(prompt="Edited prompt?", options=[
+            {"text": "x", "is_correct": False},
+            {"text": "y", "is_correct": True},
+        ]),
+    )
+    assert edited.status_code == 200 and edited.json()["prompt"] == "Edited prompt?"
+
+    arch = client.post(f"/api/v1/admin/questions/{qid}/archive", headers=hdr, json={"is_active": False})
+    assert arch.status_code == 200 and arch.json()["is_active"] is False
+
+    # Unused question deletes cleanly.
+    assert client.delete(f"/api/v1/admin/questions/{qid}", headers=hdr).status_code == 200
+    assert client.get(f"/api/v1/admin/questions/{qid}", headers=hdr).status_code == 404
+
+
+def test_question_requires_exactly_one_correct(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    two = _q_payload(options=[{"text": "a", "is_correct": True}, {"text": "b", "is_correct": True}])
+    assert client.post("/api/v1/admin/questions", headers=hdr, json=two).status_code == 400
+    none = _q_payload(options=[{"text": "a", "is_correct": False}, {"text": "b", "is_correct": False}])
+    assert client.post("/api/v1/admin/questions", headers=hdr, json=none).status_code == 400
+
+
+def test_question_csv_import_dry_run_then_commit(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    csv_text = (
+        "exam_code,section,topic_tag,prompt,explanation,source,choice_a,choice_b,choice_c,choice_d,correct\n"
+        "N3,grammar,teform,Unique CSV prompt alpha,expl,src,aa,bb,cc,dd,B\n"
+    )
+    dry = client.post(
+        "/api/v1/admin/questions/import", headers=hdr, json={"csv_text": csv_text, "commit": False}
+    )
+    assert dry.status_code == 200, dry.text
+    assert dry.json()["valid_rows"] == 1
+    assert dry.json()["error_rows"] == 0
+    assert dry.json()["committed"] is False
+
+    committed = client.post(
+        "/api/v1/admin/questions/import", headers=hdr, json={"csv_text": csv_text, "commit": True}
+    )
+    assert committed.json()["committed"] is True and committed.json()["imported"] == 1
+    found = client.get(
+        "/api/v1/admin/questions",
+        headers=hdr,
+        params={"exam": "N3", "q": "Unique CSV prompt alpha"},
+    ).json()
+    assert found["total"] >= 1
+
+
+def test_question_csv_import_rejects_bad_rows_without_committing(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    bad = (
+        "exam_code,section,topic_tag,prompt,explanation,source,choice_a,choice_b,choice_c,choice_d,correct\n"
+        ",,,,,,only_one,,,,Z\n"
+    )
+    r = client.post("/api/v1/admin/questions/import", headers=hdr, json={"csv_text": bad, "commit": True})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["error_rows"] >= 1
+    assert body["committed"] is False
+    assert body["imported"] == 0
+
+
+def test_question_endpoints_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/questions/import/template").status_code == 401
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert "exam_code" in client.get("/api/v1/admin/questions/import/template", headers=hdr).text
+    stu = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/questions", headers={"Authorization": f"Bearer {stu}"}
+    ).status_code == 403
+
+
 def test_self_service_settings_cannot_set_role_or_status(env):
     client, Session = env
     token = _student_token(client)

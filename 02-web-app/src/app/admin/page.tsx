@@ -6,6 +6,7 @@ import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
 import { AuditLogsView } from "@/components/admin/AuditLogsView";
 import { OverviewView } from "@/components/admin/OverviewView";
+import { QuestionsView } from "@/components/admin/QuestionsView";
 import { SecurityView } from "@/components/admin/SecurityView";
 import { SettingsView } from "@/components/admin/SettingsView";
 import { UsersView } from "@/components/admin/UsersView";
@@ -256,6 +257,7 @@ export default function AdminPage() {
       {view === "usage" && token && <AnalyticsView token={token} />}
       {view === "audit-logs" && token && <AuditLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}
+      {view === "questions" && token && <QuestionsView token={token} />}
     </AdminShell>
   );
 }

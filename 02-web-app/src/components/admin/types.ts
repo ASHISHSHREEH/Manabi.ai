@@ -60,6 +60,56 @@ export interface AdminMfa {
   otpauth_uri: string;
 }
 
+export interface AdminQuestionOption {
+  id?: string | null;
+  text: string;
+  is_correct: boolean;
+  explanation?: string | null;
+}
+
+export interface AdminQuestionDetail {
+  id: string;
+  exam_code: string;
+  section: string;
+  topic_tag: string;
+  prompt: string;
+  explanation: string;
+  source: string | null;
+  is_active: boolean;
+  options: AdminQuestionOption[];
+}
+
+export interface AdminQuestionListItem {
+  id: string;
+  exam_code: string;
+  section: string;
+  topic_tag: string;
+  prompt: string;
+  is_active: boolean;
+  option_count: number;
+  has_correct: boolean;
+}
+
+export interface AdminQuestionPage {
+  items: AdminQuestionListItem[];
+  total: number;
+}
+
+export interface CsvRowError {
+  row: number;
+  errors: string[];
+}
+
+export interface CsvImportResult {
+  total_rows: number;
+  valid_rows: number;
+  error_rows: number;
+  errors: CsvRowError[];
+  duplicate_ids: string[];
+  committed: boolean;
+  imported: number;
+}
+
 export interface AdminActivityLogItem {
   id: string;
   actor_email: string | null;
