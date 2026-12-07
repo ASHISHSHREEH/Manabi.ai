@@ -362,6 +362,15 @@ class AdminActivityLogPage(BaseModel):
     total: int
 
 
+class GrantAdminResponse(BaseModel):
+    """Returned once when an account is promoted to admin. The TOTP secret is shown a
+    single time so the granting admin can hand it to the new admin for authenticator
+    enrolment — it is never stored in plaintext or re-returned afterwards."""
+    email: str
+    mfa_secret: str
+    otpauth_uri: str
+
+
 class AnalyticsDayPoint(BaseModel):
     date: str
     answered: int

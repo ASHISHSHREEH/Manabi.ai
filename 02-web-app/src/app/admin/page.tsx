@@ -241,12 +241,14 @@ export default function AdminPage() {
           onRefresh={() => token && loadConsole(token)}
         />
       )}
-      {view === "users" && (
+      {view === "users" && token && (
         <UsersView
           users={users}
           loading={loading}
           error={error}
-          onRefresh={() => token && loadConsole(token)}
+          token={token}
+          selfId={identity.id}
+          onRefresh={() => loadConsole(token)}
         />
       )}
       {view === "settings" && token && <SettingsView token={token} />}

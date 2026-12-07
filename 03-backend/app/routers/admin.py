@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
@@ -23,9 +23,11 @@ from app.schemas import (
     AdminOverview,
     AdminOverviewExamCount,
     AdminUserItem,
+    GrantAdminResponse,
     PlatformSettingsResponse,
     UpdatePlatformSettingsRequest,
 )
+from app.services.admin import grant_admin, revoke_admin
 from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
 from app.services.settings import get_or_create_settings, update_settings
@@ -133,6 +135,36 @@ def write_settings(
     return update_settings(
         db, changes=payload.model_dump(exclude_unset=True), actor=admin
     )
+
+
+@router.post("/users/{user_id}/grant-admin", response_model=GrantAdminResponse)
+def grant_admin_route(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> GrantAdminResponse:
+    """Promote an existing account to admin. Returns a one-time TOTP enrolment secret +
+    otpauth URI for the new admin's authenticator. Only admins can call this (router-level
+    dependency); the action is audit-logged."""
+    try:
+        target, secret, uri = grant_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return GrantAdminResponse(email=target.email, mfa_secret=secret, otpauth_uri=uri)
+
+
+@router.post("/users/{user_id}/revoke-admin")
+def revoke_admin_route(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
+    try:
+        revoke_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
 
 
 @router.get("/activity-logs", response_model=AdminActivityLogPage)

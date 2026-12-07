@@ -4,7 +4,9 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import User
+from app.services.audit import record_admin_action
 from app.services.auth import hash_password
+from app.services.totp import generate_totp_secret, provisioning_uri
 
 
 def count_active_admins(db: Session, *, exclude_user_id: str | None = None) -> int:
@@ -57,3 +59,62 @@ def create_admin_account(
     db.commit()
     db.refresh(user)
     return user
+
+
+def grant_admin(db: Session, *, actor: User, target_id: str) -> tuple[User, str, str]:
+    """Promote an existing account to admin from the console. Provisions a fresh TOTP
+    secret (admins must have MFA) and returns it with an otpauth URI so the granting admin
+    can enrol the new admin's authenticator. Audited. Raises ValueError on invalid input.
+
+    The target keeps their existing password; they log in with it plus the new TOTP code.
+    """
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    if target.role == "admin":
+        raise ValueError("That account is already an admin")
+
+    secret = generate_totp_secret()
+    target.role = "admin"
+    target.mfa_enabled = True
+    target.mfa_secret = secret
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.grant_admin",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"Granted admin to {target.email}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target, secret, provisioning_uri(secret, target.email)
+
+
+def revoke_admin(db: Session, *, actor: User, target_id: str) -> User:
+    """Demote an admin back to student and clear their MFA. Audited. Guards: you cannot
+    revoke your own access, and the platform must always keep at least one active admin."""
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    if target.role != "admin":
+        raise ValueError("That account is not an admin")
+    if target.id == actor.id:
+        raise ValueError("You cannot revoke your own admin access")
+    if count_active_admins(db, exclude_user_id=target.id) < 1:
+        raise ValueError("Cannot revoke the last active admin")
+
+    target.role = "student"
+    target.mfa_enabled = False
+    target.mfa_secret = None
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.revoke_admin",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"Revoked admin from {target.email}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target

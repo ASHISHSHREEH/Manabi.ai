@@ -48,6 +48,12 @@ export interface PlatformSettings {
   updated_by: string | null;
 }
 
+export interface GrantAdminResult {
+  email: string;
+  mfa_secret: string;
+  otpauth_uri: string;
+}
+
 export interface AdminActivityLogItem {
   id: string;
   actor_email: string | null;

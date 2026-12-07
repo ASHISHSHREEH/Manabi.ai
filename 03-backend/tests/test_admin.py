@@ -364,6 +364,87 @@ def test_analytics_denied_for_non_admin(env):
     ).status_code == 403
 
 
+def _find_user_id(client, hdr, email: str) -> str:
+    rows = client.get("/api/v1/admin/users", headers=hdr).json()
+    return next(r["id"] for r in rows if r["email"] == email)
+
+
+def test_grant_admin_promotes_and_new_admin_can_log_in(env):
+    client, Session = env
+    _student_token(client, email="promote.me@gmail.com")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    target_id = _find_user_id(client, hdr, "promote.me@gmail.com")
+
+    resp = client.post(f"/api/v1/admin/users/{target_id}/grant-admin", headers=hdr)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["email"] == "promote.me@gmail.com"
+    assert body["mfa_secret"] and body["otpauth_uri"].startswith("otpauth://")
+
+    # The promoted account is now an admin...
+    rows = {r["email"]: r for r in client.get("/api/v1/admin/users", headers=hdr).json()}
+    assert rows["promote.me@gmail.com"]["role"] == "admin"
+
+    # ...and can actually log in with their existing password + the new TOTP code.
+    login = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "promote.me@gmail.com",
+            "password": "studentpass1",
+            "mfa_code": totp_now(body["mfa_secret"]),
+        },
+    )
+    assert login.status_code == 200, login.text
+    new_token = login.json()["token"]
+    assert client.get(
+        "/api/v1/admin/me", headers={"Authorization": f"Bearer {new_token}"}
+    ).status_code == 200
+
+    # The promotion was audit-logged.
+    logs = client.get("/api/v1/admin/activity-logs?q=grant", headers=hdr).json()
+    assert any(i["action"] == "user.grant_admin" for i in logs["items"])
+
+
+def test_grant_admin_rejects_existing_admin(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    self_id = client.get("/api/v1/admin/me", headers=hdr).json()["id"]
+    # Acting admin is already an admin -> 400.
+    assert client.post(
+        f"/api/v1/admin/users/{self_id}/grant-admin", headers=hdr
+    ).status_code == 400
+
+
+def test_revoke_admin_guards(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    self_id = client.get("/api/v1/admin/me", headers=hdr).json()["id"]
+
+    # Cannot revoke yourself.
+    assert client.post(
+        f"/api/v1/admin/users/{self_id}/revoke-admin", headers=hdr
+    ).status_code == 400
+
+    # Promote a second admin, then revoking them succeeds (one admin remains).
+    _student_token(client, email="second.admin@gmail.com")
+    second_id = _find_user_id(client, hdr, "second.admin@gmail.com")
+    assert client.post(f"/api/v1/admin/users/{second_id}/grant-admin", headers=hdr).status_code == 200
+    assert client.post(f"/api/v1/admin/users/{second_id}/revoke-admin", headers=hdr).status_code == 200
+    rows = {r["email"]: r for r in client.get("/api/v1/admin/users", headers=hdr).json()}
+    assert rows["second.admin@gmail.com"]["role"] == "student"
+
+
+def test_grant_revoke_denied_for_non_admin(env):
+    client, Session = env
+    token = _student_token(client)
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert client.post("/api/v1/admin/users/anything/grant-admin", headers=hdr).status_code == 403
+    assert client.post("/api/v1/admin/users/anything/revoke-admin", headers=hdr).status_code == 403
+
+
 def test_self_service_settings_cannot_set_role_or_status(env):
     client, Session = env
     token = _student_token(client)

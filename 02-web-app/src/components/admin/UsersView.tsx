@@ -1,13 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RefreshCw, Search } from "lucide-react";
-import type { AdminUser } from "@/components/admin/types";
+import { RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
+import { adminRequest } from "@/components/admin/adminApi";
+import type { AdminUser, GrantAdminResult } from "@/components/admin/types";
 
 interface UsersViewProps {
   users: AdminUser[];
   loading: boolean;
   error: string;
+  token: string;
+  selfId: string;
   onRefresh: () => void;
 }
 
@@ -26,9 +29,19 @@ function formatWhen(iso: string | null): string {
 
 type RoleFilter = "all" | "student" | "admin";
 
-export function UsersView({ users, loading, error, onRefresh }: UsersViewProps) {
+export function UsersView({
+  users,
+  loading,
+  error,
+  token,
+  selfId,
+  onRefresh,
+}: UsersViewProps) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [grant, setGrant] = useState<GrantAdminResult | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -42,10 +55,51 @@ export function UsersView({ users, loading, error, onRefresh }: UsersViewProps) 
     });
   }, [users, query, roleFilter]);
 
+  async function handleGrant(u: AdminUser) {
+    if (
+      !window.confirm(
+        `Make ${u.email} an admin? They'll get full admin access and need to enrol an authenticator (you'll get the setup code next).`,
+      )
+    ) {
+      return;
+    }
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      const result = await adminRequest<GrantAdminResult>(
+        `/api/v1/admin/users/${u.id}/grant-admin`,
+        token,
+        { method: "POST" },
+      );
+      setGrant(result);
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not grant admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRevoke(u: AdminUser) {
+    if (!window.confirm(`Revoke admin access from ${u.email}?`)) return;
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      await adminRequest(`/api/v1/admin/users/${u.id}/revoke-admin`, token, {
+        method: "POST",
+      });
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not revoke admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
+        <div className="relative min-w-[200px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
@@ -84,9 +138,9 @@ export function UsersView({ users, loading, error, onRefresh }: UsersViewProps) 
         </button>
       </div>
 
-      {error && (
+      {(error || actionError) && (
         <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
-          {error}
+          {actionError || error}
         </p>
       )}
 
@@ -96,62 +150,83 @@ export function UsersView({ users, loading, error, onRefresh }: UsersViewProps) 
       </p>
 
       <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <table className="w-full min-w-[640px] text-left text-sm">
+        <table className="w-full min-w-[720px] text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
             <tr>
               <th className="px-4 py-3 font-semibold">Email</th>
               <th className="px-4 py-3 font-semibold">Name</th>
               <th className="px-4 py-3 font-semibold">Role</th>
               <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Joined</th>
               <th className="px-4 py-3 font-semibold">Last login</th>
-              <th className="px-4 py-3 text-right font-semibold">Logins</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filtered.map((u) => (
-              <tr key={u.id} className="hover:bg-slate-50/70">
-                <td className="px-4 py-3 font-medium text-[#26364B]">
-                  {u.email}
-                  {u.active_sessions > 0 && (
-                    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      ● online
+            {filtered.map((u) => {
+              const isSelf = u.id === selfId;
+              return (
+                <tr key={u.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-3 font-medium text-[#26364B]">
+                    {u.email}
+                    {u.active_sessions > 0 && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        ● online
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{u.display_name}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        u.role === "admin"
+                          ? "bg-[#897BB5]/15 text-[#897BB5]"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {u.role}
                     </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-slate-600">{u.display_name}</td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                      u.role === "admin"
-                        ? "bg-[#897BB5]/15 text-[#897BB5]"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {u.role}
-                  </span>
-                </td>
-                <td className="px-4 py-3">
-                  <span
-                    className={`text-xs font-semibold ${
-                      u.is_active ? "text-emerald-600" : "text-rose-500"
-                    }`}
-                  >
-                    {u.is_active ? "active" : "disabled"}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-slate-500">{formatWhen(u.created_at)}</td>
-                <td className="px-4 py-3 text-slate-500">
-                  {formatWhen(u.last_login_at)}
-                </td>
-                <td className="px-4 py-3 text-right tabular-nums text-slate-600">
-                  {u.total_logins}
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`text-xs font-semibold ${
+                        u.is_active ? "text-emerald-600" : "text-rose-500"
+                      }`}
+                    >
+                      {u.is_active ? "active" : "disabled"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-500">
+                    {formatWhen(u.last_login_at)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {isSelf ? (
+                      <span className="text-xs text-slate-400">you</span>
+                    ) : u.role === "admin" ? (
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => handleRevoke(u)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <ShieldX className="h-3.5 w-3.5" /> Revoke admin
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => handleGrant(u)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#647FA8]/30 bg-[#647FA8]/10 px-2.5 py-1 text-xs font-semibold text-[#54709a] hover:bg-[#647FA8]/20 disabled:opacity-50"
+                      >
+                        <ShieldPlus className="h-3.5 w-3.5" /> Make admin
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
             {filtered.length === 0 && !loading && (
               <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-400">
+                <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-400">
                   {users.length === 0 ? "No accounts yet." : "No accounts match your filters."}
                 </td>
               </tr>
@@ -159,6 +234,56 @@ export function UsersView({ users, loading, error, onRefresh }: UsersViewProps) 
           </tbody>
         </table>
       </div>
+
+      {/* One-time MFA enrolment handoff for a newly-granted admin. */}
+      {grant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-[#26364B]">
+                Admin granted — enrol MFA
+              </h3>
+              <button
+                type="button"
+                onClick={() => setGrant(null)}
+                aria-label="Close"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-slate-600">
+              <strong>{grant.email}</strong> is now an admin. Give them this one-time setup
+              key to add in their authenticator app (Google Authenticator / Authy /
+              1Password). It won&apos;t be shown again.
+            </p>
+            <div className="mt-3 space-y-2">
+              <div>
+                <p className="text-xs font-semibold text-slate-500">Manual setup key</p>
+                <code className="mt-1 block break-all rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800">
+                  {grant.mfa_secret}
+                </code>
+              </div>
+              <div>
+                <p className="text-xs font-semibold text-slate-500">otpauth URI</p>
+                <code className="mt-1 block break-all rounded-lg bg-slate-100 px-3 py-2 text-[11px] text-slate-600">
+                  {grant.otpauth_uri}
+                </code>
+              </div>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              They log in with their existing password plus the 6-digit code from this key.
+            </p>
+            <button
+              type="button"
+              onClick={() => setGrant(null)}
+              className="mt-4 w-full rounded-xl bg-[#647FA8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#54709a]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
