@@ -17,6 +17,7 @@ from app.schemas import (
 )
 from app.config import SESSION_COOKIE_SAMESITE, SESSION_COOKIE_SECURE
 from app.services.rate_limit import rate_limit
+from app.services.settings import get_or_create_settings
 from app.services.totp import verify_totp
 from app.services.auth import (
     SESSION_COOKIE_NAME,
@@ -73,6 +74,13 @@ def register(
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthResponse:
+    # Registration toggle is enforced here on the server — the admin UI switch is only a
+    # convenience; disabling it must actually block new signups, not just hide a button.
+    if not get_or_create_settings(db).registration_enabled:
+        raise HTTPException(
+            status_code=403, detail="Registration is currently disabled."
+        )
+
     email = payload.email.strip().lower()
     display_name = payload.display_name.strip()
     if not EMAIL_RE.match(email):

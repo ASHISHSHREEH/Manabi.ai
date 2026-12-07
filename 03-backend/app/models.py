@@ -284,3 +284,37 @@ class AIMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
     conversation: Mapped[AIConversation] = relationship(back_populates="messages")
+
+
+class PlatformSettings(Base):
+    """Admin-editable platform configuration. Single-row table (fixed id) read/written via
+    get_or_create_settings. These are the authoritative values the backend enforces — the
+    frontend must never be the source of truth for e.g. registration/guest/maintenance."""
+    __tablename__ = "platform_settings"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True, default="singleton")
+    site_name: Mapped[str] = mapped_column(String(100), nullable=False, default="Manabi Prep")
+    registration_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    guest_access_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    maintenance_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    default_language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class AdminActivityLog(Base):
+    """Append-only audit trail of sensitive admin actions. Actor identity is denormalized
+    (email copied in) so the record survives account deletion, and there is intentionally
+    no FK or update path. NEVER store passwords, tokens, keys, or raw secrets in `summary`."""
+    __tablename__ = "admin_activity_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    actor_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    actor_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    action: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
+    resource_type: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    resource_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    summary: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True, nullable=False
+    )

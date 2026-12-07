@@ -13,7 +13,7 @@ sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import User
+from app.models import AdminActivityLog, User
 from app.services.admin import create_admin_account
 from app.services.seeder import bootstrap_database
 from app.services.totp import generate_totp_secret, totp_now
@@ -158,11 +158,210 @@ def test_admin_users_list(env):
     assert "token_hash" not in by_email["admin@manabi.jp"]
 
 
+def test_admin_overview_returns_real_counts(env):
+    client, Session = env
+    _student_token(client, email="s1@manabi.jp")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    r = client.get("/api/v1/admin/overview", headers=hdr)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["total_admins"] >= 1
+    assert data["total_students"] >= 1
+    # The seeder loads the real question bank + exam configs, so these are non-zero.
+    assert data["total_questions"] > 0
+    assert data["total_exams"] > 0
+    # The per-exam breakdown must reconcile with the headline question count.
+    assert sum(e["questions"] for e in data["questions_by_exam"]) == data["total_questions"]
+    # The admin just logged in, so at least one live session is counted.
+    assert data["active_now"] >= 1
+    # No secret ever leaks into the payload.
+    assert "password_hash" not in str(data) and "token_hash" not in str(data)
+
+
+def test_admin_overview_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/overview").status_code == 401
+    token = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/overview", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 403
+
+
 def test_admin_users_denied_for_non_admin(env):
     client, Session = env
     assert client.get("/api/v1/admin/users").status_code == 401
     token = _student_token(client)
     assert client.get("/api/v1/admin/users", headers={"Authorization": f"Bearer {token}"}).status_code == 403
+
+
+def test_platform_settings_defaults_and_denial(env):
+    client, Session = env
+    # Non-admin cannot read platform settings.
+    assert client.get("/api/v1/admin/settings").status_code == 401
+    student = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/settings", headers={"Authorization": f"Bearer {student}"}
+    ).status_code == 403
+
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    r = client.get("/api/v1/admin/settings", headers=hdr)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["site_name"] == "Manabi Prep"
+    assert data["registration_enabled"] is True
+    assert data["guest_access_enabled"] is True
+    assert data["maintenance_mode"] is False
+    assert data["default_language"] == "en"
+
+
+def test_platform_settings_update_is_validated_and_audited(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    # Unknown key rejected (extra="forbid"); bad language rejected (Literal).
+    assert client.put("/api/v1/admin/settings", headers=hdr, json={"hacked": True}).status_code == 422
+    assert client.put(
+        "/api/v1/admin/settings", headers=hdr, json={"default_language": "fr"}
+    ).status_code == 422
+
+    # Valid partial update applies and persists across a re-read.
+    resp = client.put(
+        "/api/v1/admin/settings",
+        headers=hdr,
+        json={"site_name": "Manabi Prep JP", "maintenance_mode": True, "default_language": "ja"},
+    )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["site_name"] == "Manabi Prep JP"
+    assert body["maintenance_mode"] is True
+    assert body["default_language"] == "ja"
+    assert body["updated_by"] == "admin@manabi.jp"
+
+    again = client.get("/api/v1/admin/settings", headers=hdr).json()
+    assert again["site_name"] == "Manabi Prep JP" and again["maintenance_mode"] is True
+
+    # The change produced an append-only audit entry with a safe summary (no secrets).
+    with Session() as db:
+        logs = db.scalars(select(AdminActivityLog)).all()
+    settings_logs = [l for l in logs if l.action == "settings.update"]
+    assert len(settings_logs) == 1
+    entry = settings_logs[0]
+    assert entry.actor_email == "admin@manabi.jp"
+    assert "site_name" in entry.summary and "maintenance_mode" in entry.summary
+    assert "password" not in entry.summary.lower() and "token" not in entry.summary.lower()
+
+
+def test_registration_toggle_is_enforced_by_backend(env):
+    client, Session = env
+    # Registration works by default.
+    assert client.post(
+        "/api/v1/auth/register",
+        json={"email": "early@manabi.jp", "password": "studentpass1", "display_name": "Early"},
+    ).status_code == 201
+
+    # Admin turns registration OFF.
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert client.put(
+        "/api/v1/admin/settings", headers=hdr, json={"registration_enabled": False}
+    ).status_code == 200
+
+    # New signups are now blocked server-side (not just hidden in the UI).
+    blocked = client.post(
+        "/api/v1/auth/register",
+        json={"email": "late@manabi.jp", "password": "studentpass1", "display_name": "Late"},
+    )
+    assert blocked.status_code == 403
+
+    # Re-enabling restores registration.
+    assert client.put(
+        "/api/v1/admin/settings", headers=hdr, json={"registration_enabled": True}
+    ).status_code == 200
+    assert client.post(
+        "/api/v1/auth/register",
+        json={"email": "later@manabi.jp", "password": "studentpass1", "display_name": "Later"},
+    ).status_code == 201
+
+
+def test_platform_settings_update_denied_for_non_admin(env):
+    client, Session = env
+    token = _student_token(client)
+    assert client.put(
+        "/api/v1/admin/settings",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"site_name": "Hacked"},
+    ).status_code == 403
+
+
+def test_activity_logs_viewer(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    # Produce two audited actions.
+    client.put("/api/v1/admin/settings", headers=hdr, json={"site_name": "Manabi One"})
+    client.put("/api/v1/admin/settings", headers=hdr, json={"maintenance_mode": True})
+
+    page = client.get("/api/v1/admin/activity-logs", headers=hdr)
+    assert page.status_code == 200, page.text
+    body = page.json()
+    assert body["total"] >= 2
+    assert len(body["items"]) >= 2
+    # Newest first.
+    assert body["items"][0]["action"] == "settings.update"
+    # Pagination is bounded.
+    assert len(client.get("/api/v1/admin/activity-logs?limit=1", headers=hdr).json()["items"]) == 1
+    # Search by summary text narrows results.
+    filtered = client.get("/api/v1/admin/activity-logs?q=maintenance_mode", headers=hdr).json()
+    assert filtered["total"] >= 1
+    assert all("maintenance_mode" in i["summary"] for i in filtered["items"])
+    # No secrets anywhere in the payload.
+    assert "password" not in str(body).lower() and "token" not in str(body).lower()
+
+
+def test_activity_logs_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/activity-logs").status_code == 401
+    token = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/activity-logs", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 403
+
+
+def test_analytics_returns_real_aggregates(env):
+    client, Session = env
+    _student_token(client, email="a1@manabi.jp")
+    _student_token(client, email="a2@manabi.jp")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+
+    r = client.get("/api/v1/admin/analytics?days=30", headers=hdr)
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["window_days"] == 30
+    assert data["registered_students"] >= 2
+    # New sign-ups today fall inside the window.
+    assert data["new_registrations"] >= 2
+    # One bucket per day in the window.
+    assert len(data["activity_by_day"]) == 30
+    assert len(data["registrations_by_day"]) == 30
+    # Honest about guest instrumentation — no fabricated guest numbers.
+    assert data["guest_tracking_enabled"] is False
+    # Accuracy is a sane percentage.
+    assert 0.0 <= data["accuracy_pct"] <= 100.0
+
+
+def test_analytics_denied_for_non_admin(env):
+    client, Session = env
+    assert client.get("/api/v1/admin/analytics").status_code == 401
+    token = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/analytics", headers={"Authorization": f"Bearer {token}"}
+    ).status_code == 403
 
 
 def test_self_service_settings_cannot_set_role_or_status(env):

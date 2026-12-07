@@ -2,6 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE } from "@/lib/apiBase";
+import { AdminShell } from "@/components/admin/AdminShell";
+import { AnalyticsView } from "@/components/admin/AnalyticsView";
+import { AuditLogsView } from "@/components/admin/AuditLogsView";
+import { OverviewView } from "@/components/admin/OverviewView";
+import { SettingsView } from "@/components/admin/SettingsView";
+import { UsersView } from "@/components/admin/UsersView";
+import { IMPLEMENTED_KEYS } from "@/components/admin/adminNav";
+import type {
+  AdminIdentity,
+  AdminOverview,
+  AdminUser,
+} from "@/components/admin/types";
 
 // The admin console is a standalone route, intentionally separate from the student app.
 // It authenticates with the SAME /auth/login endpoint (admins just also pass an MFA code)
@@ -10,42 +22,12 @@ import { API_BASE } from "@/lib/apiBase";
 // bearer-only, role re-read per request); this page is the convenience UI on top of it.
 const ADMIN_TOKEN_KEY = "manabi_admin_token";
 
-interface AdminUser {
-  id: string;
-  email: string;
-  display_name: string;
-  role: string;
-  is_active: boolean;
-  created_at: string;
-  last_login_at: string | null;
-  total_logins: number;
-  active_sessions: number;
-}
-
-interface AdminIdentity {
-  id: string;
-  email: string;
-  display_name: string;
-  role: string;
-}
-
-function formatWhen(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString(undefined, {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
   const [identity, setIdentity] = useState<AdminIdentity | null>(null);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [overview, setOverview] = useState<AdminOverview | null>(null);
+  const [activeKey, setActiveKey] = useState("overview");
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -77,23 +59,32 @@ export default function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      const me = await adminFetch<AdminIdentity>("/api/v1/admin/me", tok);
-      const roster = await adminFetch<AdminUser[]>("/api/v1/admin/users", tok);
+      const [me, roster, ov] = await Promise.all([
+        adminFetch<AdminIdentity>("/api/v1/admin/me", tok),
+        adminFetch<AdminUser[]>("/api/v1/admin/users", tok),
+        adminFetch<AdminOverview>("/api/v1/admin/overview", tok),
+      ]);
       setIdentity(me);
       setUsers(roster);
+      setOverview(ov);
     } catch (err) {
       const status = (err as { status?: number }).status;
       // 401 = token invalid/expired, 403 = not an admin account. Either way, drop it.
-      localStorage.removeItem(ADMIN_TOKEN_KEY);
-      setToken(null);
-      setIdentity(null);
-      setUsers([]);
-      if (status === 403) {
-        setError("That account is not an admin.");
-      } else if (status === 401) {
-        setError("Session expired — please sign in again.");
+      if (status === 401 || status === 403) {
+        localStorage.removeItem(ADMIN_TOKEN_KEY);
+        setToken(null);
+        setIdentity(null);
+        setUsers([]);
+        setOverview(null);
+        setError(
+          status === 403
+            ? "That account is not an admin."
+            : "Session expired — please sign in again.",
+        );
       } else {
-        setError(err instanceof Error ? err.message : "Could not load the admin console.");
+        setError(
+          err instanceof Error ? err.message : "Could not load the admin console.",
+        );
       }
     } finally {
       setLoading(false);
@@ -138,6 +129,7 @@ export default function AdminPage() {
       setPassword("");
       setMfaCode("");
       setToken(data.token);
+      setActiveKey("overview");
       await loadConsole(data.token);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed.");
@@ -151,6 +143,7 @@ export default function AdminPage() {
     setToken(null);
     setIdentity(null);
     setUsers([]);
+    setOverview(null);
     setError("");
   }
 
@@ -158,14 +151,14 @@ export default function AdminPage() {
 
   if (!isAuthed) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4">
+      <main className="flex min-h-dvh items-center justify-center bg-[#F5F7FA] px-4">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-800 bg-slate-900 p-6"
+          className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
         >
           <div>
-            <h1 className="text-lg font-bold text-white">Admin Console</h1>
-            <p className="mt-1 text-xs text-slate-400">
+            <h1 className="text-lg font-bold text-[#26364B]">Admin Console</h1>
+            <p className="mt-1 text-xs text-slate-500">
               Admin accounts only. Requires your authenticator code.
             </p>
           </div>
@@ -178,7 +171,7 @@ export default function AdminPage() {
               placeholder="Admin email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
             />
             <input
               type="password"
@@ -187,7 +180,7 @@ export default function AdminPage() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
             />
             <input
               inputMode="numeric"
@@ -195,12 +188,12 @@ export default function AdminPage() {
               placeholder="6-digit code"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full rounded-xl border border-slate-700 bg-slate-800 px-3 py-2.5 text-sm tracking-widest text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm tracking-widest text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
             />
           </div>
 
           {error && (
-            <p className="rounded-xl border border-rose-900 bg-rose-950/60 px-3 py-2 text-xs font-medium text-rose-300">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
               {error}
             </p>
           )}
@@ -208,7 +201,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-xl bg-[#647FA8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#54709a] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Signing in…" : "Sign in"}
           </button>
@@ -217,120 +210,34 @@ export default function AdminPage() {
     );
   }
 
-  const studentCount = users.filter((u) => u.role === "student").length;
-  const adminCount = users.filter((u) => u.role === "admin").length;
-  const liveNow = users.filter((u) => u.active_sessions > 0).length;
+  const view = IMPLEMENTED_KEYS.has(activeKey) ? activeKey : "overview";
 
   return (
-    <main className="min-h-screen bg-slate-950 px-4 py-6 text-slate-100 sm:px-6">
-      <div className="mx-auto max-w-5xl space-y-5">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-white">Users</h1>
-            <p className="text-xs text-slate-400">
-              Signed in as {identity?.display_name} ({identity?.email})
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => token && loadConsole(token)}
-              disabled={loading}
-              className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-50"
-            >
-              {loading ? "Refreshing…" : "Refresh"}
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-xl border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-            >
-              Sign out
-            </button>
-          </div>
-        </header>
-
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {[
-            { label: "Total accounts", value: users.length },
-            { label: "Students", value: studentCount },
-            { label: "Admins", value: adminCount },
-            { label: "Logged in now", value: liveNow },
-          ].map((s) => (
-            <div key={s.label} className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-              <p className="text-2xl font-bold text-white">{s.value}</p>
-              <p className="text-xs text-slate-400">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
-        {error && (
-          <p className="rounded-xl border border-rose-900 bg-rose-950/60 px-3 py-2 text-xs font-medium text-rose-300">
-            {error}
-          </p>
-        )}
-
-        <div className="overflow-x-auto rounded-2xl border border-slate-800">
-          <table className="w-full min-w-[640px] text-left text-sm">
-            <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-400">
-              <tr>
-                <th className="px-4 py-3 font-semibold">Email</th>
-                <th className="px-4 py-3 font-semibold">Name</th>
-                <th className="px-4 py-3 font-semibold">Role</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                <th className="px-4 py-3 font-semibold">Joined</th>
-                <th className="px-4 py-3 font-semibold">Last login</th>
-                <th className="px-4 py-3 text-right font-semibold">Logins</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800 bg-slate-950">
-              {users.map((u) => (
-                <tr key={u.id} className="hover:bg-slate-900/60">
-                  <td className="px-4 py-3 font-medium text-white">
-                    {u.email}
-                    {u.active_sessions > 0 && (
-                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-950 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        ● online
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-slate-300">{u.display_name}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
-                        u.role === "admin"
-                          ? "bg-indigo-950 text-indigo-300"
-                          : "bg-slate-800 text-slate-300"
-                      }`}
-                    >
-                      {u.role}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`text-xs font-semibold ${
-                        u.is_active ? "text-emerald-400" : "text-rose-400"
-                      }`}
-                    >
-                      {u.is_active ? "active" : "disabled"}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-slate-400">{formatWhen(u.created_at)}</td>
-                  <td className="px-4 py-3 text-slate-400">{formatWhen(u.last_login_at)}</td>
-                  <td className="px-4 py-3 text-right text-slate-300">{u.total_logins}</td>
-                </tr>
-              ))}
-              {users.length === 0 && !loading && (
-                <tr>
-                  <td colSpan={7} className="px-4 py-8 text-center text-sm text-slate-500">
-                    No accounts yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </main>
+    <AdminShell
+      identity={identity}
+      activeKey={view}
+      onNavigate={setActiveKey}
+      onLogout={handleLogout}
+    >
+      {view === "overview" && (
+        <OverviewView
+          data={overview}
+          loading={loading}
+          error={error}
+          onRefresh={() => token && loadConsole(token)}
+        />
+      )}
+      {view === "users" && (
+        <UsersView
+          users={users}
+          loading={loading}
+          error={error}
+          onRefresh={() => token && loadConsole(token)}
+        />
+      )}
+      {view === "settings" && token && <SettingsView token={token} />}
+      {view === "usage" && token && <AnalyticsView token={token} />}
+      {view === "audit-logs" && token && <AuditLogsView token={token} />}
+    </AdminShell>
   );
 }

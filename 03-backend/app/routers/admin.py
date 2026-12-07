@@ -1,15 +1,40 @@
 from __future__ import annotations
 
-from datetime import timezone
+from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.models import User, UserSession
-from app.schemas import AdminIdentity, AdminUserItem
+from app.models import (
+    AdminActivityLog,
+    Exam,
+    ExamAttempt,
+    Question,
+    User,
+    UserSession,
+)
+from app.schemas import (
+    AdminActivityLogItem,
+    AdminActivityLogPage,
+    AdminAnalytics,
+    AdminIdentity,
+    AdminOverview,
+    AdminOverviewExamCount,
+    AdminUserItem,
+    PlatformSettingsResponse,
+    UpdatePlatformSettingsRequest,
+)
+from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
+from app.services.settings import get_or_create_settings, update_settings
+
+
+def _as_utc(dt):
+    """Normalize naive (SQLite) and aware (Postgres) datetimes to UTC-aware for safe
+    comparison, matching the approach used across the admin + auth layers."""
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
 
 # Every route here is gated by get_current_admin, which re-reads role + is_active from
 # the DB per request (immediate effect of suspension/demotion) and requires a Bearer
@@ -32,6 +57,128 @@ def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
         display_name=admin.display_name,
         role=admin.role,
     )
+
+
+@router.get("/overview", response_model=AdminOverview)
+def overview(db: Session = Depends(get_db)) -> AdminOverview:
+    """Real-data summary for the admin Overview card grid. Counts come from the live
+    tables; no metric is invented. If a table is empty the value is simply 0."""
+    now = utcnow()
+
+    total_students = db.scalar(
+        select(func.count()).select_from(User).where(User.role == "student")
+    ) or 0
+    total_admins = db.scalar(
+        select(func.count()).select_from(User).where(User.role == "admin")
+    ) or 0
+    total_questions = db.scalar(
+        select(func.count()).select_from(Question).where(Question.is_active.is_(True))
+    ) or 0
+    total_exams = db.scalar(select(func.count()).select_from(Exam)) or 0
+    attempts_total = db.scalar(select(func.count()).select_from(ExamAttempt)) or 0
+
+    # active_now + attempts_last_7d compare timestamps in Python so SQLite (naive) and
+    # Postgres (aware) behave identically.
+    sessions = db.scalars(select(UserSession)).all()
+    active_user_ids = {
+        s.user_id
+        for s in sessions
+        if s.revoked_at is None and _as_utc(s.expires_at) > now
+    }
+
+    cutoff = now - timedelta(days=7)
+    attempt_times = db.scalars(select(ExamAttempt.started_at)).all()
+    attempts_last_7d = sum(1 for t in attempt_times if _as_utc(t) > cutoff)
+
+    rows = db.execute(
+        select(Question.exam_code, func.count())
+        .where(Question.is_active.is_(True))
+        .group_by(Question.exam_code)
+    ).all()
+    questions_by_exam = [
+        AdminOverviewExamCount(exam_code=code, questions=count)
+        for code, count in sorted(rows)
+    ]
+
+    return AdminOverview(
+        total_students=total_students,
+        total_admins=total_admins,
+        active_now=len(active_user_ids),
+        total_questions=total_questions,
+        total_exams=total_exams,
+        attempts_total=attempts_total,
+        attempts_last_7d=attempts_last_7d,
+        questions_by_exam=questions_by_exam,
+        generated_at=now,
+    )
+
+
+@router.get("/settings", response_model=PlatformSettingsResponse)
+def read_settings(db: Session = Depends(get_db)) -> PlatformSettingsResponse:
+    """Current platform settings (auto-creates the defaults row on first read)."""
+    row = get_or_create_settings(db)
+    db.commit()
+    return row
+
+
+@router.put("/settings", response_model=PlatformSettingsResponse)
+def write_settings(
+    payload: UpdatePlatformSettingsRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> PlatformSettingsResponse:
+    """Apply a partial settings update. Only supplied fields change; the diff is written
+    to the append-only admin audit log. Validation (lengths, allowed languages, no stray
+    keys) happens at the schema layer before anything touches the DB."""
+    return update_settings(
+        db, changes=payload.model_dump(exclude_unset=True), actor=admin
+    )
+
+
+@router.get("/activity-logs", response_model=AdminActivityLogPage)
+def list_activity_logs(
+    db: Session = Depends(get_db),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    action: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+) -> AdminActivityLogPage:
+    """Paginated, filterable view of the append-only admin audit trail (newest first).
+    Never returns unbounded history — capped at 200 rows/page. `q` matches actor email or
+    the safe summary text; `action` filters by exact action key."""
+    base = select(AdminActivityLog)
+    count_q = select(func.count()).select_from(AdminActivityLog)
+
+    if action:
+        base = base.where(AdminActivityLog.action == action)
+        count_q = count_q.where(AdminActivityLog.action == action)
+    if q:
+        like = f"%{q.strip()}%"
+        cond = or_(
+            AdminActivityLog.actor_email.ilike(like),
+            AdminActivityLog.summary.ilike(like),
+        )
+        base = base.where(cond)
+        count_q = count_q.where(cond)
+
+    total = db.scalar(count_q) or 0
+    rows = db.scalars(
+        base.order_by(AdminActivityLog.created_at.desc()).offset(offset).limit(limit)
+    ).all()
+    return AdminActivityLogPage(
+        items=[AdminActivityLogItem.model_validate(r) for r in rows],
+        total=total,
+    )
+
+
+@router.get("/analytics", response_model=AdminAnalytics)
+def analytics(
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> AdminAnalytics:
+    """Aggregate usage analytics for the trailing `days` window. Registered-student data
+    only — see AdminAnalytics docstring for why guest usage isn't reported."""
+    return build_analytics(db, days)
 
 
 @router.get("/users", response_model=list[AdminUserItem])

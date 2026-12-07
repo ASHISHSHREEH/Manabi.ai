@@ -304,6 +304,103 @@ class AdminUserItem(BaseModel):
     active_sessions: int = 0
 
 
+class AdminOverviewExamCount(BaseModel):
+    exam_code: str
+    questions: int
+
+
+class AdminOverview(BaseModel):
+    """Real platform summary for the admin Overview. Every number is derived from the
+    live tables — nothing is fabricated. `active_now` counts distinct accounts with a
+    non-revoked, unexpired session (same definition as the Users view)."""
+    total_students: int
+    total_admins: int
+    active_now: int
+    total_questions: int
+    total_exams: int
+    attempts_total: int
+    attempts_last_7d: int
+    questions_by_exam: list[AdminOverviewExamCount]
+    generated_at: datetime
+
+
+class PlatformSettingsResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    site_name: str
+    registration_enabled: bool
+    guest_access_enabled: bool
+    maintenance_mode: bool
+    default_language: str
+    updated_at: datetime | None = None
+    updated_by: str | None = None
+
+
+class UpdatePlatformSettingsRequest(BaseModel):
+    """Partial update — only supplied fields change. extra='forbid' blocks attempts to
+    smuggle unknown keys; every field is validated before it reaches the DB."""
+    model_config = ConfigDict(extra="forbid")
+    site_name: str | None = Field(default=None, min_length=1, max_length=100)
+    registration_enabled: bool | None = None
+    guest_access_enabled: bool | None = None
+    maintenance_mode: bool | None = None
+    default_language: Literal["en", "ja", "ne"] | None = None
+
+
+class AdminActivityLogItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    actor_email: str | None = None
+    action: str
+    resource_type: str | None = None
+    resource_id: str | None = None
+    summary: str
+    created_at: datetime
+
+
+class AdminActivityLogPage(BaseModel):
+    items: list[AdminActivityLogItem]
+    total: int
+
+
+class AnalyticsDayPoint(BaseModel):
+    date: str
+    answered: int
+    correct: int
+
+
+class AnalyticsRegistrationDay(BaseModel):
+    date: str
+    count: int
+
+
+class AnalyticsSection(BaseModel):
+    section: str
+    attempts: int
+    correct: int
+    accuracy_pct: float
+
+
+class AdminAnalytics(BaseModel):
+    """Privacy-conscious, registered-student usage analytics derived entirely from real
+    tables. Guests persist nothing server-side, so guest_tracking_enabled is False and no
+    guest numbers are fabricated — the UI states this plainly rather than inventing them."""
+    window_days: int
+    registered_students: int
+    new_registrations: int
+    active_students: int
+    questions_answered: int
+    questions_correct: int
+    accuracy_pct: float
+    mock_started: int
+    mock_completed: int
+    completion_rate: float
+    activity_by_day: list[AnalyticsDayPoint]
+    registrations_by_day: list[AnalyticsRegistrationDay]
+    top_sections: list[AnalyticsSection]
+    guest_tracking_enabled: bool
+    generated_at: datetime
+
+
 class StudentProgressSnapshotResponse(BaseModel):
     progress: dict[str, dict]
     daily_activity: dict[str, dict]
