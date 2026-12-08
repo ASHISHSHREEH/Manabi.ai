@@ -494,15 +494,20 @@ def test_user_status_denied_for_non_admin(env):
     ).status_code == 403
 
 
-def test_my_mfa_returns_own_enrolment(env):
+def test_my_mfa_requires_step_up_reauth(env):
     client, Session = env
     token, secret = _admin_login(client, Session)
     hdr = {"Authorization": f"Bearer {token}"}
-    r = client.get("/api/v1/admin/me/mfa", headers=hdr)
+
+    # A valid bearer token alone is NOT enough — a wrong/absent code is rejected, so a
+    # stolen token can't exfiltrate the TOTP seed.
+    assert client.post("/api/v1/admin/me/mfa", headers=hdr, json={"mfa_code": "000000"}).status_code == 401
+
+    # With a current authenticator code, the enrolment details are returned.
+    r = client.post("/api/v1/admin/me/mfa", headers=hdr, json={"mfa_code": totp_now(secret)})
     assert r.status_code == 200, r.text
     data = r.json()
     assert data["email"] == "admin@manabi.jp"
-    # The returned secret matches the account's real secret and the URI is scannable.
     assert data["mfa_secret"] == secret
     assert data["otpauth_uri"].startswith("otpauth://totp/")
     assert secret in data["otpauth_uri"]
@@ -510,10 +515,13 @@ def test_my_mfa_returns_own_enrolment(env):
 
 def test_my_mfa_denied_for_non_admin(env):
     client, Session = env
-    assert client.get("/api/v1/admin/me/mfa").status_code == 401
+    # Unauthenticated and wrong-role are rejected by the admin guard regardless of body.
+    assert client.post("/api/v1/admin/me/mfa", json={"mfa_code": "123456"}).status_code == 401
     token = _student_token(client)
-    assert client.get(
-        "/api/v1/admin/me/mfa", headers={"Authorization": f"Bearer {token}"}
+    assert client.post(
+        "/api/v1/admin/me/mfa",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"mfa_code": "123456"},
     ).status_code == 403
 
 
@@ -658,3 +666,124 @@ def test_self_service_settings_cannot_set_role_or_status(env):
     with Session() as db:
         u = db.scalar(select(User).where(User.email == "student@manabi.jp"))
         assert u.role == "student" and u.is_active is True
+
+
+# --- Audit fix #1: promotion/demotion must revoke pre-existing sessions ----------------
+
+def test_grant_admin_revokes_preexisting_student_sessions(env):
+    client, Session = env
+    # A student signs up and holds a Bearer token issued BEFORE any MFA existed.
+    pre_token = _student_token(client, email="pre.mfa@manabi.jp")
+    shdr = {"Authorization": f"Bearer {pre_token}"}
+    assert client.get("/api/v1/auth/me", headers=shdr).json()["user"] is not None
+
+    admin_token, _ = _admin_login(client, Session)
+    ahdr = {"Authorization": f"Bearer {admin_token}"}
+    target_id = _find_user_id(client, ahdr, "pre.mfa@manabi.jp")
+    assert client.post(f"/api/v1/admin/users/{target_id}/grant-admin", headers=ahdr).status_code == 200
+
+    # The pre-promotion token must be dead now — otherwise it would be a 30-day admin
+    # token that never passed the TOTP gate.
+    assert client.get("/api/v1/auth/me", headers=shdr).json()["user"] is None
+    assert client.get("/api/v1/admin/me", headers=shdr).status_code == 401
+
+
+def test_revoke_admin_revokes_sessions(env):
+    client, Session = env
+    admin_token, _ = _admin_login(client, Session)
+    ahdr = {"Authorization": f"Bearer {admin_token}"}
+
+    # Promote a second account and capture a live admin session for it.
+    second_pre = _student_token(client, email="second@manabi.jp")
+    second_id = _find_user_id(client, ahdr, "second@manabi.jp")
+    body = client.post(f"/api/v1/admin/users/{second_id}/grant-admin", headers=ahdr).json()
+    login = client.post(
+        "/api/v1/auth/login",
+        json={"email": "second@manabi.jp", "password": "studentpass1", "mfa_code": totp_now(body["mfa_secret"])},
+    )
+    second_admin_token = login.json()["token"]
+    assert client.get("/api/v1/admin/me", headers={"Authorization": f"Bearer {second_admin_token}"}).status_code == 200
+
+    # Demote them -> their live admin session is cut immediately.
+    assert client.post(f"/api/v1/admin/users/{second_id}/revoke-admin", headers=ahdr).status_code == 200
+    assert client.get("/api/v1/admin/me", headers={"Authorization": f"Bearer {second_admin_token}"}).status_code == 401
+
+
+# --- Audit fix #2: server supports cookie-only logout (frontend always calls it) -------
+
+def test_logout_with_cookie_only_revokes_session(env):
+    client, Session = env
+    # Register logs in and sets the httponly session cookie on the TestClient.
+    _student_token(client, email="bye@manabi.jp")
+    assert client.get("/api/v1/auth/me").json()["user"] is not None  # cookie-authenticated
+
+    # Logout with NO Authorization header — only the cookie. The server must still revoke.
+    assert client.post("/api/v1/auth/logout").status_code == 200
+    assert client.get("/api/v1/auth/me").json()["user"] is None
+
+
+# --- Audit fix #4: guest-access + maintenance switches are enforced server-side --------
+
+def test_guest_access_toggle_is_enforced(env):
+    client, Session = env
+    # Guests can browse the exam catalog by default.
+    assert client.get("/api/v1/exams").status_code == 200
+
+    admin_token, _ = _admin_login(client, Session)
+    ahdr = {"Authorization": f"Bearer {admin_token}"}
+    assert client.put("/api/v1/admin/settings", headers=ahdr, json={"guest_access_enabled": False}).status_code == 200
+
+    # Now an unauthenticated request is refused, but a signed-in student still gets through.
+    # Clear BOTH the header and the login cookie so this is a genuine guest.
+    client.headers.pop("Authorization", None)
+    client.cookies.clear()
+    assert client.get("/api/v1/exams").status_code == 401
+    student = _student_token(client, email="member@manabi.jp")
+    assert client.get("/api/v1/exams", headers={"Authorization": f"Bearer {student}"}).status_code == 200
+
+
+def test_maintenance_mode_blocks_non_admins_only(env):
+    client, Session = env
+    admin_token, _ = _admin_login(client, Session)
+    ahdr = {"Authorization": f"Bearer {admin_token}"}
+    student = _student_token(client, email="busy@manabi.jp")
+    assert client.put("/api/v1/admin/settings", headers=ahdr, json={"maintenance_mode": True}).status_code == 200
+
+    # Guests and students are turned away with 503...
+    client.headers.pop("Authorization", None)
+    client.cookies.clear()
+    assert client.get("/api/v1/exams").status_code == 503
+    assert client.get("/api/v1/exams", headers={"Authorization": f"Bearer {student}"}).status_code == 503
+    # ...but an admin can still reach the content surface (so they can flip it back off).
+    assert client.get("/api/v1/exams", headers=ahdr).status_code == 200
+
+
+# --- Audit fix #5: a TOTP code cannot be replayed -------------------------------------
+
+def test_totp_code_cannot_be_replayed(env):
+    client, Session = env
+    secret = _make_admin(Session)
+    code = totp_now(secret)
+    creds = {"email": "admin@manabi.jp", "password": "adminpass123", "mfa_code": code}
+
+    assert client.post("/api/v1/auth/login", json=creds).status_code == 200
+    # The exact same code, reused within its window, is now rejected as a replay.
+    assert client.post("/api/v1/auth/login", json=creds).status_code == 401
+
+
+# --- Audit fix #6: free-form self-service JSON payloads are size-bounded ---------------
+
+def test_self_service_settings_payload_is_bounded(env):
+    client, Session = env
+    token = _student_token(client, email="bloat@manabi.jp")
+    hdr = {"Authorization": f"Bearer {token}"}
+    # Too many exam_dates entries is rejected before it can bloat the DB.
+    too_many = {f"L{i}": "2027-01-01" for i in range(21)}
+    assert client.patch("/api/v1/progress/settings", headers=hdr, json={"exam_dates": too_many}).status_code == 422
+    # An oversized last_session blob is rejected.
+    big = {"k": "x" * 21_000}
+    assert client.patch("/api/v1/progress/settings", headers=hdr, json={"last_session": big}).status_code == 422
+    # A normal small update still works.
+    assert client.patch(
+        "/api/v1/progress/settings", headers=hdr, json={"exam_dates": {"N2": "2027-07-04"}}
+    ).status_code == 200

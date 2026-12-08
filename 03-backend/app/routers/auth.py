@@ -18,7 +18,7 @@ from app.schemas import (
 from app.config import SESSION_COOKIE_SAMESITE, SESSION_COOKIE_SECURE
 from app.services.rate_limit import rate_limit
 from app.services.settings import get_or_create_settings
-from app.services.totp import verify_totp
+from app.services.totp import totp_matched_step
 from app.services.auth import (
     SESSION_COOKIE_NAME,
     SESSION_TTL_DAYS,
@@ -87,7 +87,10 @@ def register(
         raise HTTPException(status_code=400, detail="Enter a valid email address")
     if not display_name:
         raise HTTPException(status_code=400, detail="Display name is required")
-    if len(payload.password.strip()) < 8:
+    # Validate the exact string we hash (no .strip()) so the length check and the stored
+    # credential can't disagree — e.g. a password that is only valid once whitespace is
+    # trimmed must not be accepted and then hashed with the whitespace intact.
+    if len(payload.password) < 8:
         raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
 
     existing = db.scalar(select(User).where(User.email == email))
@@ -131,11 +134,21 @@ def login(
 
     # MFA gate: accounts with MFA enabled (all admins) must present a valid TOTP code.
     if user.mfa_enabled:
-        if not payload.mfa_code or not verify_totp(user.mfa_secret or "", payload.mfa_code):
+        step = totp_matched_step(user.mfa_secret or "", payload.mfa_code or "")
+        if step is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="A valid authentication code is required",
             )
+        # Replay guard: reject a code from a step we've already accepted, so the same
+        # 6-digit code can't be reused within its validity window (defends a sniffed code).
+        if user.mfa_last_step is not None and step <= user.mfa_last_step:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="That authentication code was already used — wait for the next one",
+            )
+        user.mfa_last_step = step
+        db.add(user)
 
     raw_token, _session = create_user_session(db, user)
     _set_session_cookie(response, raw_token)

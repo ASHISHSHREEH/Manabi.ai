@@ -20,6 +20,7 @@ from app.schemas import (
 from app.services.auth import get_optional_user
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import _distribute_limit
+from app.services.gating import platform_gate
 from app.services.rate_limit import rate_limit
 
 router = APIRouter(prefix="/api/v1/practice", tags=["practice"])
@@ -35,7 +36,7 @@ _index_rl = rate_limit(max_requests=30, window_seconds=60.0, scope="practice_ind
 @router.get(
     "/index",
     response_model=list[QuestionMetaItem],
-    dependencies=[Depends(_index_rl)],
+    dependencies=[Depends(_index_rl), Depends(platform_gate)],
 )
 def question_index(db: Session = Depends(get_db)) -> list[QuestionMetaItem]:
     """Content-free index (id/exam/section) of active questions. Drives the client's
@@ -63,7 +64,7 @@ def _public_question(q: Question) -> PracticePublicQuestion:
 @router.post(
     "/session",
     response_model=PracticeSessionResponse,
-    dependencies=[Depends(_session_rl)],
+    dependencies=[Depends(_session_rl), Depends(platform_gate)],
 )
 def create_practice_session(
     payload: PracticeSessionRequest,
@@ -146,7 +147,7 @@ def create_practice_session(
 @router.post(
     "/grade",
     response_model=PracticeGradeResponse,
-    dependencies=[Depends(_grade_rl)],
+    dependencies=[Depends(_grade_rl), Depends(platform_gate)],
 )
 def grade_practice_answer(
     payload: PracticeGradeRequest,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -25,6 +25,7 @@ from app.schemas import (
     AdminOverviewExamCount,
     AdminUserItem,
     AdminMfaResponse,
+    AdminMfaRevealRequest,
     AdminQuestionDetail,
     AdminQuestionListItem,
     AdminQuestionPage,
@@ -56,7 +57,7 @@ from app.services.questions_admin import (
     update_question,
 )
 from app.services.settings import get_or_create_settings, update_settings
-from app.services.totp import provisioning_uri
+from app.services.totp import provisioning_uri, verify_totp
 
 
 def _as_utc(dt):
@@ -385,13 +386,22 @@ def analytics(
     return build_analytics(db, days)
 
 
-@router.get("/me/mfa", response_model=AdminMfaResponse)
-def my_mfa(admin: User = Depends(get_current_admin)) -> AdminMfaResponse:
-    """The current admin's own authenticator-enrolment details, so they can scan a QR to
-    add the account to a phone authenticator app. Self-only — scoped to the caller's own
-    secret via get_current_admin, so one admin can never read another's."""
+@router.post("/me/mfa", response_model=AdminMfaResponse)
+def my_mfa(
+    payload: AdminMfaRevealRequest,
+    admin: User = Depends(get_current_admin),
+) -> AdminMfaResponse:
+    """The current admin's own authenticator-enrolment details (QR + manual key). Self-only
+    via get_current_admin. Requires STEP-UP re-auth: a valid current TOTP code must be sent
+    in the body, so merely holding the bearer token (e.g. stolen via XSS) is not enough to
+    exfiltrate the TOTP seed — the caller must also physically possess the authenticator."""
     if not admin.mfa_secret:
         raise HTTPException(status_code=400, detail="This account has no MFA secret set.")
+    if not verify_totp(admin.mfa_secret, payload.mfa_code):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Enter your current 6-digit authenticator code to reveal your setup key.",
+        )
     return AdminMfaResponse(
         email=admin.email,
         mfa_secret=admin.mfa_secret,

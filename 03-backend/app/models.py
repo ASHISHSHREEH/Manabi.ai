@@ -39,6 +39,10 @@ class User(Base):
     # TOTP multi-factor auth (required for admin accounts; optional for students).
     mfa_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    # Highest TOTP time-step already accepted for this user. A login must present a code
+    # from a strictly newer step, so the same 6-digit code can't be replayed inside its
+    # (up to 90s) validity window. NULL = no code consumed yet.
+    mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferred_lang: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
     daily_target: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     exam_dates_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)

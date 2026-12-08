@@ -6,7 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
@@ -15,9 +15,25 @@ from app.routers import admin, attempts, auth, exams, mistakes, practice, progre
 from app.services.seeder import bootstrap_database
 
 
+def _ensure_runtime_columns() -> None:
+    """Additive, idempotent column backfills for deploys that provision schema via
+    create_all rather than Alembic (see render.yaml / Dockerfile.render — the app
+    self-seeds on boot, there is no `alembic upgrade`). create_all never ALTERs an
+    existing table, so a column added to a model AFTER the database was first created
+    must also be added here. Each guard is a no-op once the column exists. Mirrors the
+    Alembic migrations for environments that do run them.
+    """
+    insp = inspect(engine)
+    user_cols = {c["name"] for c in insp.get_columns("users")}
+    if "mfa_last_step" not in user_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN mfa_last_step INTEGER"))
+
+
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    _ensure_runtime_columns()
     with SessionLocal() as db:
         bootstrap_database(db)
     yield
@@ -38,6 +54,19 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    """Baseline hardening headers on every API response: forbid framing (clickjacking),
+    stop MIME sniffing, and trim the Referer. `setdefault` so a handler can override if
+    it ever needs to. The frontend sets its own equivalents in next.config.ts."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
 
 
 @app.exception_handler(RequestValidationError)

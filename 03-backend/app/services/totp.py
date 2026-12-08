@@ -38,6 +38,31 @@ def totp_now(secret_b32: str, now: int | None = None) -> str:
     return _hotp(secret_b32, moment // _PERIOD)
 
 
+def totp_matched_step(
+    secret_b32: str,
+    code: str,
+    *,
+    window: int = 1,
+    now: int | None = None,
+) -> int | None:
+    """Return the time-step (counter) a code matches within +/- ``window`` steps, or None.
+    The caller can persist the step per user to reject replay of the same code inside its
+    validity window. Constant-time compare of each candidate step."""
+    if not secret_b32 or not code:
+        return None
+    cleaned = code.strip().replace(" ", "")
+    if not cleaned.isdigit():
+        return None
+    moment = int(time.time()) if now is None else now
+    counter = moment // _PERIOD
+    expected = cleaned.zfill(_DIGITS)
+    for drift in range(-window, window + 1):
+        step = counter + drift
+        if hmac.compare_digest(_hotp(secret_b32, step), expected):
+            return step
+    return None
+
+
 def verify_totp(
     secret_b32: str,
     code: str,
@@ -45,19 +70,9 @@ def verify_totp(
     window: int = 1,
     now: int | None = None,
 ) -> bool:
-    """Verify a code allowing +/- ``window`` steps for clock drift. Constant-time compare."""
-    if not secret_b32 or not code:
-        return False
-    cleaned = code.strip().replace(" ", "")
-    if not cleaned.isdigit():
-        return False
-    moment = int(time.time()) if now is None else now
-    counter = moment // _PERIOD
-    expected = cleaned.zfill(_DIGITS)
-    for drift in range(-window, window + 1):
-        if hmac.compare_digest(_hotp(secret_b32, counter + drift), expected):
-            return True
-    return False
+    """Verify a code allowing +/- ``window`` steps for clock drift. Constant-time compare.
+    Stateless — for replay protection, use ``totp_matched_step`` and track the step."""
+    return totp_matched_step(secret_b32, code, window=window, now=now) is not None
 
 
 def provisioning_uri(secret_b32: str, account: str, issuer: str = "Manabi Prep") -> str:

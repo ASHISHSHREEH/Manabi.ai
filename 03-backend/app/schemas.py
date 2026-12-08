@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class SectionQuotaSchema(BaseModel):
@@ -282,6 +283,33 @@ class UpdateSettingsRequest(BaseModel):
     last_session: dict | None = None
     mark_backup: bool = False
 
+    # These two are free-form JSON persisted verbatim to the DB, so a signed-in student
+    # could otherwise bloat storage with an arbitrarily large payload. Bound them tightly:
+    # exam_dates is a handful of "LEVEL -> YYYY-MM-DD" entries; last_session is a small
+    # UI-resume blob.
+    @field_validator("exam_dates")
+    @classmethod
+    def _bound_exam_dates(cls, v: dict[str, str] | None) -> dict[str, str] | None:
+        if v is None:
+            return v
+        if len(v) > 20:
+            raise ValueError("too many exam_dates entries (max 20)")
+        for key, val in v.items():
+            if len(key) > 16 or len(val) > 32:
+                raise ValueError("exam_dates keys/values are too long")
+        return v
+
+    @field_validator("last_session")
+    @classmethod
+    def _bound_last_session(cls, v: dict | None) -> dict | None:
+        if v is None:
+            return v
+        if len(v) > 50:
+            raise ValueError("last_session has too many fields (max 50)")
+        if len(json.dumps(v, default=str)) > 20_000:
+            raise ValueError("last_session payload is too large (max 20KB)")
+        return v
+
 
 class AdminIdentity(BaseModel):
     id: str
@@ -379,6 +407,14 @@ class SetUserActiveRequest(BaseModel):
 class UpdateUserProfileRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     display_name: str = Field(min_length=1, max_length=100)
+
+
+class AdminMfaRevealRequest(BaseModel):
+    """Re-authentication to reveal one's own MFA secret. A valid bearer token alone is not
+    enough — the caller must prove live possession of the authenticator by entering a
+    current code, so a stolen token (e.g. via XSS) can't exfiltrate the TOTP seed."""
+    model_config = ConfigDict(extra="forbid")
+    mfa_code: str = Field(min_length=6, max_length=10)
 
 
 class AdminMfaResponse(BaseModel):
@@ -482,8 +518,8 @@ class QuestionUpsertRequest(BaseModel):
     exam_code: str = Field(min_length=1, max_length=16)
     section: str = Field(min_length=1, max_length=32)
     topic_tag: str = Field(default="general", max_length=64)
-    prompt: str = Field(min_length=1)
-    explanation: str = ""
+    prompt: str = Field(min_length=1, max_length=8000)
+    explanation: str = Field(default="", max_length=8000)
     source: str | None = Field(default=None, max_length=120)
     is_active: bool = True
     options: list[QuestionOptionInput] = Field(min_length=2, max_length=8)
@@ -496,7 +532,9 @@ class ArchiveQuestionRequest(BaseModel):
 
 class CsvImportRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    csv_text: str
+    # ~5MB ceiling: comfortably fits a full question-bank import while stopping an admin
+    # (or a stolen admin token) from posting an unbounded body.
+    csv_text: str = Field(max_length=5_000_000)
     commit: bool = False
 
 

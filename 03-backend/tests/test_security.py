@@ -107,3 +107,27 @@ def test_cors_regex_excludes_public_platforms_by_default():
     # Any site anyone can deploy must NOT be trusted for credentialed requests.
     assert not pat.match("https://evil.vercel.app")
     assert not pat.match("https://attacker.trycloudflare.com")
+
+
+# --- TOTP: matched-step is what the login replay guard keys on ----------------------
+
+def test_totp_matched_step_is_deterministic_and_monotonic():
+    from app.services.totp import generate_totp_secret, totp_matched_step, totp_now
+
+    secret = generate_totp_secret()
+    now = 1_000_000  # fixed moment -> deterministic step
+    code = totp_now(secret, now=now)
+
+    step = totp_matched_step(secret, code, now=now)
+    assert step == now // 30
+    # Same code at the same moment resolves to the same step, so a guard storing the last
+    # accepted step will reject the second use (step <= last_step).
+    assert totp_matched_step(secret, code, now=now) == step
+    # The next window's code resolves to a strictly greater step.
+    later = now + 30
+    step2 = totp_matched_step(secret, totp_now(secret, now=later), now=later)
+    assert step2 == step + 1
+
+    # Garbage / empty never matches.
+    assert totp_matched_step(secret, "nope", now=now) is None
+    assert totp_matched_step("", code, now=now) is None

@@ -154,7 +154,20 @@ export default function AdminPage() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    // Revoke the server session (not just the local token) so the 30-day admin session
+    // row is actually killed in user_sessions. Best-effort: clear client state regardless
+    // of the network result. Bearer + credentials so either auth path is revoked.
+    const tok = token ?? localStorage.getItem(ADMIN_TOKEN_KEY);
+    try {
+      await fetch(`${API_BASE}/api/v1/auth/logout`, {
+        method: "POST",
+        credentials: "include",
+        headers: tok ? { Authorization: `Bearer ${tok}` } : {},
+      });
+    } catch {
+      /* ignore network failure; still clear local state below */
+    }
     localStorage.removeItem(ADMIN_TOKEN_KEY);
     setToken(null);
     setIdentity(null);

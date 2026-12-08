@@ -116,15 +116,18 @@ export async function fetchCurrentUser(): Promise<{
 export async function logoutAccount(): Promise<void> {
   const token = loadAuthToken();
   try {
-    if (token) {
-      await authFetch<{ ok: boolean }>(
-        "/api/v1/auth/logout",
-        { method: "POST" },
-        token
-      );
-    }
+    // ALWAYS hit the server, even when there's no localStorage token: the httponly
+    // session cookie (sent via credentials: "include") can still be valid, and skipping
+    // the call would leave that server session alive so a refresh logs the user back in.
+    // Pass the token when present so the Bearer path is revoked too; otherwise the cookie
+    // identifies the session.
+    await authFetch<{ ok: boolean }>(
+      "/api/v1/auth/logout",
+      { method: "POST" },
+      token ?? null
+    );
   } catch {
-    // Always clear client session token even if network fails
+    // Network failure: still clear the client token below.
   } finally {
     saveAuthToken(null);
   }

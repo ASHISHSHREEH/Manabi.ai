@@ -10,11 +10,12 @@ from app.database import get_db
 from app.models import Question
 from app.schemas import ExamCatalogItem, SectionQuotaSchema
 from app.services.blueprints import EXAM_BLUEPRINTS
+from app.services.gating import platform_gate
 
 router = APIRouter(prefix="/api/v1/exams", tags=["exams"])
 
 
-@router.get("", response_model=list[ExamCatalogItem])
+@router.get("", response_model=list[ExamCatalogItem], dependencies=[Depends(platform_gate)])
 def list_exams(db: Session = Depends(get_db)) -> list[ExamCatalogItem]:
     rows = db.execute(
         select(Question.exam_code, Question.section).where(Question.is_active.is_(True))
@@ -56,7 +57,7 @@ def list_exams(db: Session = Depends(get_db)) -> list[ExamCatalogItem]:
     return catalog
 
 
-@router.get("/{exam_code}", response_model=ExamCatalogItem)
+@router.get("/{exam_code}", response_model=ExamCatalogItem, dependencies=[Depends(platform_gate)])
 def get_exam(exam_code: str, db: Session = Depends(get_db)) -> ExamCatalogItem:
     items = list_exams(db)
     code = exam_code.strip().upper()

@@ -11,6 +11,22 @@ from app.services.auth import hash_password
 from app.services.totp import generate_totp_secret, provisioning_uri
 
 
+def revoke_live_sessions(db: Session, user_id: str) -> int:
+    """Revoke every un-revoked session for a user. Called on any privilege change
+    (promotion, demotion, suspension) so a Bearer token minted under the OLD state is
+    invalidated immediately — e.g. a student's pre-MFA token can't survive promotion to
+    admin and skip the TOTP gate. Returns the count revoked. Caller commits."""
+    now = datetime.now(timezone.utc)
+    live = db.scalars(
+        select(UserSession).where(
+            UserSession.user_id == user_id, UserSession.revoked_at.is_(None)
+        )
+    ).all()
+    for s in live:
+        s.revoked_at = now
+    return len(live)
+
+
 def count_active_admins(db: Session, *, exclude_user_id: str | None = None) -> int:
     """Active admins, optionally excluding one user — used to guarantee the platform
     never drops its last admin (enforced in user-management, Phase 4)."""
@@ -80,6 +96,9 @@ def grant_admin(db: Session, *, actor: User, target_id: str) -> tuple[User, str,
     target.role = "admin"
     target.mfa_enabled = True
     target.mfa_secret = secret
+    # Kill any sessions issued before this promotion: those Bearer tokens predate the
+    # TOTP requirement, so without this they'd be valid admin tokens that never passed MFA.
+    revoke_live_sessions(db, target.id)
     record_admin_action(
         db,
         actor=actor,
@@ -109,6 +128,9 @@ def revoke_admin(db: Session, *, actor: User, target_id: str) -> User:
     target.role = "student"
     target.mfa_enabled = False
     target.mfa_secret = None
+    # Cut live admin sessions on demotion so the ex-admin's token can't keep hitting
+    # admin routes until it happens to expire.
+    revoke_live_sessions(db, target.id)
     record_admin_action(
         db,
         actor=actor,
@@ -136,14 +158,7 @@ def set_user_active(db: Session, *, actor: User, target_id: str, is_active: bool
 
     target.is_active = is_active
     if not is_active:
-        now = datetime.now(timezone.utc)
-        live = db.scalars(
-            select(UserSession).where(
-                UserSession.user_id == target.id, UserSession.revoked_at.is_(None)
-            )
-        ).all()
-        for s in live:
-            s.revoked_at = now
+        revoke_live_sessions(db, target.id)
 
     record_admin_action(
         db,
