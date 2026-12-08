@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import User
+from app.models import User, UserSession
 from app.services.audit import record_admin_action
 from app.services.auth import hash_password
 from app.services.totp import generate_totp_secret, provisioning_uri
@@ -114,6 +116,65 @@ def revoke_admin(db: Session, *, actor: User, target_id: str) -> User:
         resource_type="user",
         resource_id=target.id,
         summary=f"Revoked admin from {target.email}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+def set_user_active(db: Session, *, actor: User, target_id: str, is_active: bool) -> User:
+    """Suspend or re-activate an account. Guards: you cannot change your own status, and
+    you cannot suspend the last active admin. Suspending also revokes the account's live
+    sessions so access is cut immediately (not just at next login)."""
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    if target.id == actor.id:
+        raise ValueError("You cannot change your own account status")
+    if not is_active and target.role == "admin" and count_active_admins(db, exclude_user_id=target.id) < 1:
+        raise ValueError("Cannot suspend the last active admin")
+
+    target.is_active = is_active
+    if not is_active:
+        now = datetime.now(timezone.utc)
+        live = db.scalars(
+            select(UserSession).where(
+                UserSession.user_id == target.id, UserSession.revoked_at.is_(None)
+            )
+        ).all()
+        for s in live:
+            s.revoked_at = now
+
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.suspend" if not is_active else "user.activate",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"{'Suspended' if not is_active else 'Activated'} {target.email}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target
+
+
+def update_user_profile(db: Session, *, actor: User, target_id: str, display_name: str) -> User:
+    """Edit an account's display name (audited)."""
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    name = display_name.strip()
+    if not name:
+        raise ValueError("Display name is required")
+    old = target.display_name
+    target.display_name = name
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.update_profile",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"Renamed {target.email}: {old!r} → {name!r}",
     )
     db.commit()
     db.refresh(target)

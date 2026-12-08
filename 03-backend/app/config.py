@@ -43,12 +43,46 @@ RAW_CORS = os.getenv(
 )
 CORS_ORIGINS = [origin.strip() for origin in RAW_CORS.split(",") if origin.strip()]
 
+# Cross-origin access. In production the ONLY browser origins trusted for credentialed
+# requests are the exact entries in CORS_ORIGINS (set it to your frontend origin, e.g.
+# https://yourapp.vercel.app). Everything below is a regex fallback for non-production use.
+#
+# localhost + private-LAN is always allowed: a remote site cannot forge these as its
+# Origin (the browser sets Origin, not script), so they are no risk even in prod, and they
+# keep `npm run dev` (any port) and `dev:mobile` LAN phone testing working.
+_LOCAL_CORS_REGEX = (
+    r"^https?://(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
+)
+# Public tunnel/preview platforms. These are WILDCARDS over shared domains anyone can
+# deploy to, so with allow_credentials=True they must never be trusted in production
+# (any *.vercel.app page could ride a signed-in student's cookie). Opt in with
+# DEV_PREVIEW=1 for tunnel/preview work only.
+_PREVIEW_CORS_REGEX = (
+    r"^https://[a-z0-9-]+\.(vercel\.app|trycloudflare\.com|imported\.base44-preview\.app)$"
+)
+DEV_PREVIEW = os.getenv("DEV_PREVIEW", "false").strip().lower() in {"1", "true", "yes"}
+CORS_ORIGIN_REGEX = (
+    f"{_LOCAL_CORS_REGEX}|{_PREVIEW_CORS_REGEX}" if DEV_PREVIEW else _LOCAL_CORS_REGEX
+)
+
+# Trusted client-IP header for rate limiting / audit. Client-supplied X-Forwarded-For is
+# NEVER trusted (an attacker rotates it to dodge limits). Instead, when running behind an
+# edge that sets an unspoofable header, name it here. On Render set
+# CLIENT_IP_HEADER=CF-Connecting-IP (Cloudflare fronts every Render service, overwrites it
+# per request, and 403s spoof attempts). Unset -> use the socket peer (correct for local
+# dev and any direct-to-origin deploy).
+CLIENT_IP_HEADER = os.getenv("CLIENT_IP_HEADER", "").strip() or None
+
 # Session cookie security. Defaults are safe for local HTTP dev; set COOKIE_SECURE=true
 # and COOKIE_SAMESITE=none in production so the httponly cookie is sent over HTTPS and
 # across the frontend/API origins (e.g. Vercel frontend -> separate API host).
 SESSION_COOKIE_SECURE = os.getenv("COOKIE_SECURE", "false").strip().lower() in {"1", "true", "yes"}
 _RAW_SAMESITE = os.getenv("COOKIE_SAMESITE", "lax").strip().lower()
 SESSION_COOKIE_SAMESITE = _RAW_SAMESITE if _RAW_SAMESITE in {"lax", "strict", "none"} else "lax"
+# Browsers reject a SameSite=None cookie that is not also Secure, which would silently
+# break login in prod. Coerce Secure on so the misconfiguration can't ship unnoticed.
+if SESSION_COOKIE_SAMESITE == "none":
+    SESSION_COOKIE_SECURE = True
 
 DEFAULT_USER_ID = "student-default"
 DEFAULT_USER_EMAIL = "manabi_ai@manabi.local"

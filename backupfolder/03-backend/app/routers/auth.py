@@ -1,0 +1,165 @@
+from __future__ import annotations
+
+import re
+
+from fastapi import APIRouter, Depends, HTTPException, Response, status
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import User
+from app.schemas import (
+    AuthMeResponse,
+    AuthResponse,
+    LoginRequest,
+    RegisterRequest,
+    UserPublicSchema,
+)
+from app.config import SESSION_COOKIE_SAMESITE, SESSION_COOKIE_SECURE
+from app.services.rate_limit import rate_limit
+from app.services.settings import get_or_create_settings
+from app.services.totp import verify_totp
+from app.services.auth import (
+    SESSION_COOKIE_NAME,
+    SESSION_TTL_DAYS,
+    create_user_session,
+    extract_raw_token,
+    get_optional_user,
+    hash_password,
+    revoke_session_token,
+    verify_password,
+)
+
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+# Throttle credential endpoints to blunt brute-force and signup abuse.
+_login_rl = rate_limit(max_requests=10, window_seconds=60.0, scope="auth_login")
+_register_rl = rate_limit(max_requests=5, window_seconds=300.0, scope="auth_register")
+
+
+def to_public_user(user: User) -> UserPublicSchema:
+    return UserPublicSchema(
+        id=user.id,
+        email=user.email,
+        display_name=user.display_name,
+        daily_target=user.daily_target,
+        exam_dates=dict(user.exam_dates_json or {"N2": "2027-07-04"}),
+        last_session=user.last_session_json,
+        last_backup_at=user.last_backup_at,
+    )
+
+
+def _set_session_cookie(response: Response, raw_token: str) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE_NAME,
+        value=raw_token,
+        httponly=True,
+        samesite=SESSION_COOKIE_SAMESITE,
+        secure=SESSION_COOKIE_SECURE,
+        max_age=SESSION_TTL_DAYS * 86_400,
+        path="/",
+    )
+
+
+@router.post(
+    "/register",
+    response_model=AuthResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(_register_rl)],
+)
+def register(
+    payload: RegisterRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    # Registration toggle is enforced here on the server — the admin UI switch is only a
+    # convenience; disabling it must actually block new signups, not just hide a button.
+    if not get_or_create_settings(db).registration_enabled:
+        raise HTTPException(
+            status_code=403, detail="Registration is currently disabled."
+        )
+
+    email = payload.email.strip().lower()
+    display_name = payload.display_name.strip()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(status_code=400, detail="Enter a valid email address")
+    if not display_name:
+        raise HTTPException(status_code=400, detail="Display name is required")
+    if len(payload.password.strip()) < 8:
+        raise HTTPException(status_code=400, detail="Password must be at least 8 characters")
+
+    existing = db.scalar(select(User).where(User.email == email))
+    if existing is not None:
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
+
+    user = User(
+        email=email,
+        display_name=display_name,
+        password_hash=hash_password(payload.password),
+        role="student",
+        is_active=True,
+        preferred_lang="en",
+        daily_target=20,
+        exam_dates_json={"N2": "2027-07-04"},
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+
+    raw_token, _session = create_user_session(db, user)
+    _set_session_cookie(response, raw_token)
+    return AuthResponse(token=raw_token, user=to_public_user(user))
+
+
+@router.post("/login", response_model=AuthResponse, dependencies=[Depends(_login_rl)])
+def login(
+    payload: LoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> AuthResponse:
+    email = payload.email.strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    if user is None or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+        )
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account is disabled")
+
+    # MFA gate: accounts with MFA enabled (all admins) must present a valid TOTP code.
+    if user.mfa_enabled:
+        if not payload.mfa_code or not verify_totp(user.mfa_secret or "", payload.mfa_code):
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="A valid authentication code is required",
+            )
+
+    raw_token, _session = create_user_session(db, user)
+    _set_session_cookie(response, raw_token)
+    return AuthResponse(token=raw_token, user=to_public_user(user))
+
+
+@router.get("/me", response_model=AuthMeResponse)
+def get_me(user: User | None = Depends(get_optional_user)) -> AuthMeResponse:
+    if user is None:
+        return AuthMeResponse(authenticated=False, user=None)
+    return AuthMeResponse(authenticated=True, user=to_public_user(user))
+
+
+@router.post("/logout")
+def logout(
+    response: Response,
+    raw_token: str | None = Depends(extract_raw_token),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    revoke_session_token(db, raw_token)
+    response.delete_cookie(
+        key=SESSION_COOKIE_NAME,
+        path="/",
+        samesite=SESSION_COOKIE_SAMESITE,
+        secure=SESSION_COOKIE_SECURE,
+    )
+    return {"ok": True}

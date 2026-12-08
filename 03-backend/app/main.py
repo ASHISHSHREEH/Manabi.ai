@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.config import CORS_ORIGINS
+from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db
 from app.routers import admin, attempts, auth, exams, mistakes, practice, progress
 from app.services.seeder import bootstrap_database
@@ -33,10 +33,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS or ["http://localhost:3000", "http://127.0.0.1:3000"],
-    allow_origin_regex=(
-        r"^https?://(localhost|127\.0\.0\.1|\[::1\]|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$"
-        r"|^https://[a-z0-9-]+\.(vercel\.app|trycloudflare\.com|imported\.base44-preview\.app)$"
-    ),
+    allow_origin_regex=CORS_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

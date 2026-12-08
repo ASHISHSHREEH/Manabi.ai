@@ -1,0 +1,287 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
+import { adminRequest } from "@/components/admin/adminApi";
+import type { AdminUser, GrantAdminResult } from "@/components/admin/types";
+
+interface UsersViewProps {
+  users: AdminUser[];
+  loading: boolean;
+  error: string;
+  token: string;
+  selfId: string;
+  onRefresh: () => void;
+}
+
+function formatWhen(iso: string | null): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleString(undefined, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+type RoleFilter = "all" | "student" | "admin";
+
+export function UsersView({
+  users,
+  loading,
+  error,
+  token,
+  selfId,
+  onRefresh,
+}: UsersViewProps) {
+  const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState("");
+  const [grant, setGrant] = useState<GrantAdminResult | null>(null);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return users.filter((u) => {
+      if (roleFilter !== "all" && u.role !== roleFilter) return false;
+      if (!q) return true;
+      return (
+        u.email.toLowerCase().includes(q) ||
+        u.display_name.toLowerCase().includes(q)
+      );
+    });
+  }, [users, query, roleFilter]);
+
+  async function handleGrant(u: AdminUser) {
+    if (
+      !window.confirm(
+        `Make ${u.email} an admin? They'll get full admin access and need to enrol an authenticator (you'll get the setup code next).`,
+      )
+    ) {
+      return;
+    }
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      const result = await adminRequest<GrantAdminResult>(
+        `/api/v1/admin/users/${u.id}/grant-admin`,
+        token,
+        { method: "POST" },
+      );
+      setGrant(result);
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not grant admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRevoke(u: AdminUser) {
+    if (!window.confirm(`Revoke admin access from ${u.email}?`)) return;
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      await adminRequest(`/api/v1/admin/users/${u.id}/revoke-admin`, token, {
+        method: "POST",
+      });
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not revoke admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search by email or name"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
+          />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          {(["all", "student", "admin"] as RoleFilter[]).map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setRoleFilter(r)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
+                roleFilter === r
+                  ? "bg-[#647FA8] text-white"
+                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={onRefresh}
+          disabled={loading}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+          Refresh
+        </button>
+      </div>
+
+      {(error || actionError) && (
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+          {actionError || error}
+        </p>
+      )}
+
+      <p className="text-xs text-slate-500">
+        Showing {filtered.length} of {users.length} account
+        {users.length === 1 ? "" : "s"}
+      </p>
+
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[720px] text-left text-sm">
+          <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+            <tr>
+              <th className="px-4 py-3 font-semibold">Email</th>
+              <th className="px-4 py-3 font-semibold">Name</th>
+              <th className="px-4 py-3 font-semibold">Role</th>
+              <th className="px-4 py-3 font-semibold">Status</th>
+              <th className="px-4 py-3 font-semibold">Last login</th>
+              <th className="px-4 py-3 text-right font-semibold">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {filtered.map((u) => {
+              const isSelf = u.id === selfId;
+              return (
+                <tr key={u.id} className="hover:bg-slate-50/70">
+                  <td className="px-4 py-3 font-medium text-[#26364B]">
+                    {u.email}
+                    {u.active_sessions > 0 && (
+                      <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        ● online
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{u.display_name}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-xs font-semibold ${
+                        u.role === "admin"
+                          ? "bg-[#897BB5]/15 text-[#897BB5]"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {u.role}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={`text-xs font-semibold ${
+                        u.is_active ? "text-emerald-600" : "text-rose-500"
+                      }`}
+                    >
+                      {u.is_active ? "active" : "disabled"}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-500">
+                    {formatWhen(u.last_login_at)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {isSelf ? (
+                      <span className="text-xs text-slate-400">you</span>
+                    ) : u.role === "admin" ? (
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => handleRevoke(u)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                      >
+                        <ShieldX className="h-3.5 w-3.5" /> Revoke admin
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyId === u.id}
+                        onClick={() => handleGrant(u)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#647FA8]/30 bg-[#647FA8]/10 px-2.5 py-1 text-xs font-semibold text-[#54709a] hover:bg-[#647FA8]/20 disabled:opacity-50"
+                      >
+                        <ShieldPlus className="h-3.5 w-3.5" /> Make admin
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {filtered.length === 0 && !loading && (
+              <tr>
+                <td colSpan={6} className="px-4 py-8 text-center text-sm text-slate-400">
+                  {users.length === 0 ? "No accounts yet." : "No accounts match your filters."}
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* One-time MFA enrolment handoff for a newly-granted admin. */}
+      {grant && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl">
+            <div className="flex items-start justify-between">
+              <h3 className="text-base font-bold text-[#26364B]">
+                Admin granted — enrol MFA
+              </h3>
+              <button
+                type="button"
+                onClick={() => setGrant(null)}
+                aria-label="Close"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-slate-600">
+              <strong>{grant.email}</strong> is now an admin. Give them this one-time setup
+              key to add in their authenticator app (Google Authenticator / Authy /
+              1Password). It won&apos;t be shown again.
+            </p>
+            <div className="mt-3 flex justify-center rounded-xl border border-slate-200 bg-white p-4">
+              <QRCodeSVG value={grant.otpauth_uri} size={176} includeMargin />
+            </div>
+            <p className="mt-2 text-center text-xs text-slate-500">
+              Scan with a phone authenticator app, or enter the key manually:
+            </p>
+            <div className="mt-1">
+              <code className="block break-all rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-800">
+                {grant.mfa_secret}
+              </code>
+            </div>
+            <p className="mt-3 text-xs text-slate-500">
+              They log in with their existing password plus the 6-digit code from this key.
+            </p>
+            <button
+              type="button"
+              onClick={() => setGrant(null)}
+              className="mt-4 w-full rounded-xl bg-[#647FA8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#54709a]"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

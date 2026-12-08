@@ -9,3 +9,7 @@ next-env.d.ts
 !.env.example
 *.log
 push.cmd
+
+# Security audit reports — detail live-app vulnerabilities; never push to GitHub
+security_audit.txt
+security_audit*.txt

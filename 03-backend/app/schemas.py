@@ -371,6 +371,16 @@ class GrantAdminResponse(BaseModel):
     otpauth_uri: str
 
 
+class SetUserActiveRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_active: bool
+
+
+class UpdateUserProfileRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    display_name: str = Field(min_length=1, max_length=100)
+
+
 class AdminMfaResponse(BaseModel):
     """The current admin's own MFA enrolment details, so they can (re-)add their account
     to a phone authenticator app by scanning a QR. Self-only — an admin can only ever see

@@ -34,9 +34,16 @@ from app.schemas import (
     GrantAdminResponse,
     PlatformSettingsResponse,
     QuestionUpsertRequest,
+    SetUserActiveRequest,
     UpdatePlatformSettingsRequest,
+    UpdateUserProfileRequest,
 )
-from app.services.admin import grant_admin, revoke_admin
+from app.services.admin import (
+    grant_admin,
+    revoke_admin,
+    set_user_active,
+    update_user_profile,
+)
 from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
 from app.services.questions_admin import (
@@ -181,6 +188,37 @@ def revoke_admin_route(
     """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
     try:
         revoke_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.post("/users/{user_id}/status")
+def user_set_status(
+    user_id: str,
+    payload: SetUserActiveRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Suspend or re-activate an account. Can't change your own; can't suspend the last
+    active admin. Suspending revokes the account's live sessions immediately."""
+    try:
+        set_user_active(db, actor=admin, target_id=user_id, is_active=payload.is_active)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.patch("/users/{user_id}")
+def user_update_profile(
+    user_id: str,
+    payload: UpdateUserProfileRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Edit an account's display name."""
+    try:
+        update_user_profile(db, actor=admin, target_id=user_id, display_name=payload.display_name)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True}

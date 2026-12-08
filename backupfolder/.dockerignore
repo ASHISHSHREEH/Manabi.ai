@@ -1,0 +1,22 @@
+# Build context for 03-backend/Dockerfile.render is the repo root (so it can bundle
+# 02-web-app/data/questions.json). Keep the context small: ship only what the image needs.
+**/node_modules
+**/.next
+**/.git
+**/__pycache__
+**/*.pyc
+**/*.db
+**/.venv
+**/venv
+**/.env
+**/.env.*
+**/*.log
+.claude
+00-targets
+weekly-checks
+resources
+# Frontend source is not needed in the API image — only the generated seed JSON is copied
+# explicitly in the Dockerfile. Exclude the rest of the heavy frontend tree.
+02-web-app/src
+02-web-app/public
+02-web-app/.vercel

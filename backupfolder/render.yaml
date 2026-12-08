@@ -1,0 +1,38 @@
+# Render blueprint for the Manabi Prep FastAPI backend.
+#
+# Deploy: push this repo to GitHub, then on Render -> New -> Blueprint, pick this repo.
+# Render reads this file and provisions the service below. Set the two `sync: false`
+# secrets (DATABASE_URL, CORS_ORIGINS) in the Render dashboard after the first create.
+#
+# The image is built from the repo ROOT (dockerContext: ".") using Dockerfile.render so it
+# can bundle the question bank from 02-web-app/data. The app self-seeds on startup, so a
+# fresh Neon database fills on first boot.
+services:
+  - type: web
+    name: manabi-api
+    runtime: docker
+    dockerfilePath: ./03-backend/Dockerfile.render
+    dockerContext: .
+    plan: free
+    # Co-located with the Neon DB (ap-southeast-1) and closer to users in South Asia,
+    # which cuts per-answer grade round-trip latency versus the US default.
+    region: singapore
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Neon connection string. Paste the Neon "Connect" URL; config.py rewrites
+      # postgres:// -> postgresql+psycopg:// automatically. Keep ?sslmode=require.
+      - key: DATABASE_URL
+        sync: false
+      # Must include your Vercel origin, e.g. https://manabi-ai-eta.vercel.app
+      # (comma-separated for multiple). The backend's regex also allows *.vercel.app,
+      # but set this explicitly for your production domain.
+      - key: CORS_ORIGINS
+        sync: false
+      # Cross-site cookie flags: the Vercel frontend and this API are different origins,
+      # so the httponly session cookie needs Secure + SameSite=None to be sent at all.
+      # (Login also returns a Bearer token the frontend stores, so auth works regardless.)
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: none

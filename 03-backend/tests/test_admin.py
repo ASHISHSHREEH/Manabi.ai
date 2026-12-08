@@ -437,6 +437,63 @@ def test_revoke_admin_guards(env):
     assert rows["second.admin@gmail.com"]["role"] == "student"
 
 
+def test_suspend_revokes_sessions_and_blocks_access(env):
+    client, Session = env
+    student_token = _student_token(client, email="suspendme@manabi.jp")
+    admin_token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {admin_token}"}
+    target_id = _find_user_id(client, hdr, "suspendme@manabi.jp")
+
+    # The student's token works before suspension (self-service profile fetch).
+    shdr = {"Authorization": f"Bearer {student_token}"}
+    assert client.get("/api/v1/auth/me", headers=shdr).json()["user"] is not None
+
+    # Suspend -> their live session is revoked immediately.
+    assert client.post(
+        f"/api/v1/admin/users/{target_id}/status", headers=hdr, json={"is_active": False}
+    ).status_code == 200
+    me_after = client.get("/api/v1/auth/me", headers=shdr).json()
+    assert me_after["user"] is None  # session no longer valid
+
+    # Re-activate.
+    assert client.post(
+        f"/api/v1/admin/users/{target_id}/status", headers=hdr, json={"is_active": True}
+    ).status_code == 200
+
+
+def test_cannot_change_own_status(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    self_id = client.get("/api/v1/admin/me", headers=hdr).json()["id"]
+    assert client.post(
+        f"/api/v1/admin/users/{self_id}/status", headers=hdr, json={"is_active": False}
+    ).status_code == 400
+
+
+def test_edit_display_name(env):
+    client, Session = env
+    _student_token(client, email="rename@manabi.jp")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    target_id = _find_user_id(client, hdr, "rename@manabi.jp")
+    assert client.patch(
+        f"/api/v1/admin/users/{target_id}", headers=hdr, json={"display_name": "Renamed Learner"}
+    ).status_code == 200
+    rows = {r["email"]: r for r in client.get("/api/v1/admin/users", headers=hdr).json()}
+    assert rows["rename@manabi.jp"]["display_name"] == "Renamed Learner"
+
+
+def test_user_status_denied_for_non_admin(env):
+    client, Session = env
+    token = _student_token(client)
+    assert client.post(
+        "/api/v1/admin/users/x/status",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"is_active": False},
+    ).status_code == 403
+
+
 def test_my_mfa_returns_own_enrolment(env):
     client, Session = env
     token, secret = _admin_login(client, Session)

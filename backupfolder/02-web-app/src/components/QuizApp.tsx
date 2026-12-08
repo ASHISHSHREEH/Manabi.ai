@@ -1,0 +1,335 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
+import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
+import { QuestionBankView } from "@/components/hub/QuestionBankView";
+import { StudyHub } from "@/components/hub/StudyHub";
+import { MobileBottomNav, TopNav } from "@/components/layout/TopNav";
+import { MockExamView } from "@/components/mock/MockExamView";
+import { QuizRunner } from "@/components/quiz/QuizRunner";
+import { StatsView } from "@/components/stats/StatsView";
+import { useStudyState } from "@/hooks/useStudyState";
+import { I18nProvider } from "@/lib/i18n";
+import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
+import type { AppView, Question, QuestionMeta } from "@/types/question";
+
+export default function QuizApp() {
+  const [activeView, setActiveView] = useState<AppView>("hub");
+  const [selectedExam, setSelectedExam] = useState<string>("N4");
+  const [returnView, setReturnView] = useState<"hub" | "bank">("hub");
+  const [quizSessionQuestions, setQuizSessionQuestions] = useState<Question[]>([]);
+  const [sessionKey, setSessionKey] = useState(0);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<AuthModalTab>("login");
+  // Content-free question index (id/exam/section) from the backend — drives coverage
+  // and progress analytics without bundling any prompt or answer text client-side.
+  const [questions, setQuestions] = useState<QuestionMeta[]>([]);
+  const [launching, setLaunching] = useState(false);
+  const [launchError, setLaunchError] = useState("");
+  // True while a timed mock attempt is in progress — hides the bottom tab bar so a
+  // student can't accidentally navigate out of a live, timed exam.
+  const [mockAttemptActive, setMockAttemptActive] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchQuestionIndex()
+      .then((index) => {
+        if (!cancelled) setQuestions(index);
+      })
+      .catch(() => {
+        // Index is non-critical for first paint; stats simply show zero coverage.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const {
+    isAuthenticated,
+    guestConfirmed,
+    progress,
+    dailyActivity,
+    dailyTarget,
+    profileName,
+    examDates,
+    lastBackupAt,
+    lastSession,
+    bestStreakDays,
+    summary,
+    levelSnapshot,
+    examBreakdowns,
+    allSectionBreakdowns,
+    weeklySeries,
+    loginStudent,
+    registerStudent,
+    logoutStudent,
+    continueAsGuest,
+    refreshServerProgress,
+    recordAnswer,
+    updateDailyTarget,
+    updateProfileName,
+    updateExamDate,
+    recordLastSession,
+    exportBackup,
+    resetAllProgress,
+  } = useStudyState(questions, selectedExam);
+
+  function openAuth(tab: AuthModalTab) {
+    setAuthModalTab(tab);
+    setAuthModalOpen(true);
+  }
+
+  async function handleLogout() {
+    await logoutStudent();
+    setQuizSessionQuestions([]);
+    setSessionKey((k) => k + 1);
+    setActiveView("hub");
+  }
+
+  /**
+   * Start a practice run. Prompts are fetched fresh from the backend per session
+   * (answer-free, rate-limited) rather than filtered from a client bundle, so the
+   * question bank is never bulk-exposed. `missedOnly` applies to signed-in students.
+   */
+  async function startBackendSession(opts: {
+    exam: string;
+    section: string;
+    missedOnly: boolean;
+    limit?: number;
+    origin: "hub" | "bank";
+  }) {
+    if (launching) return;
+    setLaunching(true);
+    setLaunchError("");
+    try {
+      const { questions: cards } = await fetchPracticeSession({
+        exam_code: opts.exam,
+        section: opts.section,
+        limit: opts.limit ?? 20,
+        missed_only: opts.missedOnly && isAuthenticated,
+      });
+      if (cards.length === 0) {
+        setLaunchError("No questions are available for this selection yet.");
+        return;
+      }
+      if (opts.section !== "ALL") {
+        recordLastSession(opts.exam, opts.section);
+      }
+      setQuizSessionQuestions(cards);
+      setSessionKey((k) => k + 1);
+      setReturnView(opts.origin);
+      setActiveView("quiz");
+    } catch (err) {
+      setLaunchError(err instanceof Error ? err.message : "Could not start practice.");
+    } finally {
+      setLaunching(false);
+    }
+  }
+
+  function handleStartQuizFromHub(opts: {
+    exam: string;
+    section: string;
+    missedOnly: boolean;
+    limit?: number;
+  }) {
+    void startBackendSession({ ...opts, origin: "hub" });
+  }
+
+  function handleStartSmartSession() {
+    void startBackendSession({
+      exam: selectedExam,
+      section: "ALL",
+      missedOnly: true,
+      limit: 20,
+      origin: "hub",
+    });
+  }
+
+  function handleOpenProfile() {
+    setActiveView("hub");
+    requestAnimationFrame(() => {
+      document.getElementById("profile")?.scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  const wrongCount = questions.filter((q) => {
+    if (selectedExam !== "ALL" && q.exam.toUpperCase() !== selectedExam.toUpperCase()) {
+      return false;
+    }
+    const r = progress[q.id];
+    return r && r.times_seen > 0 && !r.last_correct;
+  }).length;
+
+  const showLevelSwitcher = activeView === "bank";
+
+  return (
+    <I18nProvider>
+    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
+      {/* Mid-quiz, phone screens are tight and the brand/nav bar is just noise — collapse
+          it so the question gets the full viewport (QuizRunner has its own Back control).
+          Restored at md+ where there's room. */}
+      <div className={activeView === "quiz" ? "hidden md:contents" : "contents"}>
+        <TopNav
+          activeView={activeView}
+          isAuthenticated={isAuthenticated}
+          streakDays={summary.streakDays}
+          profileName={profileName}
+          onSelectView={setActiveView}
+          onStartPractice={handleStartSmartSession}
+          onExportBackup={exportBackup}
+          onOpenProfile={handleOpenProfile}
+          onOpenAuth={openAuth}
+          onLogout={() => void handleLogout()}
+        />
+      </div>
+
+      {showLevelSwitcher && (
+        <LevelSwitcher
+          questions={questions}
+          selectedExam={selectedExam}
+          onSelectExam={setSelectedExam}
+        />
+      )}
+
+      <main
+        className={`mx-auto w-full max-w-5xl flex-1 px-4 py-4 pb-8 md:px-6 md:py-8 md:pb-12 ${
+          activeView === "quiz"
+            ? "pt-[calc(1rem+env(safe-area-inset-top))] md:pt-8"
+            : ""
+        }`}
+      >
+        {activeView === "hub" && (
+          <StudyHub
+            questions={questions}
+            progress={progress}
+            isAuthenticated={isAuthenticated}
+            guestConfirmed={guestConfirmed}
+            selectedExam={selectedExam}
+            onSelectExam={setSelectedExam}
+            snapshot={levelSnapshot}
+            wrongCount={wrongCount}
+            todayAnswered={summary.todayAnswered}
+            dailyTarget={dailyTarget}
+            streakDays={summary.streakDays}
+            bestStreakDays={bestStreakDays}
+            dailyActivity={dailyActivity}
+            weeklySeries={weeklySeries}
+            profileName={profileName}
+            examDates={examDates}
+            lastBackupAt={lastBackupAt}
+            lastSession={lastSession}
+            onOpenAuth={openAuth}
+            onContinueAsGuest={continueAsGuest}
+            onRecordFlashcardAnswer={recordAnswer}
+            onUpdateProfileName={updateProfileName}
+            onUpdateExamDate={updateExamDate}
+            onExportBackup={exportBackup}
+            onStartSmartSession={handleStartSmartSession}
+            onStartQuiz={handleStartQuizFromHub}
+            onOpenBank={() => setActiveView("bank")}
+            onOpenStats={() => setActiveView("stats")}
+            onOpenMock={() => setActiveView("mock")}
+          />
+        )}
+
+        {activeView === "mock" && (
+          <MockExamView
+            isAuthenticated={isAuthenticated}
+            initialExamCode={selectedExam}
+            onSyncAnswerToLocalProgress={recordAnswer}
+            onRefreshServerProgress={refreshServerProgress}
+            onAttemptActiveChange={setMockAttemptActive}
+            onOpenAuth={openAuth}
+            onPracticeWeakestSection={(examCode, section) => {
+              setSelectedExam(examCode);
+              handleStartQuizFromHub({
+                exam: examCode,
+                section,
+                missedOnly: false,
+                limit: 10,
+              });
+            }}
+          />
+        )}
+
+        {activeView === "bank" && (
+          <QuestionBankView
+            questions={questions}
+            progress={progress}
+            selectedExam={selectedExam}
+            launching={launching}
+            errorMessage={launchError}
+            onStartPractice={(opts) =>
+              void startBackendSession({
+                exam: selectedExam,
+                section: opts.section,
+                missedOnly: opts.missedOnly,
+                limit: opts.limit,
+                origin: "bank",
+              })
+            }
+          />
+        )}
+
+        {activeView === "quiz" && (
+          <QuizRunner
+            sourceQuestions={quizSessionQuestions}
+            sessionKey={sessionKey}
+            progress={progress}
+            backLabel={
+              returnView === "bank"
+                ? "Back to Questions"
+                : `Back to ${selectedExam === "ALL" ? "Study" : selectedExam} Hub`
+            }
+            onBack={() => setActiveView(returnView)}
+            onRecordAnswer={recordAnswer}
+          />
+        )}
+
+        {activeView === "stats" && (
+          <StatsView
+            isAuthenticated={isAuthenticated}
+            totalQuestions={summary.totalQuestions}
+            totalAttempts={summary.totalAttempts}
+            uniqueSeen={summary.uniqueSeen}
+            accuracyPct={summary.accuracyPct}
+            streakDays={summary.streakDays}
+            dailyTarget={dailyTarget}
+            dailyActivity={dailyActivity}
+            examDates={examDates}
+            exams={examBreakdowns}
+            sections={allSectionBreakdowns}
+            weeklySeries={weeklySeries}
+            onUpdateDailyTarget={updateDailyTarget}
+            onUpdateExamDate={updateExamDate}
+            onExportBackup={exportBackup}
+            onResetProgress={resetAllProgress}
+            onOpenAuth={openAuth}
+          />
+        )}
+      </main>
+
+      {authModalOpen && (
+        <AuthModal
+          key={`${authModalTab}-open`}
+          open={authModalOpen}
+          initialTab={authModalTab}
+          onClose={() => setAuthModalOpen(false)}
+          onContinueAsGuest={continueAsGuest}
+          onLogin={loginStudent}
+          onRegister={registerStudent}
+        />
+      )}
+
+      {activeView !== "quiz" && !(activeView === "mock" && mockAttemptActive) && (
+        <MobileBottomNav
+          activeView={activeView}
+          onSelectView={setActiveView}
+          onStartPractice={handleStartSmartSession}
+        />
+      )}
+    </div>
+    </I18nProvider>
+  );
+}

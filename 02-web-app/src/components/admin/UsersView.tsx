@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
+import { Ban, CircleCheck, Pencil, RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { adminRequest } from "@/components/admin/adminApi";
 import type { AdminUser, GrantAdminResult } from "@/components/admin/types";
@@ -92,6 +92,46 @@ export function UsersView({
       onRefresh();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not revoke admin.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleToggleActive(u: AdminUser) {
+    const verb = u.is_active ? "Suspend" : "Re-activate";
+    if (!window.confirm(`${verb} ${u.email}?`)) return;
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      await adminRequest(`/api/v1/admin/users/${u.id}/status`, token, {
+        method: "POST",
+        body: JSON.stringify({ is_active: !u.is_active }),
+      });
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not change status.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleRename(u: AdminUser) {
+    const name = window.prompt(`New display name for ${u.email}:`, u.display_name);
+    if (name === null) return;
+    if (!name.trim()) {
+      setActionError("Display name cannot be empty.");
+      return;
+    }
+    setBusyId(u.id);
+    setActionError("");
+    try {
+      await adminRequest(`/api/v1/admin/users/${u.id}`, token, {
+        method: "PATCH",
+        body: JSON.stringify({ display_name: name.trim() }),
+      });
+      onRefresh();
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not rename.");
     } finally {
       setBusyId(null);
     }
@@ -199,27 +239,55 @@ export function UsersView({
                   <td className="px-4 py-3 text-slate-500">
                     {formatWhen(u.last_login_at)}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-3">
                     {isSelf ? (
-                      <span className="text-xs text-slate-400">you</span>
-                    ) : u.role === "admin" ? (
-                      <button
-                        type="button"
-                        disabled={busyId === u.id}
-                        onClick={() => handleRevoke(u)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
-                      >
-                        <ShieldX className="h-3.5 w-3.5" /> Revoke admin
-                      </button>
+                      <div className="text-right text-xs text-slate-400">you</div>
                     ) : (
-                      <button
-                        type="button"
-                        disabled={busyId === u.id}
-                        onClick={() => handleGrant(u)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[#647FA8]/30 bg-[#647FA8]/10 px-2.5 py-1 text-xs font-semibold text-[#54709a] hover:bg-[#647FA8]/20 disabled:opacity-50"
-                      >
-                        <ShieldPlus className="h-3.5 w-3.5" /> Make admin
-                      </button>
+                      <div className="flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          disabled={busyId === u.id}
+                          onClick={() => handleRename(u)}
+                          title="Edit display name"
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-[#54709a] disabled:opacity-40"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyId === u.id}
+                          onClick={() => handleToggleActive(u)}
+                          title={u.is_active ? "Suspend account" : "Re-activate account"}
+                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+                        >
+                          {u.is_active ? (
+                            <Ban className="h-4 w-4 hover:text-rose-600" />
+                          ) : (
+                            <CircleCheck className="h-4 w-4 text-emerald-600" />
+                          )}
+                        </button>
+                        {u.role === "admin" ? (
+                          <button
+                            type="button"
+                            disabled={busyId === u.id}
+                            onClick={() => handleRevoke(u)}
+                            title="Revoke admin"
+                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50"
+                          >
+                            <ShieldX className="h-3.5 w-3.5" /> Revoke
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyId === u.id}
+                            onClick={() => handleGrant(u)}
+                            title="Make admin"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#647FA8]/30 bg-[#647FA8]/10 px-2 py-1 text-xs font-semibold text-[#54709a] hover:bg-[#647FA8]/20 disabled:opacity-50"
+                          >
+                            <ShieldPlus className="h-3.5 w-3.5" /> Admin
+                          </button>
+                        )}
+                      </div>
                     )}
                   </td>
                 </tr>

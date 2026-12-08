@@ -1,0 +1,202 @@
+===========================================================
+ MANABI PREP - Japanese Exam Prep Platform
+ Project Overview
+ Last updated: 2026-11-27
+===========================================================
+
+-----------------------------------------------------------
+1. WHAT THIS IS
+-----------------------------------------------------------
+Manabi Prep is a Japanese exam-prep platform built from a
+growing bank of real exam questions. It covers JFT-Basic and
+JLPT N1, N2, N3, N4 (N5 planned). Main target level: N2.
+
+It is being built as a MULTI-STUDENT PRODUCT: students will
+have accounts, take timed mock exams graded on a server, and
+have their progress tracked centrally.
+
+Status note: the product is multi-student by design, but
+logins/accounts are NOT wired up yet. Today the backend runs
+as a single seeded student ("student-default"), and the live
+website still runs everything in the browser because the
+backend is not deployed yet. See section 9.
+
+
+-----------------------------------------------------------
+2. HOW IT WORKS (the simple version)
+-----------------------------------------------------------
+There are three parts:
+
+- CONTENT: real questions are written into a spreadsheet
+  (CSV) in the "01-mistake-bank" folder. A command
+  ("npm run sync") checks every row and turns the CSV into
+  the app's data file (data/questions.json).
+      mistakes.csv  ->  npm run sync  ->  data/questions.json
+
+- FRONTEND (02-web-app): the Next.js web app reads that data
+  file for practice, quizzes, question browsing, and stats.
+
+- BACKEND (03-backend): a FastAPI server runs TIMED MOCK
+  EXAMS, grades them with each exam's real scoring rules, and
+  keeps the answer keys private on the server. The web app
+  talks to it; if it can't be reached, the app falls back to
+  running mock exams in the browser.
+
+
+-----------------------------------------------------------
+3. MAIN FEATURES
+-----------------------------------------------------------
+- Study Hub: pick a level, practice by section
+  (vocabulary / grammar / reading / listening), or redo
+  only the questions you missed ("Due").
+- Quiz mode: multiple-choice with shuffled answers,
+  instant right/wrong feedback, and explanations.
+- Mock exams: timed, server-graded mock tests with
+  per-section scoring (falls back to the browser offline).
+- Question Bank: search and filter all questions by level,
+  section, and status (unseen / missed / mastered).
+- Stats: streak, coverage, accuracy, per-exam and
+  per-section breakdowns, and a 7-day activity chart.
+- Backup: export / import your local progress as a JSON file.
+
+
+-----------------------------------------------------------
+4. TECH STACK
+-----------------------------------------------------------
+Frontend:
+- Next.js 15 (App Router) + TypeScript
+- Tailwind CSS v4 for styling
+- lucide-react icons, recharts for the weekly chart
+- Deploys free on Vercel
+
+Backend (03-backend):
+- Python FastAPI + Uvicorn
+- SQLAlchemy 2.0 ORM, migrations with Alembic
+- SQLite by default (manabi_prep.db); PostgreSQL when
+  DATABASE_URL points to Postgres
+- pytest for tests
+
+
+-----------------------------------------------------------
+5. FOLDER LAYOUT
+-----------------------------------------------------------
+JFT/
+  01-mistake-bank/
+    mistakes.csv            <- the source questions (you edit this)
+
+  02-web-app/               <- the frontend
+    scripts/
+      sync-mistakes.mjs     <- checks CSV + builds questions.json
+    data/
+      questions.json        <- generated; DO NOT edit by hand
+    src/
+      types/                <- data shapes (Question, etc.)
+      lib/                  <- core logic (quiz, analytics, storage, mockApi)
+      hooks/                <- useStudyState (ties it together)
+      components/           <- the UI (hub, quiz, stats, etc.)
+      app/                  <- page + layout
+    CLAUDE.md               <- frontend notes / rules
+
+  03-backend/               <- the FastAPI mock-exam & scoring API
+    app/                    <- main.py, routers/, services/, models.py
+    alembic/                <- database migrations
+    tests/                  <- pytest
+    BACKEND-AND-DATABASE.txt<- authoritative backend reference
+
+  PROJECT-OVERVIEW.txt      <- this file
+
+
+-----------------------------------------------------------
+6. COMMON COMMANDS
+-----------------------------------------------------------
+Frontend - run from inside the "02-web-app" folder:
+
+  npm run sync          Check the CSV and rebuild questions.json
+  npm run dev           Run the app locally (http://localhost:3000)
+  npm run dev:mobile    Run so a phone on the SAME Wi-Fi can open it
+  npm run dev:public    Run with a public HTTPS tunnel (ANY Wi-Fi / 4G / 5G)
+  npm run start:public  Run production build with a public HTTPS tunnel
+  npm test              Run the automated tests
+  npm run build         Production build (what Vercel runs)
+
+Backend - run from inside the "03-backend" folder:
+
+  pip install -r requirements.txt   Install backend dependencies
+  uvicorn app.main:app --reload     Start the API (http://127.0.0.1:8000)
+  pytest                            Run backend tests
+  alembic upgrade head              Apply database migrations
+
+
+-----------------------------------------------------------
+7. OPENING IT ON YOUR PHONE
+-----------------------------------------------------------
+ANY Wi-Fi or mobile data (live from PC):
+  1. Run:  npm run dev:public
+  2. Wait ~8s for the printed `https://....trycloudflare.com` URL.
+  3. Open that URL from any phone, tablet, or network while the PC runs.
+
+SAME Wi-Fi as the PC:
+  1. Run:  npm run dev:mobile
+  2. On the phone open:  http://<PC-Wi-Fi-IP>:3000
+     (this PC's Wi-Fi IP was 192.168.40.15)
+  3. Windows Firewall must allow inbound port 3000.
+
+24/7 EVEN WHEN PC IS OFF (Vercel):
+  Deploy the frontend to Vercel via GitHub and open your
+  permanent https://....vercel.app link from anywhere.
+  (The backend is not deployed yet, so mock exams use the
+  in-browser fallback on the live site.)
+
+
+-----------------------------------------------------------
+8. DEPLOYING
+-----------------------------------------------------------
+Frontend (Vercel): the Next.js app is static and hosts free.
+  A) One-off:   npx vercel --prod --yes
+  B) Auto:      connect the GitHub repo in the Vercel
+                dashboard, then every "git push" auto-deploys.
+
+  Everyday update workflow:
+    npm run sync
+    git add -A
+    git commit -m "update questions"
+    git push            (triggers auto-deploy if set up)
+
+Backend: not deployed yet. When it is, it needs a host that
+runs a Python process plus a database, and the frontend's
+NEXT_PUBLIC_API_BASE_URL must point at it.
+
+
+-----------------------------------------------------------
+9. CURRENT STATUS (as of 2026-11-27)
+-----------------------------------------------------------
+- Question bank: 804 validated questions
+  (JFT 150 | N4 150 | N3 150 | N2 204 | N1 150).
+- Frontend pipeline is healthy: sync, type-check, tests, and
+  build all pass.
+- Backend exists (03-backend): FastAPI mock-exam + scoring
+  engine on SQLite, with Alembic migrations and tests. It is
+  NOT deployed, and accounts/login are NOT built yet (single
+  seeded student only).
+- Next steps toward "product":
+    * Build accounts + login (server-side sessions/hashing).
+    * Enforce per-student ownership on every private record.
+    * Deploy the backend + a real database and point the
+      frontend at it.
+    * Add data protection: backups, secrets handling.
+- Possible content tidy-up: split the single mistakes.csv into
+  one file per exam under 01-question-bank/ (jft / n1..n4) as
+  it grows. The app would not change.
+
+
+-----------------------------------------------------------
+10. RULES / THINGS NOT TO DO
+-----------------------------------------------------------
+- Do NOT edit data/questions.json by hand (it is generated).
+- Do NOT compute official scores or expose answer keys in the
+  browser - those belong to the backend only.
+- Keep using real exam material, not made-up questions.
+- Do not add heavy infrastructure (Postgres, Redis, Celery,
+  third-party auth, payments) until there is a real need;
+  payments are deferred to later.
+===========================================================

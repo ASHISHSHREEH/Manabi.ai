@@ -1,0 +1,85 @@
+import type { ProgressMap, StudyTask, UserStudyState } from "@/types/question";
+
+const AUTH_TOKEN_KEY = "manabi-auth-token-v1";
+
+export const DEFAULT_EXAM_DATES: Record<string, string> = {
+  N2: "2027-07-04",
+};
+
+export const DEFAULT_GUEST_NAME = "Guest";
+
+export const DEFAULT_TASKS: StudyTask[] = [
+  {
+    id: "task-jft-sample",
+    title: "Take official JFT-Basic sample test & log baseline",
+    due: "Phase 0",
+    done: false,
+  },
+  {
+    id: "task-n2-vocab",
+    title: "Drill 20 JLPT N2 questions in Practice Mode",
+    due: "Today",
+    done: false,
+  },
+  {
+    id: "task-n3-review",
+    title: "Review missed N3 grammar & kanji readings",
+    due: "This week",
+    done: false,
+  },
+];
+
+export const DEFAULT_STUDY_STATE: UserStudyState = {
+  dailyActivity: {},
+  dailyTarget: 20,
+  tasks: DEFAULT_TASKS,
+  profileName: DEFAULT_GUEST_NAME,
+  examDates: DEFAULT_EXAM_DATES,
+};
+
+/** Return local calendar date in YYYY-MM-DD format. */
+export function getLocalDateKey(date: Date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, "0");
+  const d = String(date.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+/**
+ * Auth session token persistence ONLY.
+ * Guest quiz answers, mock results, and progress are NEVER written to localStorage.
+ */
+export function loadAuthToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY) || null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveAuthToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!token) {
+      window.localStorage.removeItem(AUTH_TOKEN_KEY);
+    } else {
+      window.localStorage.setItem(AUTH_TOKEN_KEY, token);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/** Build a clean JSON backup payload from an authenticated student's active state. */
+export function buildBackupJson(progress: ProgressMap, studyState: UserStudyState): string {
+  return JSON.stringify(
+    {
+      exportedAt: new Date().toISOString(),
+      progress,
+      studyState,
+    },
+    null,
+    2
+  );
+}

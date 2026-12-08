@@ -1,0 +1,403 @@
+from __future__ import annotations
+
+from datetime import timedelta, timezone
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import PlainTextResponse
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.models import (
+    AdminActivityLog,
+    Exam,
+    ExamAttempt,
+    Question,
+    User,
+    UserSession,
+)
+from app.schemas import (
+    AdminActivityLogItem,
+    AdminActivityLogPage,
+    AdminAnalytics,
+    AdminIdentity,
+    AdminOverview,
+    AdminOverviewExamCount,
+    AdminUserItem,
+    AdminMfaResponse,
+    AdminQuestionDetail,
+    AdminQuestionListItem,
+    AdminQuestionPage,
+    ArchiveQuestionRequest,
+    CsvImportRequest,
+    CsvImportResult,
+    GrantAdminResponse,
+    PlatformSettingsResponse,
+    QuestionUpsertRequest,
+    UpdatePlatformSettingsRequest,
+)
+from app.services.admin import grant_admin, revoke_admin
+from app.services.admin_analytics import build_analytics
+from app.services.auth import get_current_admin, utcnow
+from app.services.questions_admin import (
+    create_question,
+    csv_template,
+    delete_question,
+    import_csv,
+    list_questions,
+    set_question_active,
+    update_question,
+)
+from app.services.settings import get_or_create_settings, update_settings
+from app.services.totp import provisioning_uri
+
+
+def _as_utc(dt):
+    """Normalize naive (SQLite) and aware (Postgres) datetimes to UTC-aware for safe
+    comparison, matching the approach used across the admin + auth layers."""
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+# Every route here is gated by get_current_admin, which re-reads role + is_active from
+# the DB per request (immediate effect of suspension/demotion) and requires a Bearer
+# token in the Authorization header (CSRF-safe; cookie-only requests are rejected).
+# Frontend route protection is cosmetic — this dependency is the real boundary.
+router = APIRouter(
+    prefix="/api/v1/admin",
+    tags=["admin"],
+    dependencies=[Depends(get_current_admin)],
+)
+
+
+@router.get("/me", response_model=AdminIdentity)
+def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
+    """Identity probe for the admin console — also the canary that authorization,
+    DB re-check, and MFA-gated sessions all work end to end."""
+    return AdminIdentity(
+        id=admin.id,
+        email=admin.email,
+        display_name=admin.display_name,
+        role=admin.role,
+    )
+
+
+@router.get("/overview", response_model=AdminOverview)
+def overview(db: Session = Depends(get_db)) -> AdminOverview:
+    """Real-data summary for the admin Overview card grid. Counts come from the live
+    tables; no metric is invented. If a table is empty the value is simply 0."""
+    now = utcnow()
+
+    total_students = db.scalar(
+        select(func.count()).select_from(User).where(User.role == "student")
+    ) or 0
+    total_admins = db.scalar(
+        select(func.count()).select_from(User).where(User.role == "admin")
+    ) or 0
+    total_questions = db.scalar(
+        select(func.count()).select_from(Question).where(Question.is_active.is_(True))
+    ) or 0
+    total_exams = db.scalar(select(func.count()).select_from(Exam)) or 0
+    attempts_total = db.scalar(select(func.count()).select_from(ExamAttempt)) or 0
+
+    # active_now + attempts_last_7d compare timestamps in Python so SQLite (naive) and
+    # Postgres (aware) behave identically.
+    sessions = db.scalars(select(UserSession)).all()
+    active_user_ids = {
+        s.user_id
+        for s in sessions
+        if s.revoked_at is None and _as_utc(s.expires_at) > now
+    }
+
+    cutoff = now - timedelta(days=7)
+    attempt_times = db.scalars(select(ExamAttempt.started_at)).all()
+    attempts_last_7d = sum(1 for t in attempt_times if _as_utc(t) > cutoff)
+
+    rows = db.execute(
+        select(Question.exam_code, func.count())
+        .where(Question.is_active.is_(True))
+        .group_by(Question.exam_code)
+    ).all()
+    questions_by_exam = [
+        AdminOverviewExamCount(exam_code=code, questions=count)
+        for code, count in sorted(rows)
+    ]
+
+    return AdminOverview(
+        total_students=total_students,
+        total_admins=total_admins,
+        active_now=len(active_user_ids),
+        total_questions=total_questions,
+        total_exams=total_exams,
+        attempts_total=attempts_total,
+        attempts_last_7d=attempts_last_7d,
+        questions_by_exam=questions_by_exam,
+        generated_at=now,
+    )
+
+
+@router.get("/settings", response_model=PlatformSettingsResponse)
+def read_settings(db: Session = Depends(get_db)) -> PlatformSettingsResponse:
+    """Current platform settings (auto-creates the defaults row on first read)."""
+    row = get_or_create_settings(db)
+    db.commit()
+    return row
+
+
+@router.put("/settings", response_model=PlatformSettingsResponse)
+def write_settings(
+    payload: UpdatePlatformSettingsRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> PlatformSettingsResponse:
+    """Apply a partial settings update. Only supplied fields change; the diff is written
+    to the append-only admin audit log. Validation (lengths, allowed languages, no stray
+    keys) happens at the schema layer before anything touches the DB."""
+    return update_settings(
+        db, changes=payload.model_dump(exclude_unset=True), actor=admin
+    )
+
+
+@router.post("/users/{user_id}/grant-admin", response_model=GrantAdminResponse)
+def grant_admin_route(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> GrantAdminResponse:
+    """Promote an existing account to admin. Returns a one-time TOTP enrolment secret +
+    otpauth URI for the new admin's authenticator. Only admins can call this (router-level
+    dependency); the action is audit-logged."""
+    try:
+        target, secret, uri = grant_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return GrantAdminResponse(email=target.email, mfa_secret=secret, otpauth_uri=uri)
+
+
+@router.post("/users/{user_id}/revoke-admin")
+def revoke_admin_route(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
+    try:
+        revoke_admin(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.get("/questions", response_model=AdminQuestionPage)
+def questions_list(
+    db: Session = Depends(get_db),
+    exam: str | None = Query(default=None),
+    section: str | None = Query(default=None),
+    status: str = Query(default="all"),
+    q: str | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> AdminQuestionPage:
+    """Paginated question bank with exam/section/status/text filters. Shows metadata only
+    in the list; the full prompt + answer key come from the detail endpoint."""
+    rows, total = list_questions(
+        db, exam=exam, section=section, status=status, q=q, limit=limit, offset=offset
+    )
+    items = [
+        AdminQuestionListItem(
+            id=r.id,
+            exam_code=r.exam_code,
+            section=r.section,
+            topic_tag=r.topic_tag,
+            prompt=r.prompt,
+            is_active=r.is_active,
+            option_count=len(r.options),
+            has_correct=any(o.is_correct for o in r.options),
+        )
+        for r in rows
+    ]
+    return AdminQuestionPage(items=items, total=total)
+
+
+@router.get("/questions/import/template", response_class=PlainTextResponse)
+def questions_import_template() -> str:
+    """Downloadable CSV template matching the importer's expected columns."""
+    return csv_template()
+
+
+@router.post("/questions/import", response_model=CsvImportResult)
+def questions_import(
+    payload: CsvImportRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> CsvImportResult:
+    """Validate (and optionally commit) a CSV upload. With commit=false returns a dry-run
+    report (row-level errors + duplicates). With commit=true, writes all rows in one
+    transaction only if there are zero errors — a failed import never partially writes."""
+    return import_csv(db, actor=admin, csv_text=payload.csv_text, commit=payload.commit)
+
+
+@router.get("/questions/{question_id}", response_model=AdminQuestionDetail)
+def question_detail(question_id: str, db: Session = Depends(get_db)) -> AdminQuestionDetail:
+    from app.models import Question
+
+    question = db.get(Question, question_id)
+    if question is None:
+        raise HTTPException(status_code=404, detail="No question with that id")
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.post("/questions", response_model=AdminQuestionDetail)
+def question_create(
+    payload: QuestionUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = create_question(db, actor=admin, data=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.put("/questions/{question_id}", response_model=AdminQuestionDetail)
+def question_update(
+    question_id: str,
+    payload: QuestionUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = update_question(db, actor=admin, question_id=question_id, data=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.post("/questions/{question_id}/archive", response_model=AdminQuestionDetail)
+def question_archive(
+    question_id: str,
+    payload: ArchiveQuestionRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminQuestionDetail:
+    try:
+        question = set_question_active(
+            db, actor=admin, question_id=question_id, is_active=payload.is_active
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AdminQuestionDetail.model_validate(question)
+
+
+@router.delete("/questions/{question_id}")
+def question_delete(
+    question_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    try:
+        delete_question(db, actor=admin, question_id=question_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.get("/activity-logs", response_model=AdminActivityLogPage)
+def list_activity_logs(
+    db: Session = Depends(get_db),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    action: str | None = Query(default=None),
+    q: str | None = Query(default=None),
+) -> AdminActivityLogPage:
+    """Paginated, filterable view of the append-only admin audit trail (newest first).
+    Never returns unbounded history — capped at 200 rows/page. `q` matches actor email or
+    the safe summary text; `action` filters by exact action key."""
+    base = select(AdminActivityLog)
+    count_q = select(func.count()).select_from(AdminActivityLog)
+
+    if action:
+        base = base.where(AdminActivityLog.action == action)
+        count_q = count_q.where(AdminActivityLog.action == action)
+    if q:
+        like = f"%{q.strip()}%"
+        cond = or_(
+            AdminActivityLog.actor_email.ilike(like),
+            AdminActivityLog.summary.ilike(like),
+        )
+        base = base.where(cond)
+        count_q = count_q.where(cond)
+
+    total = db.scalar(count_q) or 0
+    rows = db.scalars(
+        base.order_by(AdminActivityLog.created_at.desc()).offset(offset).limit(limit)
+    ).all()
+    return AdminActivityLogPage(
+        items=[AdminActivityLogItem.model_validate(r) for r in rows],
+        total=total,
+    )
+
+
+@router.get("/analytics", response_model=AdminAnalytics)
+def analytics(
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> AdminAnalytics:
+    """Aggregate usage analytics for the trailing `days` window. Registered-student data
+    only — see AdminAnalytics docstring for why guest usage isn't reported."""
+    return build_analytics(db, days)
+
+
+@router.get("/me/mfa", response_model=AdminMfaResponse)
+def my_mfa(admin: User = Depends(get_current_admin)) -> AdminMfaResponse:
+    """The current admin's own authenticator-enrolment details, so they can scan a QR to
+    add the account to a phone authenticator app. Self-only — scoped to the caller's own
+    secret via get_current_admin, so one admin can never read another's."""
+    if not admin.mfa_secret:
+        raise HTTPException(status_code=400, detail="This account has no MFA secret set.")
+    return AdminMfaResponse(
+        email=admin.email,
+        mfa_secret=admin.mfa_secret,
+        otpauth_uri=provisioning_uri(admin.mfa_secret, admin.email),
+    )
+
+
+@router.get("/users", response_model=list[AdminUserItem])
+def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
+    """Read-only roster for the admin console: every account with its role, status, and
+    login activity (newest sign-ups first). Password and session-token hashes are never
+    returned. Login stats are derived from the sessions table in Python so the comparison
+    is timezone-safe across SQLite (naive) and Postgres (aware)."""
+    users = db.scalars(select(User).order_by(User.created_at.desc())).all()
+    sessions = db.scalars(select(UserSession)).all()
+    now = utcnow()
+
+    by_user: dict[str, list[UserSession]] = {}
+    for s in sessions:
+        by_user.setdefault(s.user_id, []).append(s)
+
+    def _as_utc(dt):
+        return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+
+    items: list[AdminUserItem] = []
+    for u in users:
+        user_sessions = by_user.get(u.id, [])
+        last_login = max((s.created_at for s in user_sessions), default=None)
+        active = sum(
+            1
+            for s in user_sessions
+            if s.revoked_at is None and _as_utc(s.expires_at) > now
+        )
+        items.append(
+            AdminUserItem(
+                id=u.id,
+                email=u.email,
+                display_name=u.display_name,
+                role=u.role,
+                is_active=u.is_active,
+                created_at=u.created_at,
+                last_login_at=last_login,
+                total_logins=len(user_sessions),
+                active_sessions=active,
+            )
+        )
+    return items

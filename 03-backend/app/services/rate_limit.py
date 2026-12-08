@@ -7,6 +7,8 @@ from collections.abc import Callable
 
 from fastapi import HTTPException, Request, status
 
+from app.config import CLIENT_IP_HEADER
+
 # Registry of every limiter created in this process, so tests can reset state between
 # cases (the limiters are module-level singletons shared across requests by design).
 _ALL_LIMITERS: list["SlidingWindowRateLimiter"] = []
@@ -28,16 +30,34 @@ class SlidingWindowRateLimiter:
     the same ``check`` interface.
     """
 
+    # How many check() calls between sweeps of fully-expired keys. A key is only ever
+    # created by a real request, so this bounds the map to keys seen within roughly the
+    # last window; without it, every distinct client key would live forever.
+    _SWEEP_EVERY = 1000
+
     def __init__(self, max_requests: int, window_seconds: float) -> None:
         self.max_requests = max_requests
         self.window_seconds = window_seconds
         self._hits: dict[str, deque[float]] = defaultdict(deque)
         self._lock = threading.Lock()
+        self._ops_since_sweep = 0
+
+    def _sweep_expired(self, cutoff: float) -> None:
+        """Drop keys whose most recent hit is older than the window — their deques would
+        trim to empty on next access anyway, so they hold no live state. Caller holds the
+        lock. O(keys), run only every _SWEEP_EVERY ops so it stays amortized-cheap."""
+        stale = [k for k, dq in self._hits.items() if not dq or dq[-1] < cutoff]
+        for k in stale:
+            del self._hits[k]
 
     def check(self, key: str) -> None:
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
+            self._ops_since_sweep += 1
+            if self._ops_since_sweep >= self._SWEEP_EVERY:
+                self._ops_since_sweep = 0
+                self._sweep_expired(cutoff)
             hits = self._hits[key]
             while hits and hits[0] < cutoff:
                 hits.popleft()
@@ -52,15 +72,19 @@ class SlidingWindowRateLimiter:
 
 
 def client_key(request: Request) -> str:
-    """Best-effort per-client identity for rate limiting.
+    """Per-client identity for rate limiting.
 
-    Honors a single proxy hop via X-Forwarded-For; falls back to the socket peer.
+    Deliberately does NOT trust X-Forwarded-For: clients can send it themselves and
+    platforms like Render keep the client-supplied value, so the leftmost entry is
+    attacker-controlled and the rightmost is the platform's own proxy. Instead, when
+    CLIENT_IP_HEADER names an edge-set, unspoofable header (e.g. CF-Connecting-IP on
+    Render) we trust exactly that; otherwise we fall back to the socket peer, which is
+    correct for local dev and any direct-to-origin deployment.
     """
-    forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        first = forwarded.split(",")[0].strip()
-        if first:
-            return first
+    if CLIENT_IP_HEADER:
+        trusted = request.headers.get(CLIENT_IP_HEADER)
+        if trusted and trusted.strip():
+            return trusted.strip()
     return request.client.host if request.client else "unknown"
 
 
