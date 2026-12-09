@@ -45,13 +45,20 @@ def env(tmp_path):
     engine.dispose()
 
 
-def _make_admin(client, Session, email, password="adminpass123"):
+def _make_admin(client, Session, email, password="adminpass123", admin_role="manager"):
     """Create an admin account WITHOUT logging in (so its one TOTP login can happen later,
-    after any role change — the replay guard forbids reusing a code within its window)."""
+    after any role change — the replay guard forbids reusing a code within its window).
+    Secondary admins default to the manageable "manager" role; pass admin_role=None for an
+    owner."""
     secret = generate_totp_secret()
     with Session() as db:
         create_admin_account(
-            db, email=email, password=password, display_name=email.split("@")[0], mfa_secret=secret
+            db,
+            email=email,
+            password=password,
+            display_name=email.split("@")[0],
+            mfa_secret=secret,
+            admin_role=admin_role,
         )
         db.commit()
     return secret
@@ -67,7 +74,8 @@ def _login(client, email, secret, password="adminpass123"):
 
 
 def _make_and_login(client, Session, email, password="adminpass123"):
-    secret = _make_admin(client, Session, email, password)
+    # The primary/owner admin: NULL admin_role -> owner.
+    secret = _make_admin(client, Session, email, password, admin_role=None)
     return _login(client, email, secret, password), secret
 
 
@@ -193,6 +201,115 @@ def test_editor_can_manage_content_but_not_settings(env):
         headers=ed_hdr,
         json={"admin_role": "owner"},
     ).status_code == 403
+
+
+def test_owner_role_is_locked(env):
+    client, Session = env
+    owner_hdr, _ = _make_and_login(client, Session, "owner@manabi.jp")
+    # Can't weaken or delete owner — the lockout safety net.
+    assert client.put(
+        "/api/v1/admin/roles/owner",
+        headers=owner_hdr,
+        json={"permissions": ["content.manage"]},
+    ).status_code == 400
+    assert client.delete("/api/v1/admin/roles/owner", headers=owner_hdr).status_code == 400
+    # Built-in roles can't be deleted either.
+    assert client.delete("/api/v1/admin/roles/manager", headers=owner_hdr).status_code == 400
+
+
+def test_edit_role_permissions_changes_enforcement(env):
+    client, Session = env
+    owner_hdr, _ = _make_and_login(client, Session, "owner@manabi.jp")
+
+    # Grant the analyst role the settings permission.
+    r = client.put(
+        "/api/v1/admin/roles/analyst",
+        headers=owner_hdr,
+        json={"permissions": ["settings.manage"]},
+    )
+    assert r.status_code == 200, r.text
+    analyst = next(x for x in r.json()["roles"] if x["role"] == "analyst")
+    assert analyst["permissions"] == ["settings.manage"]
+
+    # An analyst admin now passes the settings gate that previously rejected them.
+    staff_secret = _make_admin(client, Session, "staff@manabi.jp")
+    staff_id = _id_of(client, owner_hdr, "staff@manabi.jp")
+    assert client.post(
+        f"/api/v1/admin/users/{staff_id}/admin-role",
+        headers=owner_hdr,
+        json={"admin_role": "analyst"},
+    ).status_code == 200
+    staff_hdr = _login(client, "staff@manabi.jp", staff_secret)
+    assert client.put(
+        "/api/v1/admin/settings", headers=staff_hdr, json={"site_name": "By analyst"}
+    ).status_code == 200
+    # ...but still can't manage content (not granted).
+    assert client.post(
+        "/api/v1/admin/announcements", headers=staff_hdr, json={"title": "no"}
+    ).status_code == 403
+
+
+def test_create_assign_and_delete_custom_role(env):
+    client, Session = env
+    owner_hdr, _ = _make_and_login(client, Session, "owner@manabi.jp")
+
+    # Create a custom "reviewer" role (content only).
+    r = client.post(
+        "/api/v1/admin/roles",
+        headers=owner_hdr,
+        json={"name": "reviewer", "label": "Reviewer", "permissions": ["content.manage"]},
+    )
+    assert r.status_code == 200, r.text
+    assert any(x["role"] == "reviewer" for x in r.json()["roles"])
+
+    # Assign it and confirm enforcement.
+    staff_secret = _make_admin(client, Session, "staff@manabi.jp")
+    staff_id = _id_of(client, owner_hdr, "staff@manabi.jp")
+    assert client.post(
+        f"/api/v1/admin/users/{staff_id}/admin-role",
+        headers=owner_hdr,
+        json={"admin_role": "reviewer"},
+    ).status_code == 200
+    staff_hdr = _login(client, "staff@manabi.jp", staff_secret)
+    assert client.post(
+        "/api/v1/admin/announcements",
+        headers=staff_hdr,
+        json={"title": "Reviewer post", "is_published": True},
+    ).status_code == 200
+    assert client.put(
+        "/api/v1/admin/settings", headers=staff_hdr, json={"site_name": "no"}
+    ).status_code == 403
+
+    # Can't delete a role that's in use.
+    assert client.delete("/api/v1/admin/roles/reviewer", headers=owner_hdr).status_code == 400
+    # Reassign staff off it, then deletion succeeds.
+    assert client.post(
+        f"/api/v1/admin/users/{staff_id}/admin-role",
+        headers=owner_hdr,
+        json={"admin_role": "analyst"},
+    ).status_code == 200
+    assert client.delete("/api/v1/admin/roles/reviewer", headers=owner_hdr).status_code == 200
+
+
+def test_owner_account_cannot_be_demoted(env):
+    client, Session = env
+    owner_hdr, _ = _make_and_login(client, Session, "owner@manabi.jp")
+    # Promote a second admin to owner...
+    _make_admin(client, Session, "second@manabi.jp")
+    second_id = _id_of(client, owner_hdr, "second@manabi.jp")
+    assert client.post(
+        f"/api/v1/admin/users/{second_id}/admin-role",
+        headers=owner_hdr,
+        json={"admin_role": "owner"},
+    ).status_code == 200
+    # ...then even another owner can't demote them: the owner role is locked.
+    r = client.post(
+        f"/api/v1/admin/users/{second_id}/admin-role",
+        headers=owner_hdr,
+        json={"admin_role": "analyst"},
+    )
+    assert r.status_code == 400
+    assert "locked" in r.json()["detail"].lower()
 
 
 def test_cannot_change_own_role(env):

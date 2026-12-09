@@ -36,6 +36,7 @@ from app.schemas import (
     AnnouncementItem,
     AnnouncementUpsertRequest,
     ArchiveQuestionRequest,
+    CreateRoleRequest,
     CsvImportRequest,
     CsvImportResult,
     GrantAdminResponse,
@@ -48,6 +49,7 @@ from app.schemas import (
     StudentActivityResponse,
     UpdatePageContentRequest,
     UpdatePlatformSettingsRequest,
+    UpdateRoleRequest,
     UpdateUserProfileRequest,
 )
 from app.services.admin import (
@@ -58,6 +60,7 @@ from app.services.admin import (
     update_user_profile,
 )
 from app.services import permissions as perms
+from app.services import roles as roles_service
 from app.services.admin_analytics import build_analytics
 from app.services.learning_analytics import build_learning_analytics
 from app.services.mock_admin import build_mock_overview
@@ -109,13 +112,16 @@ def _require_user_target_permission(admin: User, db: Session, target_id: str) ->
     student needs users.manage. Unknown target falls back to the stricter student check."""
     target = db.get(User, target_id)
     if target is not None and target.role == "admin":
-        perms.require(admin, perms.PERM_ADMINS)
+        perms.require(db, admin, perms.PERM_ADMINS)
     else:
-        perms.require(admin, perms.PERM_USERS)
+        perms.require(db, admin, perms.PERM_USERS)
 
 
 @router.get("/me", response_model=AdminIdentity)
-def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
+def admin_me(
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminIdentity:
     """Identity probe for the admin console — also the canary that authorization,
     DB re-check, and MFA-gated sessions all work end to end."""
     return AdminIdentity(
@@ -124,7 +130,7 @@ def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
         display_name=admin.display_name,
         role=admin.role,
         admin_role=perms.effective_role(admin),
-        permissions=sorted(perms.permissions_for(admin)),
+        permissions=sorted(perms.permissions_for(db, admin)),
     )
 
 
@@ -199,7 +205,7 @@ def write_settings(
     """Apply a partial settings update. Only supplied fields change; the diff is written
     to the append-only admin audit log. Validation (lengths, allowed languages, no stray
     keys) happens at the schema layer before anything touches the DB."""
-    perms.require(admin, perms.PERM_SETTINGS)
+    perms.require(db, admin, perms.PERM_SETTINGS)
     return update_settings(
         db, changes=payload.model_dump(exclude_unset=True), actor=admin
     )
@@ -214,7 +220,7 @@ def grant_admin_route(
     """Promote an existing account to admin. Returns a one-time TOTP enrolment secret +
     otpauth URI for the new admin's authenticator. Only admins can call this (router-level
     dependency); the action is audit-logged."""
-    perms.require(admin, perms.PERM_ADMINS)
+    perms.require(db, admin, perms.PERM_ADMINS)
     try:
         target, secret, uri = grant_admin(db, actor=admin, target_id=user_id)
     except ValueError as exc:
@@ -229,7 +235,7 @@ def revoke_admin_route(
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
     """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
-    perms.require(admin, perms.PERM_ADMINS)
+    perms.require(db, admin, perms.PERM_ADMINS)
     try:
         revoke_admin(db, actor=admin, target_id=user_id)
     except ValueError as exc:
@@ -254,21 +260,87 @@ def user_set_status(
     return {"ok": True}
 
 
-@router.get("/roles", response_model=AdminRolesCatalog)
-def roles_catalog() -> AdminRolesCatalog:
-    """The RBAC role catalogue (role -> permissions) for the admin UI's permission matrix.
-    Any admin may read it; changing an account's role needs admins.manage."""
-    return AdminRolesCatalog(
-        roles=[
+def _roles_catalog(db: Session) -> AdminRolesCatalog:
+    in_use = roles_service.role_in_use_counts(db)
+    roles = []
+    for r in roles_service.list_roles(db):
+        # Owner is always reported as full-access regardless of its stored row.
+        perm_list = (
+            sorted(perms.ALL_PERMS)
+            if r.name == perms.OWNER_ROLE
+            else sorted(p for p in r.permissions_json if p in perms.ALL_PERMS)
+        )
+        roles.append(
             AdminRoleInfo(
-                role=role,
-                label=perms.ROLE_LABELS.get(role, role),
-                permissions=sorted(perm_set),
+                role=r.name,
+                label=r.label,
+                permissions=perm_list,
+                is_system=r.is_system,
+                in_use=in_use.get(r.name, 0),
             )
-            for role, perm_set in perms.ADMIN_ROLES.items()
-        ],
+        )
+    return AdminRolesCatalog(
+        roles=roles,
         all_permissions=sorted(perms.ALL_PERMS),
+        permission_labels=dict(perms.PERM_LABELS),
     )
+
+
+@router.get("/roles", response_model=AdminRolesCatalog)
+def roles_catalog(db: Session = Depends(get_db)) -> AdminRolesCatalog:
+    """The editable RBAC role catalogue for the admin UI. Any admin may read it; creating,
+    editing, or deleting roles (and assigning them) needs admins.manage."""
+    return _roles_catalog(db)
+
+
+@router.post("/roles", response_model=AdminRolesCatalog)
+def role_create(
+    payload: CreateRoleRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminRolesCatalog:
+    """Create a custom role. Returns the full refreshed catalogue."""
+    perms.require(db, admin, perms.PERM_ADMINS)
+    try:
+        roles_service.create_role(
+            db, actor=admin, name=payload.name, label=payload.label, permissions=payload.permissions
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return _roles_catalog(db)
+
+
+@router.put("/roles/{name}", response_model=AdminRolesCatalog)
+def role_update(
+    name: str,
+    payload: UpdateRoleRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminRolesCatalog:
+    """Edit a role's permissions (and optionally its label). The owner role is locked."""
+    perms.require(db, admin, perms.PERM_ADMINS)
+    try:
+        roles_service.update_role(
+            db, actor=admin, name=name, permissions=payload.permissions, label=payload.label
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return _roles_catalog(db)
+
+
+@router.delete("/roles/{name}", response_model=AdminRolesCatalog)
+def role_delete(
+    name: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AdminRolesCatalog:
+    """Delete a custom role (built-in or in-use roles are refused)."""
+    perms.require(db, admin, perms.PERM_ADMINS)
+    try:
+        roles_service.delete_role(db, actor=admin, name=name)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return _roles_catalog(db)
 
 
 @router.post("/users/{user_id}/admin-role")
@@ -280,7 +352,7 @@ def user_set_admin_role(
 ) -> dict[str, bool]:
     """Change an admin account's RBAC tier. Requires admins.manage. Can't change your own,
     and the platform must keep at least one owner."""
-    perms.require(admin, perms.PERM_ADMINS)
+    perms.require(db, admin, perms.PERM_ADMINS)
     try:
         set_admin_role(db, actor=admin, target_id=user_id, admin_role=payload.admin_role)
     except ValueError as exc:
@@ -350,7 +422,7 @@ def questions_import(
     """Validate (and optionally commit) a CSV upload. With commit=false returns a dry-run
     report (row-level errors + duplicates). With commit=true, writes all rows in one
     transaction only if there are zero errors — a failed import never partially writes."""
-    perms.require(admin, perms.PERM_QUESTIONS)
+    perms.require(db, admin, perms.PERM_QUESTIONS)
     return import_csv(db, actor=admin, csv_text=payload.csv_text, commit=payload.commit)
 
 
@@ -370,7 +442,7 @@ def question_create(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
-    perms.require(admin, perms.PERM_QUESTIONS)
+    perms.require(db, admin, perms.PERM_QUESTIONS)
     try:
         question = create_question(db, actor=admin, data=payload)
     except ValueError as exc:
@@ -385,7 +457,7 @@ def question_update(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
-    perms.require(admin, perms.PERM_QUESTIONS)
+    perms.require(db, admin, perms.PERM_QUESTIONS)
     try:
         question = update_question(db, actor=admin, question_id=question_id, data=payload)
     except ValueError as exc:
@@ -400,7 +472,7 @@ def question_archive(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
-    perms.require(admin, perms.PERM_QUESTIONS)
+    perms.require(db, admin, perms.PERM_QUESTIONS)
     try:
         question = set_question_active(
             db, actor=admin, question_id=question_id, is_active=payload.is_active
@@ -416,7 +488,7 @@ def question_delete(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
-    perms.require(admin, perms.PERM_QUESTIONS)
+    perms.require(db, admin, perms.PERM_QUESTIONS)
     try:
         delete_question(db, actor=admin, question_id=question_id)
     except ValueError as exc:
@@ -472,7 +544,7 @@ def announcement_create(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AnnouncementItem:
-    perms.require(admin, perms.PERM_CONTENT)
+    perms.require(db, admin, perms.PERM_CONTENT)
     try:
         row = create_announcement(db, actor=admin, data=payload)
     except ValueError as exc:
@@ -487,7 +559,7 @@ def announcement_update(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AnnouncementItem:
-    perms.require(admin, perms.PERM_CONTENT)
+    perms.require(db, admin, perms.PERM_CONTENT)
     try:
         row = update_announcement(
             db, actor=admin, announcement_id=announcement_id, data=payload
@@ -504,7 +576,7 @@ def announcement_set_published(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AnnouncementItem:
-    perms.require(admin, perms.PERM_CONTENT)
+    perms.require(db, admin, perms.PERM_CONTENT)
     try:
         row = set_published(
             db, actor=admin, announcement_id=announcement_id, is_published=payload.is_published
@@ -520,7 +592,7 @@ def announcement_delete(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
-    perms.require(admin, perms.PERM_CONTENT)
+    perms.require(db, admin, perms.PERM_CONTENT)
     try:
         delete_announcement(db, actor=admin, announcement_id=announcement_id)
     except ValueError as exc:
@@ -542,7 +614,7 @@ def page_content_update(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> PageContentItem:
-    perms.require(admin, perms.PERM_CONTENT)
+    perms.require(db, admin, perms.PERM_CONTENT)
     if key not in PAGE_CONTENT_KEYS:
         raise HTTPException(status_code=404, detail="Unknown page content key")
     row = update_page_content(db, actor=admin, key=key, value=payload.value)

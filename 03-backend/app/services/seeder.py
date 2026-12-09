@@ -12,6 +12,7 @@ from app.config import DEFAULT_QUESTIONS_JSON, DEFAULT_USER_EMAIL, DEFAULT_USER_
 from app.database import Base, SessionLocal, engine
 from app.models import Exam, Question, QuestionOption, User
 from app.services.blueprints import EXAM_BLUEPRINTS, infer_topic_tag
+from app.services.permissions import seed_builtin_roles
 
 PREFIX_RE = re.compile(r"^(?:\d+|[A-Za-z])[.)]\s+")
 
@@ -153,6 +154,7 @@ def seed_questions_from_json(db: Session, json_path: Path = DEFAULT_QUESTIONS_JS
 
 def bootstrap_database(db: Session, json_path: Path = DEFAULT_QUESTIONS_JSON) -> dict[str, int]:
     ensure_default_user(db)
+    seed_builtin_roles(db)
     exams_added = seed_exams(db)
     questions_added = seed_questions_from_json(db, json_path)
     db.commit()

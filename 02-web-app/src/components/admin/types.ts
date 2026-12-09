@@ -15,11 +15,14 @@ export interface AdminRoleInfo {
   role: string;
   label: string;
   permissions: string[];
+  is_system: boolean;
+  in_use: number;
 }
 
 export interface AdminRolesCatalog {
   roles: AdminRoleInfo[];
   all_permissions: string[];
+  permission_labels: Record<string, string>;
 }
 
 export interface AdminUser {

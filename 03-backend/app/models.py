@@ -349,6 +349,24 @@ class PageContent(Base):
     updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 
+class AdminRole(Base):
+    """An editable admin RBAC role: a named bundle of permission keys. The four built-in
+    roles (owner/manager/editor/analyst) are seeded with is_system=True. "owner" is special
+    — it is always treated as holding ALL permissions and can never be edited or deleted, so
+    no permission edit can lock the platform out of admin management. Custom roles can be
+    created, edited, and deleted (when not in use)."""
+    __tablename__ = "admin_roles"
+
+    name: Mapped[str] = mapped_column(String(32), primary_key=True)
+    label: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    # JSON list of permission keys (see app/services/permissions.py ALL_PERMS).
+    permissions_json: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    is_system: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
 class AdminActivityLog(Base):
     """Append-only audit trail of sensitive admin actions. Actor identity is denormalized
     (email copied in) so the record survives account deletion, and there is intentionally

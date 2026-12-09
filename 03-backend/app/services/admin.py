@@ -45,9 +45,12 @@ def create_admin_account(
     display_name: str,
     password: str,
     mfa_secret: str,
+    admin_role: str | None = None,
 ) -> User:
     """Create an admin with MFA enabled. Raises ValueError on invalid input or a
-    duplicate email. No credentials are ever defaulted — the caller supplies them."""
+    duplicate email. No credentials are ever defaulted — the caller supplies them.
+    `admin_role` NULL resolves to the full-access owner (the bootstrap/first admin);
+    pass an explicit role to create a restricted admin."""
     email = email.strip().lower()
     display_name = display_name.strip()
     if "@" not in email or "." not in email.split("@")[-1]:
@@ -66,6 +69,7 @@ def create_admin_account(
         display_name=display_name,
         password_hash=hash_password(password),
         role="admin",
+        admin_role=admin_role,
         is_active=True,
         preferred_lang="en",
         daily_target=20,
@@ -94,6 +98,9 @@ def grant_admin(db: Session, *, actor: User, target_id: str) -> tuple[User, str,
 
     secret = generate_totp_secret()
     target.role = "admin"
+    # New admins start as a manageable "manager" (not owner) so they can later be adjusted
+    # or restricted. Ownership is granted explicitly, by an owner, via set_admin_role.
+    target.admin_role = "manager"
     target.mfa_enabled = True
     target.mfa_secret = secret
     # Kill any sessions issued before this promotion: those Bearer tokens predate the
@@ -122,10 +129,17 @@ def revoke_admin(db: Session, *, actor: User, target_id: str) -> User:
         raise ValueError("That account is not an admin")
     if target.id == actor.id:
         raise ValueError("You cannot revoke your own admin access")
+    from app.services.permissions import OWNER_ROLE, effective_role
+
+    # The owner is locked: it can't be demoted to student here either, so ownership is never
+    # stripped behind the set_admin_role guard's back.
+    if effective_role(target) == OWNER_ROLE:
+        raise ValueError("The owner cannot be revoked — transfer ownership is disabled")
     if count_active_admins(db, exclude_user_id=target.id) < 1:
         raise ValueError("Cannot revoke the last active admin")
 
     target.role = "student"
+    target.admin_role = None
     target.mfa_enabled = False
     target.mfa_secret = None
     # Cut live admin sessions on demotion so the ex-admin's token can't keep hitting
@@ -148,22 +162,27 @@ def set_admin_role(db: Session, *, actor: User, target_id: str, admin_role: str)
     """Change an admin account's RBAC tier. Guards: target must be an admin, you cannot
     change your own tier (so you can't accidentally strip your own admin-management rights),
     and the platform must always keep at least one full-access 'owner'. Audited."""
-    from app.services.permissions import ADMIN_ROLES, count_owners, effective_role
+    from app.services.permissions import OWNER_ROLE, effective_role, role_exists
 
     target = db.get(User, target_id)
     if target is None:
         raise ValueError("No account with that id")
     if target.role != "admin":
         raise ValueError("That account is not an admin")
-    if admin_role not in ADMIN_ROLES:
+    if not role_exists(db, admin_role):
         raise ValueError("Unknown admin role")
     if target.id == actor.id:
         raise ValueError("You cannot change your own admin role")
 
     old_role = effective_role(target)
-    # Demoting the (or an) owner: make sure someone else can still manage admins.
-    if old_role == "owner" and admin_role != "owner" and count_owners(db, exclude_id=target.id) < 1:
-        raise ValueError("Cannot remove the last owner — promote another owner first")
+    # The owner is locked: an existing owner's role can't be changed here at all (no
+    # demotion / no silent re-tier), so ownership can't be stripped through this path.
+    if old_role == OWNER_ROLE:
+        raise ValueError("The owner role is locked and cannot be changed here")
+    # Only an owner may hand out the owner role — prevents a non-owner who happens to hold
+    # admins.manage (e.g. via a custom role) from escalating someone to full owner.
+    if admin_role == OWNER_ROLE and effective_role(actor) != OWNER_ROLE:
+        raise ValueError("Only an owner can assign the owner role")
 
     target.admin_role = admin_role
     # A tier change alters privileges, so cut live sessions: the next request re-reads the

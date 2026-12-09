@@ -345,19 +345,36 @@ class AdminUserItem(BaseModel):
 
 class SetAdminRoleRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    admin_role: Literal["owner", "manager", "editor", "analyst"]
+    # Validated against the live role catalogue server-side (roles are editable now).
+    admin_role: str = Field(min_length=2, max_length=32)
 
 
 class AdminRoleInfo(BaseModel):
     role: str
     label: str
     permissions: list[str]
+    is_system: bool = False
+    in_use: int = 0  # how many admin accounts currently resolve to this role
 
 
 class AdminRolesCatalog(BaseModel):
-    """The RBAC role catalogue for the admin UI's permission matrix."""
+    """The RBAC role catalogue for the admin UI's editable permission matrix."""
     roles: list[AdminRoleInfo]
     all_permissions: list[str]
+    permission_labels: dict[str, str]
+
+
+class CreateRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=2, max_length=32)
+    label: str = Field(default="", max_length=100)
+    permissions: list[str] = Field(default_factory=list)
+
+
+class UpdateRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    label: str | None = Field(default=None, max_length=100)
+    permissions: list[str]
 
 
 class AdminOverviewExamCount(BaseModel):
