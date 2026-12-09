@@ -195,19 +195,19 @@ export default function AdminPage() {
 
   if (!isAuthed) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#F5F7FA] px-4">
+      <main className="admin-canvas flex min-h-dvh items-center justify-center px-4">
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="glass-card w-full max-w-sm space-y-4 rounded-2xl p-6"
         >
           <div>
-            <h1 className="text-lg font-bold text-[#26364B]">Admin Console</h1>
-            <p className="mt-1 text-xs text-slate-500">
+            <h1 className="text-lg font-bold text-white">Admin Console</h1>
+            <p className="mt-1 text-xs text-white/60">
               Admin accounts only. Requires your authenticator code.
             </p>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <input
               type="email"
               required
@@ -215,7 +215,7 @@ export default function AdminPage() {
               placeholder="Admin email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
             />
             <input
               type="password"
@@ -224,7 +224,7 @@ export default function AdminPage() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
             />
             <input
               inputMode="numeric"
@@ -232,12 +232,12 @@ export default function AdminPage() {
               placeholder="6-digit code"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm tracking-widest text-slate-800 placeholder-slate-400 focus:border-[#647FA8] focus:outline-none"
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm tracking-widest text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
             />
           </div>
 
           {error && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
               {error}
             </p>
           )}
@@ -245,7 +245,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-[#647FA8] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#54709a] disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Signing in…" : "Sign in"}
           </button>

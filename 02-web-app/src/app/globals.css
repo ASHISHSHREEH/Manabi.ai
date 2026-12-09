@@ -60,3 +60,23 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Dark glassmorphic surface & ambient canvas used by the /admin control center. */
+.admin-canvas {
+  background-color: #060913;
+  background-image:
+    radial-gradient(at 10% 10%, rgba(99, 102, 241, 0.16) 0px, transparent 50%),
+    radial-gradient(at 90% 15%, rgba(168, 85, 247, 0.12) 0px, transparent 45%),
+    radial-gradient(at 50% 95%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+  color: #f8fafc;
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 12px 32px -12px rgba(0, 0, 0, 0.65),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}

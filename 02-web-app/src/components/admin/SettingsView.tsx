@@ -24,18 +24,18 @@ interface ToggleRowProps {
 
 function ToggleRow({ label, description, checked, onChange }: ToggleRowProps) {
   return (
-    <label className="flex items-start justify-between gap-4 py-3">
+    <label className="flex items-start justify-between gap-4 py-3.5">
       <span>
-        <span className="block text-sm font-semibold text-[#26364B]">{label}</span>
-        <span className="mt-0.5 block text-xs text-slate-500">{description}</span>
+        <span className="block text-sm font-semibold text-white">{label}</span>
+        <span className="mt-0.5 block text-xs text-white/55">{description}</span>
       </span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition-colors ${
-          checked ? "bg-[#647FA8]" : "bg-slate-300"
+        className={`relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer rounded-full transition-colors ${
+          checked ? "bg-gradient-to-r from-indigo-500 to-violet-500" : "bg-white/15"
         }`}
       >
         <span
@@ -85,7 +85,6 @@ export function SettingsView({ token }: SettingsViewProps) {
       setError("Website name cannot be blank.");
       return;
     }
-    // Enabling maintenance mode locks students out — confirm the sensitive change.
     if (
       form.maintenance_mode &&
       !window.confirm(
@@ -122,12 +121,12 @@ export function SettingsView({ token }: SettingsViewProps) {
   }
 
   if (loading) {
-    return <div className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white" />;
+    return <div className="glass-card h-64 animate-pulse rounded-2xl" />;
   }
 
   if (error && !form) {
     return (
-      <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+      <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-sm font-medium text-rose-200">
         {error}
       </p>
     );
@@ -137,26 +136,26 @@ export function SettingsView({ token }: SettingsViewProps) {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold text-[#26364B]">General</h2>
-        <div className="mt-3 space-y-4">
+      <div className="glass-card rounded-2xl p-6">
+        <h2 className="text-sm font-bold text-white">General</h2>
+        <div className="mt-4 space-y-4">
           <label className="block">
-            <span className="block text-sm font-semibold text-[#26364B]">Website name</span>
+            <span className="block text-sm font-semibold text-white">Website name</span>
             <input
               type="text"
               value={form.site_name}
               maxLength={100}
               onChange={(e) => patch({ site_name: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-[#647FA8] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
             />
           </label>
 
           <label className="block">
-            <span className="block text-sm font-semibold text-[#26364B]">Default language</span>
+            <span className="block text-sm font-semibold text-white">Default language</span>
             <select
               value={form.default_language}
               onChange={(e) => patch({ default_language: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-[#647FA8] focus:outline-none"
+              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
             >
               {LANGUAGES.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -164,16 +163,16 @@ export function SettingsView({ token }: SettingsViewProps) {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-xs text-slate-400">
+            <span className="mt-1 block text-xs text-white/45">
               Interface language availability — not a claim that all content is translated.
             </span>
           </label>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold text-[#26364B]">Access</h2>
-        <div className="mt-1 divide-y divide-slate-100">
+      <div className="glass-card rounded-2xl p-6">
+        <h2 className="text-sm font-bold text-white">Access</h2>
+        <div className="mt-2 divide-y divide-white/10">
           <ToggleRow
             label="Student registration"
             description="Allow new accounts to be created. Enforced by the backend, not just the UI."
@@ -196,18 +195,18 @@ export function SettingsView({ token }: SettingsViewProps) {
       </div>
 
       {error && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
+        <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-sm font-medium text-rose-200">
           {error}
         </p>
       )}
       {success && (
-        <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700">
+        <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/15 px-3 py-2 text-sm font-medium text-emerald-300">
           {success}
         </p>
       )}
 
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-400">
+        <p className="text-xs text-white/45">
           {form.updated_by
             ? `Last updated by ${form.updated_by}`
             : "Not yet modified"}
@@ -216,7 +215,7 @@ export function SettingsView({ token }: SettingsViewProps) {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#647FA8] px-4 py-2 text-sm font-semibold text-white hover:bg-[#54709a] disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Save className="h-4 w-4" />
           {saving ? "Saving…" : "Save changes"}

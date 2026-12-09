@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { StatsCard } from "@/components/admin/StatsCard";
 import type { AdminOverview } from "@/components/admin/types";
 
 interface OverviewViewProps {
@@ -32,13 +33,13 @@ function formatWhen(iso: string): string {
 export function OverviewView({ data, loading, error, onRefresh }: OverviewViewProps) {
   if (error) {
     return (
-      <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+      <div className="glass-card rounded-2xl border-rose-500/30 bg-rose-500/10 p-5 text-sm text-rose-200">
         <p className="font-semibold">Couldn&apos;t load the overview.</p>
-        <p className="mt-1">{error}</p>
+        <p className="mt-1 text-rose-200/80">{error}</p>
         <button
           type="button"
           onClick={onRefresh}
-          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+          className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-rose-400/30 bg-rose-500/20 px-3 py-1.5 text-xs font-semibold text-rose-100 hover:bg-rose-500/30"
         >
           <RefreshCw className="h-3.5 w-3.5" /> Retry
         </button>
@@ -48,12 +49,9 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
 
   if (loading && !data) {
     return (
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white"
-          />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 7 }).map((_, i) => (
+          <div key={i} className="glass-card h-32 animate-pulse rounded-2xl" />
         ))}
       </div>
     );
@@ -61,14 +59,61 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
 
   if (!data) return null;
 
+  const recentShare =
+    data.attempts_total > 0
+      ? `${Math.round((data.attempts_last_7d / data.attempts_total) * 100)}% in last 7d`
+      : undefined;
+
   const cards = [
-    { label: "Registered students", value: data.total_students, icon: Users },
-    { label: "Administrators", value: data.total_admins, icon: ShieldCheck },
-    { label: "Active now", value: data.active_now, icon: Activity },
-    { label: "Active questions", value: data.total_questions, icon: BookOpenCheck },
-    { label: "Mock exams configured", value: data.total_exams, icon: FileStack },
-    { label: "Attempts (all time)", value: data.attempts_total, icon: ClipboardList },
-    { label: "Attempts (last 7 days)", value: data.attempts_last_7d, icon: ClipboardList },
+    {
+      title: "Registered students",
+      value: data.total_students,
+      badge: "Student accounts",
+      icon: Users,
+      gradient: "from-indigo-500 to-violet-500",
+    },
+    {
+      title: "Administrators",
+      value: data.total_admins,
+      badge: "MFA protected",
+      icon: ShieldCheck,
+      gradient: "from-violet-500 to-fuchsia-500",
+    },
+    {
+      title: "Active now",
+      value: data.active_now,
+      badge: "Live sessions",
+      icon: Activity,
+      gradient: "from-emerald-500 to-teal-500",
+    },
+    {
+      title: "Active questions",
+      value: data.total_questions,
+      badge: "Published bank",
+      icon: BookOpenCheck,
+      gradient: "from-sky-500 to-blue-600",
+    },
+    {
+      title: "Mock exams",
+      value: data.total_exams,
+      badge: "Blueprints live",
+      icon: FileStack,
+      gradient: "from-amber-500 to-orange-500",
+    },
+    {
+      title: "Attempts (all time)",
+      value: data.attempts_total,
+      badge: recentShare,
+      icon: ClipboardList,
+      gradient: "from-cyan-500 to-indigo-500",
+    },
+    {
+      title: "Attempts (7 days)",
+      value: data.attempts_last_7d,
+      badge: "Trailing week",
+      icon: ClipboardList,
+      gradient: "from-pink-500 to-rose-500",
+    },
   ];
 
   const maxExam = Math.max(1, ...data.questions_by_exam.map((e) => e.questions));
@@ -76,62 +121,53 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-white/50">
           Live platform data · updated {formatWhen(data.generated_at)}
         </p>
         <button
           type="button"
           onClick={onRefresh}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-50"
         >
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div
-              key={c.label}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <p className="text-2xl font-bold text-[#26364B] tabular-nums">
-                  {c.value}
-                </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#647FA8]/10 text-[#647FA8]">
-                  <Icon className="h-4 w-4" aria-hidden="true" />
-                </span>
-              </div>
-              <p className="mt-1 text-xs font-medium text-slate-500">{c.label}</p>
-            </div>
-          );
-        })}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => (
+          <StatsCard
+            key={c.title}
+            title={c.title}
+            value={c.value}
+            badge={c.badge}
+            icon={c.icon}
+            gradient={c.gradient}
+          />
+        ))}
       </div>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <h2 className="text-sm font-bold text-[#26364B]">Questions by exam</h2>
+      <div className="glass-card rounded-2xl p-6">
+        <h2 className="text-sm font-bold text-white">Questions by exam</h2>
         {data.questions_by_exam.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-500">
+          <p className="mt-3 text-sm text-white/50">
             No active questions in the bank yet.
           </p>
         ) : (
-          <ul className="mt-3 space-y-2.5">
+          <ul className="mt-4 space-y-3">
             {data.questions_by_exam.map((e) => (
               <li key={e.exam_code} className="flex items-center gap-3">
-                <span className="w-16 shrink-0 text-xs font-semibold text-slate-700">
+                <span className="w-16 shrink-0 text-xs font-semibold text-white/80">
                   {e.exam_code}
                 </span>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-white/10">
                   <div
-                    className="h-2.5 rounded-full bg-[#647FA8]"
+                    className="h-2.5 rounded-full bg-gradient-to-r from-indigo-500 to-violet-400"
                     style={{ width: `${(e.questions / maxExam) * 100}%` }}
                   />
                 </div>
-                <span className="w-10 shrink-0 text-right text-xs tabular-nums text-slate-600">
+                <span className="w-12 shrink-0 text-right text-xs tabular-nums text-white/70">
                   {e.questions}
                 </span>
               </li>
@@ -140,8 +176,8 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
         )}
       </div>
 
-      <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
-        <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+      <div className="glass-card flex items-center gap-2.5 rounded-2xl border-emerald-500/25 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+        <span className="h-2 w-2 rounded-full bg-emerald-400 shadow-sm shadow-emerald-400" aria-hidden="true" />
         Backend reachable · API and database responding.
       </div>
     </div>
