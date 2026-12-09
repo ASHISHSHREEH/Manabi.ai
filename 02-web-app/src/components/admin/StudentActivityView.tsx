@@ -18,6 +18,12 @@ import type { AdminUser, StudentActivity } from "@/components/admin/types";
 interface StudentActivityViewProps {
   token: string;
   users: AdminUser[];
+  /**
+   * When the command palette jumps here with a chosen student, this is their id.
+   * The parent clears it on any plain navigation, so arriving via the sidebar
+   * never auto-selects a stale student.
+   */
+  initialStudentId?: string | null;
 }
 
 const RANGES = [7, 30, 90] as const;
@@ -35,9 +41,13 @@ function formatWhen(iso: string | null): string {
   });
 }
 
-export function StudentActivityView({ token, users }: StudentActivityViewProps) {
+export function StudentActivityView({
+  token,
+  users,
+  initialStudentId = null,
+}: StudentActivityViewProps) {
   const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(initialStudentId);
   const [data, setData] = useState<StudentActivity | null>(null);
   const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(false);
@@ -47,6 +57,12 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Follow an externally-chosen student (command palette). Fires on mount and whenever
+  // the parent hands down a new id; a null id (plain sidebar navigation) is ignored.
+  useEffect(() => {
+    if (initialStudentId) setSelectedId(initialStudentId);
+  }, [initialStudentId]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();

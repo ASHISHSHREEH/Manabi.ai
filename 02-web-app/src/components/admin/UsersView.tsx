@@ -203,6 +203,16 @@ export function UsersView({
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {loading && users.length === 0 &&
+              Array.from({ length: 5 }).map((_, i) => (
+                <tr key={`sk-${i}`}>
+                  {Array.from({ length: 6 }).map((_, c) => (
+                    <td key={c} className="px-4 py-3">
+                      <div className="h-3.5 w-full max-w-[140px] animate-pulse rounded bg-slate-100" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
             {filtered.map((u) => {
               const isSelf = u.id === selfId;
               return (

@@ -26,7 +26,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { key: "users", label: "Users & Accounts" },
       { key: "roles", label: "Roles & Permissions", soon: true },
-      { key: "support", label: "Student Support", soon: true },
+      { key: "support", label: "Student Support" },
       { key: "student-activity", label: "Student Activity" },
     ],
   },
@@ -66,7 +66,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: "security", label: "My Security (MFA)" },
       { key: "audit-logs", label: "Administrator Audit Logs" },
       { key: "app-logs", label: "Application Logs", soon: true },
-      { key: "health", label: "System Health", soon: true },
+      { key: "health", label: "System Health" },
     ],
   },
 ];

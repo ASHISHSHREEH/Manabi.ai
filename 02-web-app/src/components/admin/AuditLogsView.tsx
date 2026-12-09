@@ -164,6 +164,16 @@ export function AuditLogsView({ token }: AuditLogsViewProps) {
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
+            {loading && items.length === 0 &&
+              Array.from({ length: 6 }).map((_, i) => (
+                <tr key={`sk-${i}`}>
+                  {Array.from({ length: 5 }).map((_, c) => (
+                    <td key={c} className="px-4 py-3">
+                      <div className="h-3.5 w-full max-w-[160px] animate-pulse rounded bg-slate-100" />
+                    </td>
+                  ))}
+                </tr>
+              ))}
             {items.map((r) => (
               <tr key={r.id} className="align-top hover:bg-slate-50/80">
                 <td className="whitespace-nowrap px-4 py-3 text-slate-500">

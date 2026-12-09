@@ -2,6 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
+import {
   Activity,
   Award,
   CheckCircle2,
@@ -27,6 +36,13 @@ export function AnalyticsView({ token }: AnalyticsViewProps) {
   const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  // recharts' ResponsiveContainer measures the DOM, so defer it to the client to avoid a
+  // zero-width first paint / hydration mismatch (same guard as StudentActivityView).
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const load = useCallback(
     async (window: number) => {
@@ -98,9 +114,6 @@ export function AnalyticsView({ token }: AnalyticsViewProps) {
       ]
     : [];
 
-  const maxAnswered = data
-    ? Math.max(1, ...data.activity_by_day.map((d) => d.answered))
-    : 1;
   const maxSection = data
     ? Math.max(1, ...data.top_sections.map((s) => s.attempts))
     : 1;
@@ -178,27 +191,73 @@ export function AnalyticsView({ token }: AnalyticsViewProps) {
                 No study activity recorded in this period.
               </p>
             ) : (
-              <div className="mt-4 flex h-40 items-end gap-1">
-                {data.activity_by_day.map((d) => (
-                  <div
-                    key={d.date}
-                    className="flex flex-1 flex-col items-center justify-end"
-                    title={`${d.date}: ${d.answered} answered, ${d.correct} correct`}
-                  >
-                    <div
-                      className="w-full rounded-t bg-nav"
-                      style={{
-                        height: `${Math.max((d.answered / maxAnswered) * 100, d.answered > 0 ? 3 : 0)}%`,
-                      }}
-                    />
-                  </div>
-                ))}
-              </div>
+              <>
+                <div className="mt-3 flex items-center gap-4 text-xs font-medium text-slate-600">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-nav" aria-hidden="true" />
+                    Answered
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden="true" />
+                    Correct
+                  </span>
+                </div>
+                <div className="mt-4 h-56 w-full min-w-0">
+                  {mounted ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart
+                        data={data.activity_by_day}
+                        margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                      >
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+                        <XAxis
+                          dataKey="date"
+                          tickLine={false}
+                          axisLine={false}
+                          tick={{ fontSize: 11, fill: "#64748b" }}
+                        />
+                        <YAxis
+                          allowDecimals={false}
+                          tickLine={false}
+                          axisLine={false}
+                          tick={{ fontSize: 12, fill: "#64748b" }}
+                        />
+                        <Tooltip
+                          cursor={{ fill: "#f1f5f9" }}
+                          contentStyle={{
+                            borderRadius: "12px",
+                            border: "1px solid #e2e8f0",
+                            backgroundColor: "#ffffff",
+                            color: "#0f172a",
+                            fontSize: "12px",
+                          }}
+                        />
+                        <Bar
+                          dataKey="answered"
+                          name="Answered"
+                          fill="#0e1a38"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={36}
+                        />
+                        <Bar
+                          dataKey="correct"
+                          name="Correct"
+                          fill="#4f46e5"
+                          radius={[6, 6, 0, 0]}
+                          maxBarSize={36}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  ) : (
+                    <div className="h-full w-full rounded-xl bg-slate-50" />
+                  )}
+                </div>
+                <p className="mt-2 text-[11px] text-slate-400">
+                  {data.activity_by_day[0]?.date} →{" "}
+                  {data.activity_by_day[data.activity_by_day.length - 1]?.date} (UTC)
+                </p>
+              </>
             )}
-            <p className="mt-3 text-[11px] text-slate-400">
-              {data.activity_by_day[0]?.date} →{" "}
-              {data.activity_by_day[data.activity_by_day.length - 1]?.date} (UTC)
-            </p>
           </div>
 
           <div className="admin-card rounded-2xl p-6">

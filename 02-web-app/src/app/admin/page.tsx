@@ -10,7 +10,9 @@ import { OverviewView } from "@/components/admin/OverviewView";
 import { QuestionsView } from "@/components/admin/QuestionsView";
 import { SecurityView } from "@/components/admin/SecurityView";
 import { SettingsView } from "@/components/admin/SettingsView";
+import { SystemHealthView } from "@/components/admin/SystemHealthView";
 import { StudentActivityView } from "@/components/admin/StudentActivityView";
+import { StudentSupportView } from "@/components/admin/StudentSupportView";
 import { UsersView } from "@/components/admin/UsersView";
 import { IMPLEMENTED_KEYS } from "@/components/admin/adminNav";
 import type {
@@ -32,6 +34,9 @@ export default function AdminPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [activeKey, setActiveKey] = useState("overview");
+  // Set only when the command palette jumps to a specific student; cleared on any plain
+  // navigation so arriving at Student Activity via the sidebar never auto-selects someone.
+  const [focusStudentId, setFocusStudentId] = useState<string | null>(null);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -191,6 +196,16 @@ export default function AdminPage() {
     setError("");
   }
 
+  function handleNavigate(key: string) {
+    setFocusStudentId(null);
+    setActiveKey(key);
+  }
+
+  function handleViewStudent(userId: string) {
+    setFocusStudentId(userId);
+    setActiveKey("student-activity");
+  }
+
   const isAuthed = token !== null && identity !== null;
 
   if (!isAuthed) {
@@ -263,8 +278,10 @@ export default function AdminPage() {
     <AdminShell
       identity={identity}
       activeKey={view}
-      onNavigate={setActiveKey}
+      onNavigate={handleNavigate}
       onLogout={handleLogout}
+      users={users}
+      onViewStudent={handleViewStudent}
     >
       {view === "overview" && (
         <OverviewView
@@ -285,13 +302,27 @@ export default function AdminPage() {
         />
       )}
       {view === "student-activity" && token && (
-        <StudentActivityView token={token} users={users} />
+        <StudentActivityView
+          token={token}
+          users={users}
+          initialStudentId={focusStudentId}
+        />
+      )}
+      {view === "support" && token && (
+        <StudentSupportView
+          token={token}
+          users={users}
+          selfId={identity.id}
+          onRefresh={() => loadConsole(token)}
+          onViewActivity={handleViewStudent}
+        />
       )}
       {view === "settings" && token && <SettingsView token={token} />}
       {view === "usage" && token && <AnalyticsView token={token} />}
       {view === "audit-logs" && token && <AuditLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}
       {view === "questions" && token && <QuestionsView token={token} />}
+      {view === "health" && token && <SystemHealthView token={token} />}
     </AdminShell>
   );
 }
