@@ -155,7 +155,7 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
   }
 
   if (loading) {
-    return <div className="glass-card h-96 animate-pulse rounded-2xl" />;
+    return <div className="admin-card h-96 animate-pulse rounded-2xl" />;
   }
 
   const letters = ["A", "B", "C", "D", "E", "F", "G", "H"];
@@ -163,18 +163,18 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
   return (
     <div className="grid gap-5 lg:grid-cols-2">
       {/* Editor */}
-      <div className="glass-card space-y-4 rounded-2xl p-6">
-        <h2 className="text-sm font-bold text-white">
+      <div className="admin-card space-y-4 rounded-2xl p-6">
+        <h2 className="text-sm font-bold text-nav">
           {questionId ? "Edit question" : "New question"}
         </h2>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-white/60">Exam</span>
+            <span className="text-xs font-semibold text-slate-500">Exam</span>
             <select
               value={form.exam_code}
               onChange={(e) => patch({ exam_code: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
             >
               {EXAMS.map((x) => (
                 <option key={x}>{x}</option>
@@ -182,11 +182,11 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
             </select>
           </label>
           <label className="block">
-            <span className="text-xs font-semibold text-white/60">Section</span>
+            <span className="text-xs font-semibold text-slate-500">Section</span>
             <select
               value={form.section}
               onChange={(e) => patch({ section: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-slate-900 px-2.5 py-2 text-sm capitalize text-white focus:border-indigo-400 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 text-sm capitalize text-slate-900 focus:border-brand focus:outline-none"
             >
               {SECTIONS.map((s) => (
                 <option key={s}>{s}</option>
@@ -196,26 +196,26 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
         </div>
 
         <label className="block">
-          <span className="text-xs font-semibold text-white/60">Topic tag</span>
+          <span className="text-xs font-semibold text-slate-500">Topic tag</span>
           <input
             value={form.topic_tag}
             onChange={(e) => patch({ topic_tag: e.target.value })}
-            className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
           />
         </label>
 
         <label className="block">
-          <span className="text-xs font-semibold text-white/60">Prompt</span>
+          <span className="text-xs font-semibold text-slate-500">Prompt</span>
           <textarea
             value={form.prompt}
             onChange={(e) => patch({ prompt: e.target.value })}
             rows={3}
-            className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
           />
         </label>
 
         <div className="space-y-2">
-          <span className="text-xs font-semibold text-white/60">
+          <span className="text-xs font-semibold text-slate-500">
             Options (pick the correct one)
           </span>
           {form.options.map((o, i) => (
@@ -226,8 +226,8 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
                 title="Mark correct"
                 className={`flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-full border text-xs font-bold ${
                   o.is_correct
-                    ? "border-emerald-400 bg-emerald-500 text-white"
-                    : "border-white/20 text-white/50"
+                    ? "border-emerald-600 bg-emerald-600 text-white"
+                    : "border-slate-300 text-slate-500 hover:border-slate-400"
                 }`}
               >
                 {o.is_correct ? <Check className="h-4 w-4" /> : letters[i]}
@@ -236,13 +236,13 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
                 value={o.text}
                 onChange={(e) => setOption(i, { text: e.target.value })}
                 placeholder={`Choice ${letters[i]}`}
-                className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-sm text-white placeholder-white/30 focus:border-indigo-400 focus:outline-none"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:outline-none"
               />
               <button
                 type="button"
                 onClick={() => removeOption(i)}
                 disabled={form.options.length <= 2}
-                className="shrink-0 cursor-pointer rounded-lg p-1.5 text-white/45 hover:bg-white/10 hover:text-rose-400 disabled:opacity-30"
+                className="shrink-0 cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-rose-600 disabled:opacity-30"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -252,44 +252,44 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
             type="button"
             onClick={addOption}
             disabled={form.options.length >= 8}
-            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-indigo-300 hover:underline disabled:opacity-40"
+            className="inline-flex cursor-pointer items-center gap-1 text-xs font-semibold text-brand hover:underline disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" /> Add option
           </button>
         </div>
 
         <label className="block">
-          <span className="text-xs font-semibold text-white/60">Explanation</span>
+          <span className="text-xs font-semibold text-slate-500">Explanation</span>
           <textarea
             value={form.explanation}
             onChange={(e) => patch({ explanation: e.target.value })}
             rows={2}
-            className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+            className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
           />
         </label>
 
         <div className="grid grid-cols-2 gap-3">
           <label className="block">
-            <span className="text-xs font-semibold text-white/60">Source</span>
+            <span className="text-xs font-semibold text-slate-500">Source</span>
             <input
               value={form.source}
               onChange={(e) => patch({ source: e.target.value })}
-              className="mt-1 w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-sm text-white focus:border-indigo-400 focus:outline-none"
+              className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
             />
           </label>
-          <label className="mt-6 flex items-center gap-2 text-sm text-white/80">
+          <label className="mt-6 flex items-center gap-2 text-sm text-slate-700">
             <input
               type="checkbox"
               checked={form.is_active}
               onChange={(e) => patch({ is_active: e.target.checked })}
-              className="h-4 w-4 accent-indigo-500"
+              className="h-4 w-4 accent-brand"
             />
             Published (active)
           </label>
         </div>
 
         {error && (
-          <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
+          <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
             {error}
           </p>
         )}
@@ -299,14 +299,14 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
             type="button"
             onClick={save}
             disabled={saving}
-            className="cursor-pointer rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 disabled:opacity-50"
+            className="cursor-pointer rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:opacity-50"
           >
             {saving ? "Saving…" : questionId ? "Save changes" : "Create question"}
           </button>
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/80 hover:bg-white/10"
+            className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           >
             Cancel
           </button>
@@ -314,20 +314,20 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
       </div>
 
       {/* Student preview */}
-      <div className="glass-card space-y-3 rounded-2xl p-6">
-        <p className="text-xs font-semibold uppercase tracking-wide text-white/45">
+      <div className="admin-card space-y-3 rounded-2xl bg-slate-50 p-6">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
           Student preview
         </p>
-        <div className="rounded-xl border border-white/10 bg-black/30 p-4">
+        <div className="rounded-xl border border-slate-200 bg-white p-4">
           <div className="mb-2 flex gap-1.5 text-[11px] font-semibold">
-            <span className="rounded bg-indigo-500/25 px-1.5 py-0.5 text-indigo-200">
+            <span className="rounded bg-brand-soft px-1.5 py-0.5 text-brand-strong">
               {form.exam_code}
             </span>
-            <span className="rounded bg-white/10 px-1.5 py-0.5 capitalize text-white/70">
+            <span className="rounded bg-slate-100 px-1.5 py-0.5 capitalize text-slate-600">
               {form.section}
             </span>
           </div>
-          <p className="jp-text text-sm font-semibold text-white">
+          <p className="jp-text text-sm font-semibold text-slate-900">
             {form.prompt || "Your prompt will appear here…"}
           </p>
           <div className="mt-3 space-y-2">
@@ -336,23 +336,23 @@ export function QuestionForm({ token, questionId, onDone, onCancel }: QuestionFo
                 key={i}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
                   o.is_correct
-                    ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
-                    : "border-white/10 bg-white/[0.03] text-white/80"
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-900"
+                    : "border-slate-200 bg-white text-slate-700"
                 }`}
               >
                 <span className="font-bold">{letters[i]}.</span>
                 <span className="jp-text">{o.text || "…"}</span>
-                {o.is_correct && <Check className="ml-auto h-4 w-4 text-emerald-400" />}
+                {o.is_correct && <Check className="ml-auto h-4 w-4 text-emerald-600" />}
               </div>
             ))}
           </div>
           {form.explanation && (
-            <p className="mt-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/70">
+            <p className="mt-3 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-600">
               {form.explanation}
             </p>
           )}
         </div>
-        <p className="text-[11px] text-white/45">
+        <p className="text-[11px] text-slate-400">
           The green option is the correct answer (admin-only — students never see it until
           after they answer).
         </p>

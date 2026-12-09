@@ -8,31 +8,32 @@ export interface StatsCardProps {
   value: string | number;
   badge?: string;
   icon: LucideIcon;
-  gradient: string;
 }
 
-/** Glassmorphic KPI card with hover lift, gradient icon badge, and real status indicator. */
-export function StatsCard({ title, value, badge, icon: Icon, gradient }: StatsCardProps) {
+/** Minimalist light KPI card (60% off-white/white, 30% navy text/chrome, 10% indigo accent). */
+export function StatsCard({ title, value, badge, icon: Icon }: StatsCardProps) {
   return (
     <motion.div
-      whileHover={{ y: -5 }}
-      transition={{ type: "spring", stiffness: 360, damping: 24 }}
-      className="glass-card p-6 rounded-2xl"
+      whileHover={{ y: -3 }}
+      transition={{ type: "spring", stiffness: 360, damping: 26 }}
+      className="admin-card rounded-2xl p-6"
     >
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm text-white/60">{title}</p>
-          <h2 className="mt-1 text-2xl font-bold text-white tabular-nums">{value}</h2>
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            {title}
+          </p>
+          <h2 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+            {value}
+          </h2>
           {badge && (
-            <p className="mt-2 flex items-center gap-1 text-sm text-emerald-400">
-              <ArrowUpRight size={16} aria-hidden="true" />
+            <p className="mt-2.5 flex items-center gap-1 text-xs font-medium text-emerald-700">
+              <ArrowUpRight size={14} aria-hidden="true" />
               <span className="truncate">{badge}</span>
             </p>
           )}
         </div>
-        <span
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${gradient} text-white shadow-lg`}
-        >
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-nav">
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
       </div>

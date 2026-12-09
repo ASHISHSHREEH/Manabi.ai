@@ -87,21 +87,21 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
   const hasErrors = (result?.error_rows ?? 0) > 0;
 
   return (
-    <div className="glass-card max-w-3xl space-y-4 rounded-2xl p-6">
+    <div className="admin-card max-w-3xl space-y-4 rounded-2xl p-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-white">Import questions from CSV</h2>
+        <h2 className="text-sm font-bold text-nav">Import questions from CSV</h2>
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer text-xs font-semibold text-white/60 hover:text-white hover:underline"
+          className="cursor-pointer text-xs font-semibold text-brand hover:underline"
         >
           Back to list
         </button>
       </div>
 
-      <p className="text-xs text-white/60">
+      <p className="text-xs text-slate-600">
         One question per row. Columns:{" "}
-        <code className="text-indigo-300">
+        <code className="rounded bg-slate-100 px-1 py-0.5 text-nav">
           exam_code, section, topic_tag, prompt, explanation, source, choice_a…choice_d, correct
         </code>{" "}
         (correct = A–D). Validate first — nothing is written until you Import, and a file
@@ -112,14 +112,14 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
         <button
           type="button"
           onClick={downloadTemplate}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/10"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
           <Download className="h-3.5 w-3.5" /> Download template
         </button>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/10"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
           <FileUp className="h-3.5 w-3.5" /> Choose .csv file
         </button>
@@ -134,11 +134,11 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
         }}
         rows={8}
         placeholder="Paste CSV here, or choose a file above…"
-        className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 font-mono text-xs text-white placeholder-white/30 focus:border-indigo-400 focus:outline-none"
+        className="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-900 placeholder-slate-400 focus:border-brand focus:bg-white focus:outline-none"
       />
 
       {error && (
-        <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
+        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
           {error}
         </p>
       )}
@@ -148,7 +148,7 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
           type="button"
           onClick={() => run(false)}
           disabled={busy}
-          className="cursor-pointer rounded-xl border border-white/15 bg-white/5 px-4 py-2 text-sm font-semibold text-white/85 hover:bg-white/10 disabled:opacity-50"
+          className="cursor-pointer rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
           {busy ? "Checking…" : "Validate (dry run)"}
         </button>
@@ -157,7 +157,7 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
           onClick={() => run(true)}
           disabled={busy || !result || hasErrors}
           title={hasErrors ? "Fix all errors first" : "Import valid rows"}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2 text-sm font-semibold text-white shadow-md shadow-indigo-500/20 disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:opacity-50"
         >
           <Upload className="h-4 w-4" /> Import
         </button>
@@ -167,10 +167,10 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
         <div
           className={`rounded-xl border p-3 text-sm ${
             result.committed
-              ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-200"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
               : hasErrors
-                ? "border-rose-500/30 bg-rose-500/15 text-rose-200"
-                : "border-white/15 bg-white/5 text-white/80"
+                ? "border-rose-200 bg-rose-50 text-rose-900"
+                : "border-slate-200 bg-slate-50 text-slate-700"
           }`}
         >
           <p className="font-semibold">

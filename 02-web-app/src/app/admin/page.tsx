@@ -198,11 +198,14 @@ export default function AdminPage() {
       <main className="admin-canvas flex min-h-dvh items-center justify-center px-4">
         <form
           onSubmit={handleLogin}
-          className="glass-card w-full max-w-sm space-y-4 rounded-2xl p-6"
+          className="admin-card w-full max-w-sm space-y-5 rounded-2xl p-6 md:p-7"
         >
           <div>
-            <h1 className="text-lg font-bold text-white">Admin Console</h1>
-            <p className="mt-1 text-xs text-white/60">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-brand">
+              Manabi Prep
+            </p>
+            <h1 className="mt-1 text-xl font-bold tracking-tight text-nav">Admin Console</h1>
+            <p className="mt-1 text-xs text-slate-500">
               Admin accounts only. Requires your authenticator code.
             </p>
           </div>
@@ -215,7 +218,7 @@ export default function AdminPage() {
               placeholder="Admin email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
             <input
               type="password"
@@ -224,7 +227,7 @@ export default function AdminPage() {
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
             <input
               inputMode="numeric"
@@ -232,12 +235,12 @@ export default function AdminPage() {
               placeholder="6-digit code"
               value={mfaCode}
               onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-sm tracking-widest text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm tracking-widest text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
 
           {error && (
-            <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-xs font-medium text-rose-200">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
               {error}
             </p>
           )}
@@ -245,7 +248,7 @@ export default function AdminPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full cursor-pointer rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full cursor-pointer rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "Signing in…" : "Sign in"}
           </button>

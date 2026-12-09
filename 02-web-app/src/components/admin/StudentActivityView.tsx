@@ -91,21 +91,18 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
           value: data.total_answered,
           badge: "Study volume",
           icon: ClipboardList,
-          gradient: "from-indigo-500 to-violet-500",
         },
         {
           title: `Correct (${data.window_days}d)`,
           value: data.total_correct,
           badge: "Right answers",
           icon: CheckCircle2,
-          gradient: "from-emerald-500 to-teal-500",
         },
         {
           title: "Accuracy",
           value: `${data.accuracy_pct}%`,
           badge: "Success rate",
           icon: Award,
-          gradient: "from-amber-500 to-orange-500",
         },
       ]
     : [];
@@ -113,24 +110,24 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
   return (
     <div className="space-y-6">
       {/* Student picker */}
-      <div className="glass-card rounded-2xl p-4">
+      <div className="admin-card rounded-2xl p-4">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search a student by email or name"
-            className="w-full rounded-xl border border-white/15 bg-white/5 py-2 pl-9 pr-3 text-sm text-white placeholder-white/40 focus:border-indigo-400 focus:outline-none"
+            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:bg-white focus:outline-none"
           />
         </div>
-        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-white/10 bg-black/20">
+        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white">
           {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-white/40">
+            <p className="px-3 py-6 text-center text-sm text-slate-400">
               {users.length === 0 ? "No accounts yet." : "No accounts match your search."}
             </p>
           ) : (
-            <ul className="divide-y divide-white/10">
+            <ul className="divide-y divide-slate-100">
               {filtered.map((u) => (
                 <li key={u.id}>
                   <button
@@ -138,12 +135,12 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                     onClick={() => setSelectedId(u.id)}
                     className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
                       selectedId === u.id
-                        ? "bg-indigo-500/20 text-white"
-                        : "text-white/80 hover:bg-white/[0.05]"
+                        ? "bg-brand-soft font-semibold text-nav"
+                        : "text-slate-700 hover:bg-slate-50"
                     }`}
                   >
                     <span className="min-w-0 truncate font-medium">{u.email}</span>
-                    <span className="shrink-0 text-xs text-white/45">{u.display_name}</span>
+                    <span className="shrink-0 text-xs text-slate-500">{u.display_name}</span>
                   </button>
                 </li>
               ))}
@@ -153,8 +150,8 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
       </div>
 
       {!selectedId ? (
-        <div className="glass-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-white/60">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-400" aria-hidden="true" />
+        <div className="admin-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-slate-600">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
           <span>Select a student above to view their activity.</span>
         </div>
       ) : (
@@ -166,10 +163,10 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                   key={r}
                   type="button"
                   onClick={() => setDays(r)}
-                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                  className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                     days === r
-                      ? "bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-md shadow-indigo-500/25"
-                      : "border border-white/10 bg-white/5 text-white/70 hover:bg-white/10 hover:text-white"
+                      ? "bg-brand text-white"
+                      : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
                   }`}
                 >
                   {r} days
@@ -180,7 +177,7 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
               type="button"
               onClick={() => selectedId && load(selectedId, days)}
               disabled={loading}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-50"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -188,7 +185,7 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
           </div>
 
           {error && (
-            <p className="rounded-xl border border-rose-500/30 bg-rose-500/15 px-3 py-2 text-sm font-medium text-rose-200">
+            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
               {error}
             </p>
           )}
@@ -196,29 +193,29 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
           {loading && !data ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="glass-card h-32 animate-pulse rounded-2xl" />
+                <div key={i} className="admin-card h-32 animate-pulse rounded-2xl" />
               ))}
             </div>
           ) : data ? (
             <>
               {/* Identity header */}
-              <div className="glass-card rounded-2xl p-6">
-                <h2 className="text-base font-bold text-white">{data.display_name}</h2>
-                <p className="mt-0.5 text-sm text-white/60">{data.email}</p>
-                <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-white/50">
+              <div className="admin-card rounded-2xl p-6">
+                <h2 className="text-base font-bold text-nav">{data.display_name}</h2>
+                <p className="mt-0.5 text-sm text-slate-500">{data.email}</p>
+                <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-slate-500">
                   <span>
                     Role:{" "}
-                    <span className="font-semibold capitalize text-white/85">{data.role}</span>
+                    <span className="font-semibold capitalize text-slate-800">{data.role}</span>
                   </span>
                   <span>
                     Joined:{" "}
-                    <span className="font-semibold text-white/85">
+                    <span className="font-semibold text-slate-800">
                       {formatWhen(data.created_at)}
                     </span>
                   </span>
                   <span>
                     Last login:{" "}
-                    <span className="font-semibold text-white/85">
+                    <span className="font-semibold text-slate-800">
                       {formatWhen(data.last_login_at)}
                     </span>
                   </span>
@@ -234,27 +231,26 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                     value={c.value}
                     badge={c.badge}
                     icon={c.icon}
-                    gradient={c.gradient}
                   />
                 ))}
               </div>
 
               {/* Per-day activity chart */}
-              <div className="glass-card rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white">Questions answered per day</h2>
+              <div className="admin-card rounded-2xl p-6">
+                <h2 className="text-sm font-bold text-nav">Questions answered per day</h2>
                 {data.total_answered === 0 ? (
-                  <p className="mt-3 text-sm text-white/50">
+                  <p className="mt-3 text-sm text-slate-500">
                     No study activity recorded in this period.
                   </p>
                 ) : (
                   <>
-                    <div className="mt-3 flex items-center gap-4 text-xs font-medium text-white/70">
+                    <div className="mt-3 flex items-center gap-4 text-xs font-medium text-slate-600">
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-indigo-400" aria-hidden="true" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-nav" aria-hidden="true" />
                         Answered
                       </span>
                       <span className="inline-flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-sm bg-emerald-400" aria-hidden="true" />
+                        <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden="true" />
                         Correct
                       </span>
                     </div>
@@ -265,54 +261,50 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                             data={data.activity_by_day}
                             margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
                           >
-                            <CartesianGrid
-                              strokeDasharray="3 3"
-                              vertical={false}
-                              stroke="rgba(255,255,255,0.08)"
-                            />
+                            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                             <XAxis
                               dataKey="date"
                               tickLine={false}
                               axisLine={false}
-                              tick={{ fontSize: 11, fill: "rgba(255,255,255,0.5)" }}
+                              tick={{ fontSize: 11, fill: "#64748b" }}
                             />
                             <YAxis
                               allowDecimals={false}
                               tickLine={false}
                               axisLine={false}
-                              tick={{ fontSize: 12, fill: "rgba(255,255,255,0.5)" }}
+                              tick={{ fontSize: 12, fill: "#64748b" }}
                             />
                             <Tooltip
-                              cursor={{ fill: "rgba(255,255,255,0.05)" }}
+                              cursor={{ fill: "#f1f5f9" }}
                               contentStyle={{
                                 borderRadius: "12px",
-                                border: "1px solid rgba(255,255,255,0.12)",
-                                backgroundColor: "#0f172a",
-                                color: "#f8fafc",
+                                border: "1px solid #e2e8f0",
+                                backgroundColor: "#ffffff",
+                                color: "#0f172a",
                                 fontSize: "12px",
                               }}
                             />
                             <Bar
                               dataKey="answered"
                               name="Answered"
-                              fill="#818cf8"
+                              fill="#0e1a38"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={36}
                             />
                             <Bar
                               dataKey="correct"
                               name="Correct"
-                              fill="#34d399"
+                              fill="#4f46e5"
                               radius={[6, 6, 0, 0]}
                               maxBarSize={36}
                             />
                           </BarChart>
                         </ResponsiveContainer>
                       ) : (
-                        <div className="h-full w-full rounded-xl bg-white/5" />
+                        <div className="h-full w-full rounded-xl bg-slate-50" />
                       )}
                     </div>
-                    <p className="mt-2 text-[11px] text-white/40">
+                    <p className="mt-2 text-[11px] text-slate-400">
                       {data.activity_by_day[0]?.date} →{" "}
                       {data.activity_by_day[data.activity_by_day.length - 1]?.date} (UTC)
                     </p>
@@ -321,14 +313,14 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
               </div>
 
               {/* Per-section accuracy */}
-              <div className="glass-card rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white">Accuracy by section</h2>
+              <div className="admin-card rounded-2xl p-6">
+                <h2 className="text-sm font-bold text-nav">Accuracy by section</h2>
                 {data.sections.length === 0 ? (
-                  <p className="mt-3 text-sm text-white/50">No section activity yet.</p>
+                  <p className="mt-3 text-sm text-slate-500">No section activity yet.</p>
                 ) : (
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full min-w-[480px] text-left text-sm">
-                      <thead className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-white/50">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Exam</th>
                           <th className="px-4 py-2.5 font-semibold">Section</th>
@@ -337,18 +329,18 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                           <th className="px-4 py-2.5 text-right font-semibold">Accuracy</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/10">
+                      <tbody className="divide-y divide-slate-100">
                         {data.sections.map((s) => (
-                          <tr key={`${s.exam_code}-${s.section}`} className="hover:bg-white/[0.03]">
-                            <td className="px-4 py-2.5 font-medium text-white">{s.exam_code}</td>
-                            <td className="px-4 py-2.5 capitalize text-white/70">{s.section}</td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-white/70">
+                          <tr key={`${s.exam_code}-${s.section}`} className="hover:bg-slate-50/70">
+                            <td className="px-4 py-2.5 font-semibold text-nav">{s.exam_code}</td>
+                            <td className="px-4 py-2.5 capitalize text-slate-700">{s.section}</td>
+                            <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
                               {s.attempts}
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-white/70">
+                            <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
                               {s.correct}
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-emerald-400">
+                            <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-emerald-700">
                               {s.accuracy_pct}%
                             </td>
                           </tr>
@@ -360,14 +352,14 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
               </div>
 
               {/* Recent mock attempts */}
-              <div className="glass-card rounded-2xl p-6">
-                <h2 className="text-sm font-bold text-white">Recent mock attempts</h2>
+              <div className="admin-card rounded-2xl p-6">
+                <h2 className="text-sm font-bold text-nav">Recent mock attempts</h2>
                 {data.recent_mocks.length === 0 ? (
-                  <p className="mt-3 text-sm text-white/50">No mock exam attempts yet.</p>
+                  <p className="mt-3 text-sm text-slate-500">No mock exam attempts yet.</p>
                 ) : (
                   <div className="mt-3 overflow-x-auto">
                     <table className="w-full min-w-[640px] text-left text-sm">
-                      <thead className="border-b border-white/10 bg-white/[0.03] text-xs uppercase tracking-wide text-white/50">
+                      <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                         <tr>
                           <th className="px-4 py-2.5 font-semibold">Exam</th>
                           <th className="px-4 py-2.5 font-semibold">Mode</th>
@@ -377,32 +369,32 @@ export function StudentActivityView({ token, users }: StudentActivityViewProps) 
                           <th className="px-4 py-2.5 text-right font-semibold">Result</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-white/10">
+                      <tbody className="divide-y divide-slate-100">
                         {data.recent_mocks.map((m, i) => (
                           <tr
                             key={`${m.exam_code}-${m.started_at}-${i}`}
-                            className="hover:bg-white/[0.03]"
+                            className="hover:bg-slate-50/70"
                           >
-                            <td className="px-4 py-2.5 font-medium text-white">{m.exam_code}</td>
-                            <td className="px-4 py-2.5 capitalize text-white/70">{m.mode}</td>
-                            <td className="px-4 py-2.5 text-white/70">
+                            <td className="px-4 py-2.5 font-semibold text-nav">{m.exam_code}</td>
+                            <td className="px-4 py-2.5 capitalize text-slate-700">{m.mode}</td>
+                            <td className="px-4 py-2.5 text-slate-600">
                               {m.status.replace(/_/g, " ")}
                             </td>
-                            <td className="px-4 py-2.5 text-white/50">
+                            <td className="px-4 py-2.5 text-slate-500">
                               {formatWhen(m.started_at)}
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-white/70">
+                            <td className="px-4 py-2.5 text-right tabular-nums text-slate-700">
                               {m.scaled_score !== null && m.max_score !== null
                                 ? `${m.scaled_score} / ${m.max_score}`
                                 : "—"}
                             </td>
                             <td className="px-4 py-2.5 text-right">
                               {m.passed === null ? (
-                                <span className="text-xs text-white/40">—</span>
+                                <span className="text-xs text-slate-400">—</span>
                               ) : (
                                 <span
                                   className={`text-xs font-semibold ${
-                                    m.passed ? "text-emerald-400" : "text-rose-400"
+                                    m.passed ? "text-emerald-700" : "text-rose-600"
                                   }`}
                                 >
                                   {m.passed ? "passed" : "failed"}
