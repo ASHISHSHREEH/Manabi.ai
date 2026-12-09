@@ -27,7 +27,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { key: "users", label: "Users & Accounts" },
       { key: "roles", label: "Roles & Permissions", soon: true },
       { key: "support", label: "Student Support", soon: true },
-      { key: "student-activity", label: "Student Activity", soon: true },
+      { key: "student-activity", label: "Student Activity" },
     ],
   },
   {

@@ -36,6 +36,7 @@ from app.schemas import (
     PlatformSettingsResponse,
     QuestionUpsertRequest,
     SetUserActiveRequest,
+    StudentActivityResponse,
     UpdatePlatformSettingsRequest,
     UpdateUserProfileRequest,
 )
@@ -47,6 +48,7 @@ from app.services.admin import (
 )
 from app.services.admin_analytics import build_analytics
 from app.services.auth import get_current_admin, utcnow
+from app.services.student_activity import build_student_activity
 from app.services.questions_admin import (
     create_question,
     csv_template,
@@ -449,3 +451,18 @@ def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
             )
         )
     return items
+
+
+@router.get("/users/{user_id}/activity", response_model=StudentActivityResponse)
+def user_activity(
+    user_id: str,
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> StudentActivityResponse:
+    """Read-only per-student drill-down: identity + login activity plus study aggregates
+    (per-day answers, per-section accuracy, recent mock attempts) for the trailing `days`
+    window. Aggregates only — no raw answer text, no password/session hashes."""
+    try:
+        return build_student_activity(db, user_id, days)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))

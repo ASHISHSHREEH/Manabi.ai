@@ -60,6 +60,49 @@ export interface AdminMfa {
   otpauth_uri: string;
 }
 
+export interface StudentActivityDay {
+  date: string;
+  answered: number;
+  correct: number;
+}
+
+export interface StudentActivitySection {
+  exam_code: string;
+  section: string;
+  attempts: number;
+  correct: number;
+  accuracy_pct: number;
+}
+
+export interface StudentMockAttemptItem {
+  exam_code: string;
+  mode: string;
+  status: string;
+  started_at: string;
+  submitted_at: string | null;
+  scaled_score: number | null;
+  max_score: number | null;
+  passed: boolean | null;
+  accuracy_pct: number | null;
+}
+
+export interface StudentActivity {
+  id: string;
+  email: string;
+  display_name: string;
+  role: string;
+  created_at: string;
+  last_login_at: string | null;
+  window_days: number;
+  total_answered: number;
+  total_correct: number;
+  accuracy_pct: number;
+  activity_by_day: StudentActivityDay[];
+  sections: StudentActivitySection[];
+  recent_mocks: StudentMockAttemptItem[];
+  generated_at: string;
+}
+
 export interface AdminQuestionOption {
   id?: string | null;
   text: string;

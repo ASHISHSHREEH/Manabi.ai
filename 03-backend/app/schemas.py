@@ -373,6 +373,16 @@ class UpdatePlatformSettingsRequest(BaseModel):
     maintenance_mode: bool | None = None
     default_language: Literal["en", "ja", "ne"] | None = None
 
+    @field_validator("site_name")
+    @classmethod
+    def _strip_nonempty_site_name(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        trimmed = v.strip()
+        if not trimmed:
+            raise ValueError("site_name cannot be blank")
+        return trimmed
+
 
 class AdminActivityLogItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -462,6 +472,52 @@ class AdminAnalytics(BaseModel):
     registrations_by_day: list[AnalyticsRegistrationDay]
     top_sections: list[AnalyticsSection]
     guest_tracking_enabled: bool
+    generated_at: datetime
+
+
+class StudentActivityDay(BaseModel):
+    date: str
+    answered: int
+    correct: int
+
+
+class StudentActivitySection(BaseModel):
+    exam_code: str
+    section: str
+    attempts: int
+    correct: int
+    accuracy_pct: float
+
+
+class StudentMockAttemptItem(BaseModel):
+    exam_code: str
+    mode: str
+    status: str
+    started_at: datetime
+    submitted_at: datetime | None = None
+    scaled_score: int | None = None
+    max_score: int | None = None
+    passed: bool | None = None
+    accuracy_pct: float | None = None
+
+
+class StudentActivityResponse(BaseModel):
+    """Read-only per-student drill-down for the admin console. Exposes identity + login
+    activity and study aggregates only — never the student's password/session hashes or
+    raw answer text. All study figures are scoped to a single account."""
+    id: str
+    email: str
+    display_name: str
+    role: str
+    created_at: datetime
+    last_login_at: datetime | None = None
+    window_days: int
+    total_answered: int
+    total_correct: int
+    accuracy_pct: float
+    activity_by_day: list[StudentActivityDay]
+    sections: list[StudentActivitySection]
+    recent_mocks: list[StudentMockAttemptItem]
     generated_at: datetime
 
 

@@ -65,12 +65,9 @@ def build_analytics(db: Session, days: int) -> AdminAnalytics:
 
     # --- Mock attempts ---
     attempts = db.scalars(select(ExamAttempt)).all()
-    mock_started = sum(1 for at in attempts if _as_utc(at.started_at) >= cutoff)
-    mock_completed = sum(
-        1
-        for at in attempts
-        if at.submitted_at is not None and _as_utc(at.submitted_at) >= cutoff
-    )
+    started_in_window = [at for at in attempts if _as_utc(at.started_at) >= cutoff]
+    mock_started = len(started_in_window)
+    mock_completed = sum(1 for at in started_in_window if at.submitted_at is not None)
     completion_rate = (
         round(mock_completed / mock_started * 100, 1) if mock_started > 0 else 0.0
     )

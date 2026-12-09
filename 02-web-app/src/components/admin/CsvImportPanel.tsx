@@ -20,10 +20,21 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
   const fileRef = useRef<HTMLInputElement>(null);
 
   async function downloadTemplate() {
+    setError("");
     try {
       const res = await fetch(`${API_BASE}/api/v1/admin/questions/import/template`, {
         headers: { Authorization: `Bearer ${token}` },
       });
+      if (!res.ok) {
+        let detail = `Download failed (${res.status})`;
+        try {
+          const body = (await res.json()) as { detail?: string };
+          if (body?.detail) detail = body.detail;
+        } catch {
+          /* non-json */
+        }
+        throw new Error(detail);
+      }
       const text = await res.text();
       const blob = new Blob([text], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -32,16 +43,25 @@ export function CsvImportPanel({ token, onImported, onClose }: CsvImportPanelPro
       a.download = "manabi-question-template.csv";
       a.click();
       URL.revokeObjectURL(url);
-    } catch {
-      setError("Could not download the template.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not download the template.");
     }
   }
 
   function onFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    if (file.size > 5_000_000) {
+      setError("CSV file is too large (max 5 MB).");
+      return;
+    }
     const reader = new FileReader();
-    reader.onload = () => setCsv(String(reader.result ?? ""));
+    reader.onload = () => {
+      setError("");
+      setResult(null);
+      setCsv(String(reader.result ?? ""));
+    };
     reader.readAsText(file);
   }
 

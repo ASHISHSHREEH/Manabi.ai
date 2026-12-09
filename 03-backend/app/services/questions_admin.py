@@ -37,6 +37,8 @@ CSV_COLUMNS = [
     "correct",
 ]
 _CHOICE_COLS = [("choice_a", "A"), ("choice_b", "B"), ("choice_c", "C"), ("choice_d", "D")]
+_ALLOWED_EXAMS = {"JFT", "N5", "N4", "N3", "N2", "N1"}
+_ALLOWED_SECTIONS = {"vocabulary", "grammar", "reading", "listening"}
 
 
 def _one_correct(options) -> bool:
@@ -256,8 +258,12 @@ def import_csv(db: Session, *, actor, csv_text: str, commit: bool) -> CsvImportR
 
         if not exam_code:
             row_errors.append("exam_code is required")
+        elif exam_code not in _ALLOWED_EXAMS:
+            row_errors.append(f"exam_code must be one of: {', '.join(sorted(_ALLOWED_EXAMS))}")
         if not section:
             row_errors.append("section is required")
+        elif section not in _ALLOWED_SECTIONS:
+            row_errors.append(f"section must be one of: {', '.join(sorted(_ALLOWED_SECTIONS))}")
         if not prompt:
             row_errors.append("prompt is required")
 

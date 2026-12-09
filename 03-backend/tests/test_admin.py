@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -13,7 +14,7 @@ sys.path.insert(0, str(BACKEND_ROOT))
 
 from app.database import Base, get_db
 from app.main import app
-from app.models import AdminActivityLog, User
+from app.models import AdminActivityLog, ExamAttempt, User
 from app.services.admin import create_admin_account
 from app.services.seeder import bootstrap_database
 from app.services.totp import generate_totp_secret, totp_now
@@ -362,6 +363,71 @@ def test_analytics_denied_for_non_admin(env):
     assert client.get(
         "/api/v1/admin/analytics", headers={"Authorization": f"Bearer {token}"}
     ).status_code == 403
+
+
+def _first_question_id(client, hdr) -> str:
+    # The seeder loads the real question bank, so the admin list always has rows.
+    return client.get("/api/v1/admin/questions?limit=1", headers=hdr).json()["items"][0]["id"]
+
+
+def test_student_activity_returns_data(env):
+    client, Session = env
+    # A student signs up, then records one answer via the self-service progress endpoint.
+    student_token = _student_token(client, email="active@manabi.jp")
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    shdr = {"Authorization": f"Bearer {student_token}"}
+
+    qid = _first_question_id(client, hdr)
+    today = datetime.now(timezone.utc).date().isoformat()
+    rec = client.post(
+        "/api/v1/progress/answer",
+        headers=shdr,
+        json={"question_id": qid, "is_correct": True, "date_key": today},
+    )
+    assert rec.status_code == 200, rec.text
+
+    target_id = _find_user_id(client, hdr, "active@manabi.jp")
+    r = client.get(f"/api/v1/admin/users/{target_id}/activity?days=30", headers=hdr)
+    assert r.status_code == 200, r.text
+    data = r.json()
+
+    # Identity echoes the student (no password/session hashes anywhere in the payload).
+    assert data["id"] == target_id
+    assert data["email"] == "active@manabi.jp"
+    assert data["role"] == "student"
+    assert "password_hash" not in str(data) and "token_hash" not in str(data)
+
+    # One bucket per day in the window, oldest -> newest, ending today (UTC).
+    assert data["window_days"] == 30
+    assert len(data["activity_by_day"]) == 30
+    assert data["activity_by_day"][-1]["date"] == today
+
+    # Totals reflect the single recorded (correct) answer.
+    assert data["total_answered"] == 1
+    assert data["total_correct"] == 1
+    assert data["accuracy_pct"] == 100.0
+    # And the per-section rollup captured it too.
+    assert any(s["attempts"] >= 1 for s in data["sections"])
+
+
+def test_student_activity_denied_for_non_admin(env):
+    client, Session = env
+    # Guest: no token -> 401
+    assert client.get("/api/v1/admin/users/anything/activity").status_code == 401
+    # Student bearer -> 403
+    token = _student_token(client)
+    assert client.get(
+        "/api/v1/admin/users/anything/activity",
+        headers={"Authorization": f"Bearer {token}"},
+    ).status_code == 403
+
+
+def test_student_activity_unknown_user_returns_404(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert client.get("/api/v1/admin/users/no-such-id/activity", headers=hdr).status_code == 404
 
 
 def _find_user_id(client, hdr, email: str) -> str:
@@ -787,3 +853,55 @@ def test_self_service_settings_payload_is_bounded(env):
     assert client.patch(
         "/api/v1/progress/settings", headers=hdr, json={"exam_dates": {"N2": "2027-07-04"}}
     ).status_code == 200
+
+
+def test_question_csv_import_rejects_unknown_exam_or_section(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    csv_text = (
+        "exam_code,section,topic_tag,prompt,explanation,source,choice_a,choice_b,choice_c,choice_d,correct\n"
+        "N4S,vocab,general,Bad exam/section prompt,expl,src,aa,bb,cc,dd,A\n"
+    )
+    r = client.post("/api/v1/admin/questions/import", headers=hdr, json={"csv_text": csv_text, "commit": True})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["error_rows"] == 1
+    assert body["committed"] is False
+    assert body["imported"] == 0
+
+
+def test_platform_settings_rejects_blank_site_name(env):
+    client, Session = env
+    token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {token}"}
+    assert client.put("/api/v1/admin/settings", headers=hdr, json={"site_name": "   "}).status_code == 422
+
+
+def test_analytics_completion_rate_bounded_with_older_attempt(env):
+    client, Session = env
+    _student_token(client, email="cohort@manabi.jp")
+    admin_token, _ = _admin_login(client, Session)
+    hdr = {"Authorization": f"Bearer {admin_token}"}
+    with Session() as db:
+        u = db.scalar(select(User).where(User.email == "cohort@manabi.jp"))
+        old_start = datetime.now(timezone.utc) - timedelta(days=40)
+        recent_submit = datetime.now(timezone.utc) - timedelta(days=1)
+        db.add(
+            ExamAttempt(
+                user_id=u.id,
+                exam_code="N4",
+                mode="full",
+                status="submitted",
+                question_snapshot_json=[],
+                duration_sec=1800,
+                started_at=old_start,
+                expires_at=old_start + timedelta(minutes=30),
+                submitted_at=recent_submit,
+            )
+        )
+        db.commit()
+
+    data = client.get("/api/v1/admin/analytics?days=7", headers=hdr).json()
+    assert 0.0 <= data["completion_rate"] <= 100.0
+    assert data["mock_completed"] <= data["mock_started"]

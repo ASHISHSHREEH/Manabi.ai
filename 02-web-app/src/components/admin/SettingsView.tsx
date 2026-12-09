@@ -81,6 +81,10 @@ export function SettingsView({ token }: SettingsViewProps) {
 
   async function handleSave() {
     if (!form) return;
+    if (!form.site_name.trim()) {
+      setError("Website name cannot be blank.");
+      return;
+    }
     // Enabling maintenance mode locks students out — confirm the sensitive change.
     if (
       form.maintenance_mode &&

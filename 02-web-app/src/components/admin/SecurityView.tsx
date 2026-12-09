@@ -29,6 +29,7 @@ export function SecurityView({ token }: SecurityViewProps) {
       const d = await adminRequest<AdminMfa>("/api/v1/admin/me/mfa", token, {
         method: "POST",
         body: JSON.stringify({ mfa_code: code.trim() }),
+        skipAuthRedirect: true,
       });
       setMfa(d);
     } catch (err) {

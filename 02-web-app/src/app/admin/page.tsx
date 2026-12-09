@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE } from "@/lib/apiBase";
+import { setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
 import { AuditLogsView } from "@/components/admin/AuditLogsView";
@@ -9,6 +10,7 @@ import { OverviewView } from "@/components/admin/OverviewView";
 import { QuestionsView } from "@/components/admin/QuestionsView";
 import { SecurityView } from "@/components/admin/SecurityView";
 import { SettingsView } from "@/components/admin/SettingsView";
+import { StudentActivityView } from "@/components/admin/StudentActivityView";
 import { UsersView } from "@/components/admin/UsersView";
 import { IMPLEMENTED_KEYS } from "@/components/admin/adminNav";
 import type {
@@ -107,13 +109,26 @@ export default function AdminPage() {
     }
   }, []);
 
-  // Restore a saved admin session on load.
+  // Restore a saved admin session on load and handle mid-session 401/403 expiry in sub-views.
   useEffect(() => {
+    setAdminUnauthorizedHandler((status) => {
+      localStorage.removeItem(ADMIN_TOKEN_KEY);
+      setToken(null);
+      setIdentity(null);
+      setUsers([]);
+      setOverview(null);
+      setError(
+        status === 403
+          ? "That account is not an admin."
+          : "Session expired — please sign in again.",
+      );
+    });
     const saved = localStorage.getItem(ADMIN_TOKEN_KEY);
     if (saved) {
       setToken(saved);
       loadConsole(saved);
     }
+    return () => setAdminUnauthorizedHandler(null);
   }, [loadConsole]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -265,6 +280,9 @@ export default function AdminPage() {
           selfId={identity.id}
           onRefresh={() => loadConsole(token)}
         />
+      )}
+      {view === "student-activity" && token && (
+        <StudentActivityView token={token} users={users} />
       )}
       {view === "settings" && token && <SettingsView token={token} />}
       {view === "usage" && token && <AnalyticsView token={token} />}

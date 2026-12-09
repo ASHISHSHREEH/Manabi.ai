@@ -25,7 +25,12 @@ function formatWhen(iso: string): string {
 
 function toCsv(rows: AdminActivityLogItem[]): string {
   const header = ["time", "actor", "action", "resource_type", "resource_id", "summary"];
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  // Neutralize leading spreadsheet formula characters (=, +, -, @, tab, CR) so exported
+  // user-supplied text (e.g. display_name inside summary) cannot execute in Excel/Sheets.
+  const esc = (v: string) => {
+    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
   const lines = rows.map((r) =>
     [
       r.created_at,
