@@ -321,6 +321,10 @@ class AdminIdentity(BaseModel):
     email: str
     display_name: str
     role: str
+    # Fine-grained admin tier + the resolved capability keys, so the console can disable
+    # controls the current admin isn't allowed to use. NULL admin_role surfaces as "owner".
+    admin_role: str | None = None
+    permissions: list[str] = []
 
 
 class AdminUserItem(BaseModel):
@@ -335,6 +339,25 @@ class AdminUserItem(BaseModel):
     last_login_at: datetime | None = None
     total_logins: int = 0
     active_sessions: int = 0
+    # Admin tier (null for students, and for pre-RBAC admins where it means "owner").
+    admin_role: str | None = None
+
+
+class SetAdminRoleRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    admin_role: Literal["owner", "manager", "editor", "analyst"]
+
+
+class AdminRoleInfo(BaseModel):
+    role: str
+    label: str
+    permissions: list[str]
+
+
+class AdminRolesCatalog(BaseModel):
+    """The RBAC role catalogue for the admin UI's permission matrix."""
+    roles: list[AdminRoleInfo]
+    all_permissions: list[str]
 
 
 class AdminOverviewExamCount(BaseModel):
@@ -480,6 +503,98 @@ class AdminAnalytics(BaseModel):
     generated_at: datetime
 
 
+class LearningSectionMastery(BaseModel):
+    section: str
+    attempts: int
+    correct: int
+    accuracy_pct: float
+
+
+class HardestQuestion(BaseModel):
+    question_id: str
+    exam_code: str
+    section: str
+    prompt: str
+    seen: int
+    correct: int
+    accuracy_pct: float
+
+
+class LearningDayPoint(BaseModel):
+    date: str
+    answered: int
+    correct: int
+    accuracy_pct: float
+
+
+class MockPassRate(BaseModel):
+    exam_code: str
+    attempts: int
+    completed: int
+    passed: int
+    pass_rate_pct: float
+
+
+class AdminLearningAnalytics(BaseModel):
+    """Learning-outcome analytics (distinct from usage analytics): how well students are
+    actually doing. All figures are cross-student aggregates from real tables — never an
+    individual's private answers. 'Hardest questions' ranks by cross-student accuracy on
+    questions seen enough times to be meaningful."""
+    window_days: int
+    total_answered: int
+    total_correct: int
+    overall_accuracy_pct: float
+    mock_completed: int
+    mock_passed: int
+    overall_pass_rate_pct: float
+    min_attempts_for_hardest: int
+    section_mastery: list[LearningSectionMastery]
+    hardest_questions: list[HardestQuestion]
+    accuracy_by_day: list[LearningDayPoint]
+    pass_rate_by_exam: list[MockPassRate]
+    generated_at: datetime
+
+
+class MockExamStat(BaseModel):
+    exam_code: str
+    exam_name: str
+    started: int
+    completed: int
+    in_progress: int
+    completion_rate: float
+    passed: int
+    pass_rate: float
+    avg_scaled_score: float | None = None
+    avg_accuracy_pct: float | None = None
+
+
+class MockRecentAttempt(BaseModel):
+    id: str
+    exam_code: str
+    student_email: str
+    student_name: str
+    mode: str
+    status: str
+    started_at: datetime
+    submitted_at: datetime | None = None
+    scaled_score: int | None = None
+    max_score: int | None = None
+    passed: bool | None = None
+    accuracy_pct: float | None = None
+
+
+class AdminMockOverview(BaseModel):
+    """Admin oversight of mock examinations — per-exam attempt/completion/pass aggregates
+    plus the most recent attempts across all students. Derived from exam_attempts +
+    exam_results; blueprints (sections, pass rules) live in the Levels view."""
+    window_days: int
+    total_attempts: int
+    total_completed: int
+    exams: list[MockExamStat]
+    recent: list[MockRecentAttempt]
+    generated_at: datetime
+
+
 class StudentActivityDay(BaseModel):
     date: str
     answered: int
@@ -612,6 +727,72 @@ class CsvImportResult(BaseModel):
     duplicate_ids: list[str]
     committed: bool
     imported: int
+
+
+class AnnouncementItem(BaseModel):
+    """One announcement as the admin console sees it — full state including drafts and the
+    publish window."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    title: str
+    body: str
+    level: str
+    is_published: bool
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime | None = None
+    created_by: str | None = None
+    updated_by: str | None = None
+
+
+class AnnouncementUpsertRequest(BaseModel):
+    """Create or replace an announcement. extra='forbid' so no unknown/privileged keys slip
+    through; the service enforces a valid level and a sane start/end window."""
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(min_length=1, max_length=200)
+    body: str = Field(default="", max_length=8000)
+    level: Literal["info", "warning", "success"] = "info"
+    is_published: bool = False
+    starts_at: datetime | None = None
+    ends_at: datetime | None = None
+
+    @field_validator("title")
+    @classmethod
+    def _strip_title(cls, v: str) -> str:
+        trimmed = v.strip()
+        if not trimmed:
+            raise ValueError("title cannot be blank")
+        return trimmed
+
+
+class SetPublishedRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    is_published: bool
+
+
+class PublicAnnouncement(BaseModel):
+    """The answer-free, student-facing shape — only what a student needs to render a
+    banner. Draft/window fields and author identity are intentionally omitted."""
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    title: str
+    body: str
+    level: str
+    starts_at: datetime | None = None
+
+
+class PageContentItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    key: str
+    value: str
+    updated_at: datetime | None = None
+    updated_by: str | None = None
+
+
+class UpdatePageContentRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    value: str = Field(default="", max_length=20_000)
 
 
 class StudentProgressSnapshotResponse(BaseModel):

@@ -36,6 +36,10 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     role: Mapped[str] = mapped_column(String(24), nullable=False, default="student")
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Fine-grained admin tier, meaningful only when role == "admin". NULL is treated as
+    # "owner" (full access) so every pre-RBAC admin keeps all capabilities — roles only ever
+    # REMOVE abilities, never silently grant them. See app/services/permissions.py.
+    admin_role: Mapped[str | None] = mapped_column(String(24), nullable=True)
     # TOTP multi-factor auth (required for admin accounts; optional for students).
     mfa_secret: Mapped[str | None] = mapped_column(String(64), nullable=True)
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
@@ -307,6 +311,40 @@ class PlatformSettings(Base):
     guest_access_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     maintenance_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     default_language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class Announcement(Base):
+    """Admin-authored announcement shown to students. An announcement is visible to the
+    student app only when ``is_published`` is true AND the current time is within the
+    optional ``starts_at``/``ends_at`` window (either bound may be null = open-ended).
+    Unpublished rows are drafts; retiring an announcement is a soft toggle, not a delete.
+    This is content, not authoritative scoring data — safe to serve to guests."""
+    __tablename__ = "announcements"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # Visual tone the student UI renders: "info" | "warning" | "success".
+    level: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
+    is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class PageContent(Base):
+    """Admin-editable snippets of app page copy, addressed by a stable string ``key``
+    (e.g. "landing.hero.title"). A simple key -> value store so marketing/info copy can be
+    changed without a deploy. Not wired to the student app yet — admin authoring only."""
+    __tablename__ = "page_content"
+
+    key: Mapped[str] = mapped_column(String(100), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, nullable=False, default="")
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
 

@@ -5,9 +5,15 @@ import { API_BASE } from "@/lib/apiBase";
 import { setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
+import { AnnouncementsView } from "@/components/admin/AnnouncementsView";
 import { AuditLogsView } from "@/components/admin/AuditLogsView";
+import { LearningAnalyticsView } from "@/components/admin/LearningAnalyticsView";
+import { LevelsView } from "@/components/admin/LevelsView";
+import { MockExamsView } from "@/components/admin/MockExamsView";
+import { PageContentView } from "@/components/admin/PageContentView";
 import { OverviewView } from "@/components/admin/OverviewView";
 import { QuestionsView } from "@/components/admin/QuestionsView";
+import { RolesView } from "@/components/admin/RolesView";
 import { SecurityView } from "@/components/admin/SecurityView";
 import { SettingsView } from "@/components/admin/SettingsView";
 import { SystemHealthView } from "@/components/admin/SystemHealthView";
@@ -301,6 +307,15 @@ export default function AdminPage() {
           onRefresh={() => loadConsole(token)}
         />
       )}
+      {view === "roles" && token && (
+        <RolesView
+          token={token}
+          users={users}
+          selfId={identity.id}
+          canManage={(identity.permissions ?? []).includes("admins.manage")}
+          onRefresh={() => loadConsole(token)}
+        />
+      )}
       {view === "student-activity" && token && (
         <StudentActivityView
           token={token}
@@ -319,9 +334,14 @@ export default function AdminPage() {
       )}
       {view === "settings" && token && <SettingsView token={token} />}
       {view === "usage" && token && <AnalyticsView token={token} />}
+      {view === "learning" && token && <LearningAnalyticsView token={token} />}
+      {view === "levels" && token && <LevelsView token={token} />}
+      {view === "mock" && token && <MockExamsView token={token} />}
       {view === "audit-logs" && token && <AuditLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}
       {view === "questions" && token && <QuestionsView token={token} />}
+      {view === "announcements" && token && <AnnouncementsView token={token} />}
+      {view === "page-content" && token && <PageContentView token={token} />}
       {view === "health" && token && <SystemHealthView token={token} />}
     </AdminShell>
   );

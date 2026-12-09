@@ -7,6 +7,19 @@ export interface AdminIdentity {
   email: string;
   display_name: string;
   role: string;
+  admin_role?: string | null;
+  permissions?: string[];
+}
+
+export interface AdminRoleInfo {
+  role: string;
+  label: string;
+  permissions: string[];
+}
+
+export interface AdminRolesCatalog {
+  roles: AdminRoleInfo[];
+  all_permissions: string[];
 }
 
 export interface AdminUser {
@@ -19,6 +32,7 @@ export interface AdminUser {
   last_login_at: string | null;
   total_logins: number;
   active_sessions: number;
+  admin_role?: string | null;
 }
 
 export interface AdminOverviewExamCount {
@@ -58,6 +72,113 @@ export interface AdminMfa {
   email: string;
   mfa_secret: string;
   otpauth_uri: string;
+}
+
+export interface ExamSectionQuota {
+  section: string;
+  label: string;
+  target_count: number;
+  available_count: number;
+  duration_sec: number;
+  min_scaled_score: number | null;
+  max_scaled_score: number | null;
+}
+
+export interface ExamCatalogItem {
+  code: string;
+  name: string;
+  scoring_model: string;
+  pass_total: number;
+  max_score: number;
+  duration_sec: number;
+  total_available: number;
+  pass_rule_summary: string;
+  sections: ExamSectionQuota[];
+}
+
+export interface MockExamStat {
+  exam_code: string;
+  exam_name: string;
+  started: number;
+  completed: number;
+  in_progress: number;
+  completion_rate: number;
+  passed: number;
+  pass_rate: number;
+  avg_scaled_score: number | null;
+  avg_accuracy_pct: number | null;
+}
+
+export interface MockRecentAttempt {
+  id: string;
+  exam_code: string;
+  student_email: string;
+  student_name: string;
+  mode: string;
+  status: string;
+  started_at: string;
+  submitted_at: string | null;
+  scaled_score: number | null;
+  max_score: number | null;
+  passed: boolean | null;
+  accuracy_pct: number | null;
+}
+
+export interface AdminMockOverview {
+  window_days: number;
+  total_attempts: number;
+  total_completed: number;
+  exams: MockExamStat[];
+  recent: MockRecentAttempt[];
+  generated_at: string;
+}
+
+export interface LearningSectionMastery {
+  section: string;
+  attempts: number;
+  correct: number;
+  accuracy_pct: number;
+}
+
+export interface HardestQuestion {
+  question_id: string;
+  exam_code: string;
+  section: string;
+  prompt: string;
+  seen: number;
+  correct: number;
+  accuracy_pct: number;
+}
+
+export interface LearningDayPoint {
+  date: string;
+  answered: number;
+  correct: number;
+  accuracy_pct: number;
+}
+
+export interface MockPassRate {
+  exam_code: string;
+  attempts: number;
+  completed: number;
+  passed: number;
+  pass_rate_pct: number;
+}
+
+export interface AdminLearningAnalytics {
+  window_days: number;
+  total_answered: number;
+  total_correct: number;
+  overall_accuracy_pct: number;
+  mock_completed: number;
+  mock_passed: number;
+  overall_pass_rate_pct: number;
+  min_attempts_for_hardest: number;
+  section_mastery: LearningSectionMastery[];
+  hardest_questions: HardestQuestion[];
+  accuracy_by_day: LearningDayPoint[];
+  pass_rate_by_exam: MockPassRate[];
+  generated_at: string;
 }
 
 export interface StudentActivityDay {
@@ -166,6 +287,27 @@ export interface AdminActivityLogItem {
 export interface AdminActivityLogPage {
   items: AdminActivityLogItem[];
   total: number;
+}
+
+export interface AdminAnnouncement {
+  id: string;
+  title: string;
+  body: string;
+  level: "info" | "warning" | "success";
+  is_published: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  created_at: string;
+  updated_at: string | null;
+  created_by: string | null;
+  updated_by: string | null;
+}
+
+export interface AdminPageContentItem {
+  key: string;
+  value: string;
+  updated_at: string | null;
+  updated_by: string | null;
 }
 
 export interface AnalyticsDayPoint {

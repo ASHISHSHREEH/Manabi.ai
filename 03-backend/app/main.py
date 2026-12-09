@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db
-from app.routers import admin, attempts, auth, exams, mistakes, practice, progress
+from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress
 from app.services.seeder import bootstrap_database
 
 
@@ -28,6 +28,9 @@ def _ensure_runtime_columns() -> None:
     if "mfa_last_step" not in user_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN mfa_last_step INTEGER"))
+    if "admin_role" not in user_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN admin_role VARCHAR(24)"))
 
     attempt_cols = {c["name"] for c in insp.get_columns("exam_attempts")}
     if "paused_remaining_sec" not in attempt_cols:
@@ -95,6 +98,7 @@ app.include_router(attempts.router)
 app.include_router(mistakes.router)
 app.include_router(progress.router)
 app.include_router(practice.router)
+app.include_router(content.router)
 app.include_router(admin.router)
 
 

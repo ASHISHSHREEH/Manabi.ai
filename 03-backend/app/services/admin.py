@@ -144,6 +144,44 @@ def revoke_admin(db: Session, *, actor: User, target_id: str) -> User:
     return target
 
 
+def set_admin_role(db: Session, *, actor: User, target_id: str, admin_role: str) -> User:
+    """Change an admin account's RBAC tier. Guards: target must be an admin, you cannot
+    change your own tier (so you can't accidentally strip your own admin-management rights),
+    and the platform must always keep at least one full-access 'owner'. Audited."""
+    from app.services.permissions import ADMIN_ROLES, count_owners, effective_role
+
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    if target.role != "admin":
+        raise ValueError("That account is not an admin")
+    if admin_role not in ADMIN_ROLES:
+        raise ValueError("Unknown admin role")
+    if target.id == actor.id:
+        raise ValueError("You cannot change your own admin role")
+
+    old_role = effective_role(target)
+    # Demoting the (or an) owner: make sure someone else can still manage admins.
+    if old_role == "owner" and admin_role != "owner" and count_owners(db, exclude_id=target.id) < 1:
+        raise ValueError("Cannot remove the last owner — promote another owner first")
+
+    target.admin_role = admin_role
+    # A tier change alters privileges, so cut live sessions: the next request re-reads the
+    # new role rather than trusting a token minted under the old one.
+    revoke_live_sessions(db, target.id)
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.set_admin_role",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"Changed admin role of {target.email}: {old_role!r} → {admin_role!r}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target
+
+
 def set_user_active(db: Session, *, actor: User, target_id: str, is_active: bool) -> User:
     """Suspend or re-activate an account. Guards: you cannot change your own status, and
     you cannot suspend the last active admin. Suspending also revokes the account's live

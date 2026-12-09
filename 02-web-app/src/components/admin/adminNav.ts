@@ -25,7 +25,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     group: "User Management",
     items: [
       { key: "users", label: "Users & Accounts" },
-      { key: "roles", label: "Roles & Permissions", soon: true },
+      { key: "roles", label: "Roles & Permissions" },
       { key: "support", label: "Student Support" },
       { key: "student-activity", label: "Student Activity" },
     ],
@@ -33,16 +33,16 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   {
     group: "Content",
     items: [
-      { key: "page-content", label: "Page Content", soon: true },
-      { key: "announcements", label: "Announcements", soon: true },
+      { key: "announcements", label: "Announcements" },
+      { key: "page-content", label: "Page Content" },
       { key: "questions", label: "Question Bank" },
     ],
   },
   {
     group: "Exams",
     items: [
-      { key: "levels", label: "JLPT / JFT Levels", soon: true },
-      { key: "mock", label: "Mock Examinations", soon: true },
+      { key: "levels", label: "JLPT / JFT Levels" },
+      { key: "mock", label: "Mock Examinations" },
     ],
   },
   {
@@ -57,7 +57,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     group: "Analytics",
     items: [
       { key: "usage", label: "Usage Analytics" },
-      { key: "learning", label: "Learning Analytics", soon: true },
+      { key: "learning", label: "Learning Analytics" },
     ],
   },
   {

@@ -21,6 +21,8 @@ from app.schemas import (
     AdminActivityLogPage,
     AdminAnalytics,
     AdminIdentity,
+    AdminLearningAnalytics,
+    AdminMockOverview,
     AdminOverview,
     AdminOverviewExamCount,
     AdminUserItem,
@@ -29,24 +31,48 @@ from app.schemas import (
     AdminQuestionDetail,
     AdminQuestionListItem,
     AdminQuestionPage,
+    AdminRoleInfo,
+    AdminRolesCatalog,
+    AnnouncementItem,
+    AnnouncementUpsertRequest,
     ArchiveQuestionRequest,
     CsvImportRequest,
     CsvImportResult,
     GrantAdminResponse,
+    PageContentItem,
     PlatformSettingsResponse,
     QuestionUpsertRequest,
+    SetAdminRoleRequest,
+    SetPublishedRequest,
     SetUserActiveRequest,
     StudentActivityResponse,
+    UpdatePageContentRequest,
     UpdatePlatformSettingsRequest,
     UpdateUserProfileRequest,
 )
 from app.services.admin import (
     grant_admin,
     revoke_admin,
+    set_admin_role,
     set_user_active,
     update_user_profile,
 )
+from app.services import permissions as perms
 from app.services.admin_analytics import build_analytics
+from app.services.learning_analytics import build_learning_analytics
+from app.services.mock_admin import build_mock_overview
+from app.services.announcements import (
+    create_announcement,
+    delete_announcement,
+    list_announcements,
+    set_published,
+    update_announcement,
+)
+from app.services.page_content import (
+    PAGE_CONTENT_KEYS,
+    list_page_content,
+    update_page_content,
+)
 from app.services.auth import get_current_admin, utcnow
 from app.services.student_activity import build_student_activity
 from app.services.questions_admin import (
@@ -78,6 +104,16 @@ router = APIRouter(
 )
 
 
+def _require_user_target_permission(admin: User, db: Session, target_id: str) -> None:
+    """Acting on another ADMIN account (suspend/rename) needs admins.manage; acting on a
+    student needs users.manage. Unknown target falls back to the stricter student check."""
+    target = db.get(User, target_id)
+    if target is not None and target.role == "admin":
+        perms.require(admin, perms.PERM_ADMINS)
+    else:
+        perms.require(admin, perms.PERM_USERS)
+
+
 @router.get("/me", response_model=AdminIdentity)
 def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
     """Identity probe for the admin console — also the canary that authorization,
@@ -87,6 +123,8 @@ def admin_me(admin: User = Depends(get_current_admin)) -> AdminIdentity:
         email=admin.email,
         display_name=admin.display_name,
         role=admin.role,
+        admin_role=perms.effective_role(admin),
+        permissions=sorted(perms.permissions_for(admin)),
     )
 
 
@@ -161,6 +199,7 @@ def write_settings(
     """Apply a partial settings update. Only supplied fields change; the diff is written
     to the append-only admin audit log. Validation (lengths, allowed languages, no stray
     keys) happens at the schema layer before anything touches the DB."""
+    perms.require(admin, perms.PERM_SETTINGS)
     return update_settings(
         db, changes=payload.model_dump(exclude_unset=True), actor=admin
     )
@@ -175,6 +214,7 @@ def grant_admin_route(
     """Promote an existing account to admin. Returns a one-time TOTP enrolment secret +
     otpauth URI for the new admin's authenticator. Only admins can call this (router-level
     dependency); the action is audit-logged."""
+    perms.require(admin, perms.PERM_ADMINS)
     try:
         target, secret, uri = grant_admin(db, actor=admin, target_id=user_id)
     except ValueError as exc:
@@ -189,6 +229,7 @@ def revoke_admin_route(
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
     """Demote an admin back to student. Cannot revoke yourself or the last active admin."""
+    perms.require(admin, perms.PERM_ADMINS)
     try:
         revoke_admin(db, actor=admin, target_id=user_id)
     except ValueError as exc:
@@ -205,8 +246,43 @@ def user_set_status(
 ) -> dict[str, bool]:
     """Suspend or re-activate an account. Can't change your own; can't suspend the last
     active admin. Suspending revokes the account's live sessions immediately."""
+    _require_user_target_permission(admin, db, user_id)
     try:
         set_user_active(db, actor=admin, target_id=user_id, is_active=payload.is_active)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"ok": True}
+
+
+@router.get("/roles", response_model=AdminRolesCatalog)
+def roles_catalog() -> AdminRolesCatalog:
+    """The RBAC role catalogue (role -> permissions) for the admin UI's permission matrix.
+    Any admin may read it; changing an account's role needs admins.manage."""
+    return AdminRolesCatalog(
+        roles=[
+            AdminRoleInfo(
+                role=role,
+                label=perms.ROLE_LABELS.get(role, role),
+                permissions=sorted(perm_set),
+            )
+            for role, perm_set in perms.ADMIN_ROLES.items()
+        ],
+        all_permissions=sorted(perms.ALL_PERMS),
+    )
+
+
+@router.post("/users/{user_id}/admin-role")
+def user_set_admin_role(
+    user_id: str,
+    payload: SetAdminRoleRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """Change an admin account's RBAC tier. Requires admins.manage. Can't change your own,
+    and the platform must keep at least one owner."""
+    perms.require(admin, perms.PERM_ADMINS)
+    try:
+        set_admin_role(db, actor=admin, target_id=user_id, admin_role=payload.admin_role)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True}
@@ -220,6 +296,7 @@ def user_update_profile(
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
     """Edit an account's display name."""
+    _require_user_target_permission(admin, db, user_id)
     try:
         update_user_profile(db, actor=admin, target_id=user_id, display_name=payload.display_name)
     except ValueError as exc:
@@ -273,6 +350,7 @@ def questions_import(
     """Validate (and optionally commit) a CSV upload. With commit=false returns a dry-run
     report (row-level errors + duplicates). With commit=true, writes all rows in one
     transaction only if there are zero errors — a failed import never partially writes."""
+    perms.require(admin, perms.PERM_QUESTIONS)
     return import_csv(db, actor=admin, csv_text=payload.csv_text, commit=payload.commit)
 
 
@@ -292,6 +370,7 @@ def question_create(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
+    perms.require(admin, perms.PERM_QUESTIONS)
     try:
         question = create_question(db, actor=admin, data=payload)
     except ValueError as exc:
@@ -306,6 +385,7 @@ def question_update(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
+    perms.require(admin, perms.PERM_QUESTIONS)
     try:
         question = update_question(db, actor=admin, question_id=question_id, data=payload)
     except ValueError as exc:
@@ -320,6 +400,7 @@ def question_archive(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> AdminQuestionDetail:
+    perms.require(admin, perms.PERM_QUESTIONS)
     try:
         question = set_question_active(
             db, actor=admin, question_id=question_id, is_active=payload.is_active
@@ -335,6 +416,7 @@ def question_delete(
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> dict[str, bool]:
+    perms.require(admin, perms.PERM_QUESTIONS)
     try:
         delete_question(db, actor=admin, question_id=question_id)
     except ValueError as exc:
@@ -378,6 +460,95 @@ def list_activity_logs(
     )
 
 
+@router.get("/announcements", response_model=list[AnnouncementItem])
+def announcements_list(db: Session = Depends(get_db)) -> list[AnnouncementItem]:
+    """Every announcement, drafts included, newest first (admin view)."""
+    return [AnnouncementItem.model_validate(a) for a in list_announcements(db)]
+
+
+@router.post("/announcements", response_model=AnnouncementItem)
+def announcement_create(
+    payload: AnnouncementUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AnnouncementItem:
+    perms.require(admin, perms.PERM_CONTENT)
+    try:
+        row = create_announcement(db, actor=admin, data=payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return AnnouncementItem.model_validate(row)
+
+
+@router.put("/announcements/{announcement_id}", response_model=AnnouncementItem)
+def announcement_update(
+    announcement_id: str,
+    payload: AnnouncementUpsertRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AnnouncementItem:
+    perms.require(admin, perms.PERM_CONTENT)
+    try:
+        row = update_announcement(
+            db, actor=admin, announcement_id=announcement_id, data=payload
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return AnnouncementItem.model_validate(row)
+
+
+@router.post("/announcements/{announcement_id}/publish", response_model=AnnouncementItem)
+def announcement_set_published(
+    announcement_id: str,
+    payload: SetPublishedRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> AnnouncementItem:
+    perms.require(admin, perms.PERM_CONTENT)
+    try:
+        row = set_published(
+            db, actor=admin, announcement_id=announcement_id, is_published=payload.is_published
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return AnnouncementItem.model_validate(row)
+
+
+@router.delete("/announcements/{announcement_id}")
+def announcement_delete(
+    announcement_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    perms.require(admin, perms.PERM_CONTENT)
+    try:
+        delete_announcement(db, actor=admin, announcement_id=announcement_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return {"ok": True}
+
+
+@router.get("/page-content", response_model=list[PageContentItem])
+def page_content_list(db: Session = Depends(get_db)) -> list[PageContentItem]:
+    """The full catalogue of editable copy keys with current values (admin-only; not yet
+    surfaced to students)."""
+    return [PageContentItem.model_validate(p) for p in list_page_content(db)]
+
+
+@router.put("/page-content/{key:path}", response_model=PageContentItem)
+def page_content_update(
+    key: str,
+    payload: UpdatePageContentRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> PageContentItem:
+    perms.require(admin, perms.PERM_CONTENT)
+    if key not in PAGE_CONTENT_KEYS:
+        raise HTTPException(status_code=404, detail="Unknown page content key")
+    row = update_page_content(db, actor=admin, key=key, value=payload.value)
+    return PageContentItem.model_validate(row)
+
+
 @router.get("/analytics", response_model=AdminAnalytics)
 def analytics(
     db: Session = Depends(get_db),
@@ -386,6 +557,26 @@ def analytics(
     """Aggregate usage analytics for the trailing `days` window. Registered-student data
     only — see AdminAnalytics docstring for why guest usage isn't reported."""
     return build_analytics(db, days)
+
+
+@router.get("/learning-analytics", response_model=AdminLearningAnalytics)
+def learning_analytics(
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> AdminLearningAnalytics:
+    """Cross-student learning outcomes for the trailing `days` window: section mastery,
+    day-by-day accuracy, mock pass rates, and the hardest questions. Aggregates only."""
+    return build_learning_analytics(db, days)
+
+
+@router.get("/mock-exams", response_model=AdminMockOverview)
+def mock_overview(
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> AdminMockOverview:
+    """Per-exam mock attempt/completion/pass aggregates plus recent attempts for the
+    trailing `days` window."""
+    return build_mock_overview(db, days)
 
 
 @router.post("/me/mfa", response_model=AdminMfaResponse)
@@ -448,6 +639,7 @@ def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
                 last_login_at=last_login,
                 total_logins=len(user_sessions),
                 active_sessions=active,
+                admin_role=perms.effective_role(u) if u.role == "admin" else None,
             )
         )
     return items
