@@ -55,6 +55,7 @@ export function MockRunner({
   const [navFilter, setNavFilter] = useState<NavFilter>("all");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [saveLabel, setSaveLabel] = useState("Auto-save ready");
 
   const questionStartMsRef = useRef<number>(Date.now());
@@ -189,7 +190,7 @@ export function MockRunner({
         <div className="flex items-center gap-3">
           <button
             type="button"
-            onClick={onExitAttempt}
+            onClick={() => setExitConfirmOpen(true)}
             className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
           >
             Exit
@@ -455,6 +456,52 @@ export function MockRunner({
           </div>
         </aside>
       </div>
+
+      {/* Exit Confirmation — guards against a misclick dropping the student out */}
+      {exitConfirmOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div className="flex items-center gap-2.5 text-slate-900">
+              <AlertTriangle className="h-5 w-5 text-indigo-500" />
+              <h3 className="text-lg font-bold">Leave and resume later?</h3>
+            </div>
+            <p className="mt-2 text-sm text-slate-600">
+              Your answers are saved and the timer will pause. You can pick this mock back
+              up from the lobby for the next 24 hours. Your exam is <strong>not</strong>{" "}
+              submitted or graded yet.
+            </p>
+
+            <div className="mt-3 rounded-xl bg-slate-50 p-3 text-center text-sm font-medium text-slate-700">
+              <span className="tabular-nums">{formatTimer(remainingSec)}</span> will be
+              frozen · {answeredCount}/{questions.length} answered
+            </div>
+
+            <div className="mt-5 flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setExitConfirmOpen(false)}
+                className="cursor-pointer rounded-xl border border-slate-300 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Keep Taking Exam
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  onExitAttempt();
+                }}
+                className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+              >
+                Save &amp; Exit
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Screen C: Pre-Submit Confirmation Modal */}
       {confirmOpen && (
