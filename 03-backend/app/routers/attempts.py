@@ -18,7 +18,12 @@ from app.schemas import (
 from app.services.auth import get_current_user
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import (
+    abandon_attempt,
     build_result_response,
+    is_resumable,
+    pause_attempt,
+    remaining_seconds,
+    resume_attempt,
     save_student_answer,
     serialize_attempt_state,
     start_attempt,
@@ -73,6 +78,8 @@ def list_attempts(
                 scaled_score=res.scaled_score if res else None,
                 max_score=res.max_score if res else None,
                 passed=res.passed if res else None,
+                remaining_sec=remaining_seconds(a) if a.status == "in_progress" else None,
+                resumable=is_resumable(a),
                 started_at=a.started_at,
                 submitted_at=a.submitted_at,
             )
@@ -111,6 +118,51 @@ def get_attempt(
 ) -> AttemptStateResponse:
     attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
     return serialize_attempt_state(db, attempt)
+
+
+@router.post("/{attempt_id}/pause", response_model=AttemptStateResponse)
+def pause_mock_attempt(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AttemptStateResponse:
+    """Freeze the countdown when the student steps away (tab hidden, Exit, navigate
+    away). Idempotent and safe to fire from unload handlers."""
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
+    pause_attempt(db, attempt)
+    return serialize_attempt_state(db, attempt)
+
+
+@router.post("/{attempt_id}/resume", response_model=AttemptStateResponse)
+def resume_mock_attempt(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> AttemptStateResponse:
+    """Pick a paused mock back up. Re-arms the wall-clock from the frozen remaining
+    time. Refuses attempts that are already submitted or past the 24h resume window."""
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
+    if attempt.status != "in_progress":
+        raise HTTPException(status_code=409, detail="This mock has already been submitted.")
+    if not is_resumable(attempt):
+        raise HTTPException(
+            status_code=410,
+            detail="This mock can no longer be resumed — its time ran out or the 24h window closed.",
+        )
+    resume_attempt(db, attempt)
+    return serialize_attempt_state(db, attempt)
+
+
+@router.post("/{attempt_id}/abandon", status_code=204)
+def abandon_mock_attempt(
+    attempt_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> None:
+    """Discard an in-progress mock (student chose a fresh start). The row is kept for
+    history but removed from the resume flow."""
+    attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
+    abandon_attempt(db, attempt)
 
 
 @router.put("/{attempt_id}/answers/{question_id}", response_model=SaveAnswerResponse)

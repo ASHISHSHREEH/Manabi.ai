@@ -148,6 +148,7 @@ export interface MockAttemptState {
   mode: "full" | "section";
   section_filter?: string | null;
   status: string;
+  is_paused?: boolean;
   duration_sec: number;
   remaining_sec: number;
   started_at: string;
@@ -226,6 +227,8 @@ export interface MockAttemptHistoryItem {
   scaled_score?: number | null;
   max_score?: number | null;
   passed?: boolean | null;
+  remaining_sec?: number | null;
+  resumable?: boolean;
   started_at: string;
   submitted_at?: string | null;
 }

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
+  discardMockAttempt,
   fetchAttemptResults,
   fetchExamCatalog,
   fetchMockHistory,
+  pauseMockAttemptBeacon,
+  resumeMockAttempt,
   saveMockAnswer,
   startMockAttempt,
   submitMockAttempt,
@@ -48,7 +51,13 @@ export function MockExamView({
   const [activeResult, setActiveResult] = useState<MockAttemptResult | null>(null);
   const [loadingStart, setLoadingStart] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [resuming, setResuming] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+
+  // Tracks the live (unsubmitted) attempt id so we can freeze its clock if the student
+  // navigates away from the whole view. Cleared on submit/exit so a finished attempt is
+  // never re-paused on unmount.
+  const liveAttemptIdRef = useRef<string | null>(null);
 
   async function refreshLobbyData() {
     const [catalogRes, historyRes] = await Promise.all([
@@ -71,11 +80,23 @@ export function MockExamView({
   // Clear it on unmount (e.g. navigating away) so the bar reappears everywhere else.
   useEffect(() => {
     onAttemptActiveChange?.(activeAttempt !== null);
+    liveAttemptIdRef.current =
+      activeAttempt && activeAttempt.status === "in_progress" ? activeAttempt.id : null;
   }, [activeAttempt, onAttemptActiveChange]);
 
+  // Navigating away from the Mock view entirely (switching nav tabs, closing the app)
+  // unmounts this component. If a live attempt is still open, freeze its clock so the
+  // student can resume right where they left off instead of bleeding timer while away.
   useEffect(() => {
-    return () => onAttemptActiveChange?.(false);
-  }, [onAttemptActiveChange]);
+    return () => {
+      onAttemptActiveChange?.(false);
+      if (liveAttemptIdRef.current) {
+        pauseMockAttemptBeacon(liveAttemptIdRef.current);
+        liveAttemptIdRef.current = null;
+      }
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function handleStartMock(opts: {
     examCode: string;
@@ -167,6 +188,48 @@ export function MockExamView({
     }
   }
 
+  async function handleResumeAttempt(attemptId: string) {
+    if (resuming) return;
+    setErrorMessage("");
+    setResuming(true);
+    try {
+      const attempt = await resumeMockAttempt(attemptId);
+      setActiveResult(null);
+      setActiveAttempt(attempt);
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : "Could not resume that mock exam. Please try again."
+      );
+      void refreshLobbyData();
+    } finally {
+      setResuming(false);
+    }
+  }
+
+  async function handleDiscardAttempt(attemptId: string) {
+    setErrorMessage("");
+    try {
+      await discardMockAttempt(attemptId);
+    } catch {
+      // Non-fatal: even if the discard call fails, refreshing re-reads server truth.
+    } finally {
+      void refreshLobbyData();
+    }
+  }
+
+  // Leaving a live attempt (Exit button): freeze the clock server-side, then return to
+  // the lobby where it will show up as resumable.
+  function handleExitAttempt() {
+    if (activeAttempt && activeAttempt.status === "in_progress") {
+      pauseMockAttemptBeacon(activeAttempt.id);
+    }
+    liveAttemptIdRef.current = null;
+    setActiveAttempt(null);
+    void refreshLobbyData();
+  }
+
   async function handleOpenHistoryResult(attemptId: string) {
     setErrorMessage("");
     const res = await fetchAttemptResults(backendMode, attemptId);
@@ -217,7 +280,8 @@ export function MockExamView({
         errorMessage={errorMessage}
         onUpdateAnswer={handleUpdateAnswer}
         onSubmitExam={handleSubmitExam}
-        onExitAttempt={() => setActiveAttempt(null)}
+        onExitAttempt={handleExitAttempt}
+        onPauseAttempt={() => pauseMockAttemptBeacon(activeAttempt.id)}
       />
     );
   }
@@ -240,9 +304,12 @@ export function MockExamView({
       history={history}
       initialExamCode={initialExamCode === "ALL" ? "JFT" : initialExamCode}
       loadingStart={loadingStart}
+      resuming={resuming}
       errorMessage={errorMessage}
       onStartMock={handleStartMock}
       onOpenHistoryResult={handleOpenHistoryResult}
+      onResumeAttempt={handleResumeAttempt}
+      onDiscardAttempt={handleDiscardAttempt}
       onOpenAuth={onOpenAuth}
     />
   );

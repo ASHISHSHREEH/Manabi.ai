@@ -165,6 +165,11 @@ class ExamAttempt(Base):
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # When a student leaves a live mock (tab hidden, Exit, navigate away) the frozen
+    # countdown is stored here so the clock pauses while they are gone. NULL means the
+    # attempt is running (expires_at governs); an integer means it is paused with that
+    # many seconds left. Resuming recomputes expires_at and clears this back to NULL.
+    paused_remaining_sec: Mapped[int | None] = mapped_column(Integer, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="attempts")
     answers: Mapped[list[StudentAnswer]] = relationship(

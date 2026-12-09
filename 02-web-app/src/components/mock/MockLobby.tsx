@@ -9,7 +9,9 @@ import {
   History,
   Layers,
   Play,
+  RotateCcw,
   ShieldCheck,
+  Trash2,
   XCircle,
 } from "lucide-react";
 import type { MockBackendMode } from "@/lib/mockApi";
@@ -22,6 +24,7 @@ interface MockLobbyProps {
   history: MockAttemptHistoryItem[];
   initialExamCode?: string;
   loadingStart: boolean;
+  resuming: boolean;
   errorMessage: string;
   onStartMock: (opts: {
     examCode: string;
@@ -30,6 +33,8 @@ interface MockLobbyProps {
     questionLimit?: number;
   }) => void;
   onOpenHistoryResult: (attemptId: string) => void;
+  onResumeAttempt: (attemptId: string) => void;
+  onDiscardAttempt: (attemptId: string) => void;
   onOpenAuth: (tab: "login" | "signup") => void;
 }
 
@@ -45,9 +50,12 @@ export function MockLobby({
   history,
   initialExamCode = "JFT",
   loadingStart,
+  resuming,
   errorMessage,
   onStartMock,
   onOpenHistoryResult,
+  onResumeAttempt,
+  onDiscardAttempt,
   onOpenAuth,
 }: MockLobbyProps) {
   const [selectedCode, setSelectedCode] = useState<string>(initialExamCode);
@@ -107,6 +115,13 @@ export function MockLobby({
               (fullCapped / Math.max(1, selectedSecMeta?.target_count ?? 20))
           )
         );
+
+  // The most recent unsubmitted attempt the student can pick back up. History comes
+  // back newest-first, so the first resumable row is the one to surface.
+  const resumableAttempt = history.find((h) => h.resumable);
+  // Only graded attempts belong in "Recent Mock Results" — in-progress/abandoned rows
+  // are handled by the resume banner instead of showing as empty (0/0) results.
+  const submittedHistory = history.filter((h) => h.status === "submitted");
 
   return (
     <div className="flex flex-col gap-5">
@@ -177,6 +192,58 @@ export function MockLobby({
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-800">
           {errorMessage}
         </div>
+      )}
+
+      {resumableAttempt && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/70 px-4 py-3.5">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+              <RotateCcw className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
+            <div>
+              <div className="text-sm font-bold text-slate-900">
+                Mock in progress — pick up where you left off
+              </div>
+              <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-slate-600">
+                <span>
+                  {resumableAttempt.exam_name} ·{" "}
+                  <span className="capitalize">
+                    {resumableAttempt.mode}
+                    {resumableAttempt.section_filter
+                      ? ` · ${resumableAttempt.section_filter}`
+                      : ""}
+                  </span>
+                </span>
+                {typeof resumableAttempt.remaining_sec === "number" && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-bold tabular-nums text-indigo-700">
+                    <Clock className="h-3 w-3" aria-hidden="true" />
+                    {formatMins(resumableAttempt.remaining_sec)} left
+                  </span>
+                )}
+                <span className="text-slate-400">Saved for 24h</span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => onDiscardAttempt(resumableAttempt.attempt_id)}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Discard
+            </button>
+            <button
+              type="button"
+              disabled={resuming}
+              onClick={() => onResumeAttempt(resumableAttempt.attempt_id)}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+              {resuming ? "Resuming..." : "Resume Mock"}
+            </button>
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -419,10 +486,10 @@ export function MockLobby({
               <History className="h-4 w-4 text-indigo-600" aria-hidden="true" />
               Recent Mock Results
             </h2>
-            <span className="text-xs text-slate-500">{history.length} saved</span>
+            <span className="text-xs text-slate-500">{submittedHistory.length} saved</span>
           </div>
 
-          {history.length === 0 ? (
+          {submittedHistory.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50 p-6 text-center">
               <p className="text-sm font-semibold text-slate-700">No mock exams taken yet</p>
               <p className="mt-1 text-xs text-slate-500">
@@ -431,11 +498,10 @@ export function MockLobby({
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
-              {history.slice(0, 6).map((item) => (
+              {submittedHistory.slice(0, 6).map((item) => (
                 <button
                   key={item.attempt_id}
                   type="button"
-                  disabled={item.status !== "submitted"}
                   onClick={() => onOpenHistoryResult(item.attempt_id)}
                   className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-default"
                 >

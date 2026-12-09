@@ -188,6 +188,46 @@ export async function submitMockAttempt(
   throw new Error("Please sign in to take a mock exam.");
 }
 
+export async function resumeMockAttempt(
+  attemptId: string
+): Promise<MockAttemptState> {
+  // Re-arms the server clock from the frozen remaining time and returns the full
+  // runner state (answers + flags + remaining_sec) so the student drops straight back in.
+  return apiFetch<MockAttemptState>(
+    `/api/v1/attempts/${attemptId}/resume`,
+    { method: "POST" },
+    { timeoutMs: 45_000 }
+  );
+}
+
+export async function discardMockAttempt(attemptId: string): Promise<void> {
+  await apiFetch(`/api/v1/attempts/${attemptId}/abandon`, { method: "POST" });
+}
+
+/**
+ * Freeze the exam clock when the student leaves a live mock. Fired from the Exit
+ * button, when the tab is hidden, and on page unload — so it must survive a page
+ * that is tearing down. We use `keepalive` instead of the shared apiFetch (whose
+ * AbortController timeout would cancel an in-flight unload request) and swallow
+ * errors: a missed pause is a soft degradation, not something to surface.
+ */
+export function pauseMockAttemptBeacon(attemptId: string): void {
+  try {
+    const token = loadAuthToken();
+    void fetch(`${API_BASE}/api/v1/attempts/${attemptId}/pause`, {
+      method: "POST",
+      keepalive: true,
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    }).catch(() => {});
+  } catch {
+    /* best-effort: never let a pause attempt break teardown */
+  }
+}
+
 export async function fetchAttemptResults(
   backend: MockBackendMode,
   attemptId: string

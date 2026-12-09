@@ -117,6 +117,7 @@ class AttemptStateResponse(BaseModel):
     mode: str
     section_filter: str | None = None
     status: str
+    is_paused: bool = False
     duration_sec: int
     remaining_sec: int
     started_at: datetime
@@ -214,6 +215,10 @@ class AttemptHistoryItem(BaseModel):
     scaled_score: int | None = None
     max_score: int | None = None
     passed: bool | None = None
+    # Resume support: live (unsubmitted) attempts carry the frozen/remaining clock and a
+    # flag the lobby uses to offer "Resume" instead of showing them as a (0/0) result.
+    remaining_sec: int | None = None
+    resumable: bool = False
     started_at: datetime
     submitted_at: datetime | None = None
 

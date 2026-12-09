@@ -29,6 +29,13 @@ def _ensure_runtime_columns() -> None:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN mfa_last_step INTEGER"))
 
+    attempt_cols = {c["name"] for c in insp.get_columns("exam_attempts")}
+    if "paused_remaining_sec" not in attempt_cols:
+        with engine.begin() as conn:
+            conn.execute(
+                text("ALTER TABLE exam_attempts ADD COLUMN paused_remaining_sec INTEGER")
+            )
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):

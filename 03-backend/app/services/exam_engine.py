@@ -36,12 +36,72 @@ def _ensure_utc(dt: datetime) -> datetime:
     return dt.astimezone(timezone.utc)
 
 
+# An interrupted mock stays resumable for this long after it was first started. Past
+# this window the lobby no longer offers a resume and the attempt is treated as
+# abandoned — matches the product promise of "save my place for 24h".
+RESUME_WINDOW_SEC = 24 * 60 * 60
+
+
 def _remaining_seconds(attempt: ExamAttempt, now: datetime | None = None) -> int:
     if attempt.status != "in_progress":
         return 0
+    # Paused: the countdown is frozen at the value captured when the student left.
+    if attempt.paused_remaining_sec is not None:
+        return max(0, attempt.paused_remaining_sec)
     current = now or datetime.now(timezone.utc)
     delta = int((_ensure_utc(attempt.expires_at) - current).total_seconds())
     return max(0, delta)
+
+
+def remaining_seconds(attempt: ExamAttempt, now: datetime | None = None) -> int:
+    """Public accessor for an attempt's current clock (frozen if paused, else live)."""
+    return _remaining_seconds(attempt, now)
+
+
+def is_resumable(attempt: ExamAttempt, now: datetime | None = None) -> bool:
+    """A live (unsubmitted) attempt the student can pick back up: still in progress,
+    inside the 24h window, and with time left on the clock."""
+    if attempt.status != "in_progress":
+        return False
+    current = now or datetime.now(timezone.utc)
+    age = (current - _ensure_utc(attempt.started_at)).total_seconds()
+    if age > RESUME_WINDOW_SEC:
+        return False
+    return _remaining_seconds(attempt, current) > 0
+
+
+def pause_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
+    """Freeze the countdown when a student steps away. Idempotent: pausing an already
+    paused (or no longer in-progress) attempt is a no-op so a flurry of tab-hide /
+    unload events can't drift the clock."""
+    if attempt.status != "in_progress" or attempt.paused_remaining_sec is not None:
+        return attempt
+    attempt.paused_remaining_sec = _remaining_seconds(attempt)
+    db.commit()
+    db.refresh(attempt)
+    return attempt
+
+
+def resume_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
+    """Re-arm the countdown from where it was frozen. Pushes expires_at out by the
+    stored remaining so the wall-clock timer picks up exactly where the student left."""
+    if attempt.status == "in_progress" and attempt.paused_remaining_sec is not None:
+        now = datetime.now(timezone.utc)
+        attempt.expires_at = now + timedelta(seconds=max(0, attempt.paused_remaining_sec))
+        attempt.paused_remaining_sec = None
+        db.commit()
+        db.refresh(attempt)
+    return attempt
+
+
+def abandon_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
+    """Discard an in-progress attempt without grading it (student chose a fresh start).
+    Keeps the row for history/audit but takes it out of the resume flow."""
+    if attempt.status == "in_progress":
+        attempt.status = "abandoned"
+        db.commit()
+        db.refresh(attempt)
+    return attempt
 
 
 def _distribute_limit(
@@ -234,6 +294,7 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
         mode=attempt.mode,
         section_filter=attempt.section_filter,
         status=attempt.status,
+        is_paused=attempt.paused_remaining_sec is not None,
         duration_sec=attempt.duration_sec,
         remaining_sec=_remaining_seconds(attempt),
         started_at=_ensure_utc(attempt.started_at),

@@ -177,6 +177,85 @@ def test_full_mock_lifecycle_hides_answers_saves_progress_and_tracks_mistakes(cl
     assert sum(d["answered"] for d in prog["daily_activity"].values()) == 4
 
 
+def test_pause_freezes_clock_and_resume_rearms_it_keeping_answers(client: TestClient):
+    headers = _register_and_headers(client, "resume@manabi.jp", "ResumeStudent")
+
+    start = client.post(
+        "/api/v1/attempts",
+        headers=headers,
+        json={"exam_code": "JFT", "mode": "section", "section": "grammar", "question_limit": 4},
+    )
+    assert start.status_code == 201
+    attempt = start.json()
+    attempt_id = attempt["id"]
+    assert attempt["is_paused"] is False
+
+    # Student answers one question, then "accidentally leaves" (pause).
+    q0 = attempt["questions"][0]
+    client.put(
+        f"/api/v1/attempts/{attempt_id}/answers/{q0['question_id']}",
+        headers=headers,
+        json={"selected_option_id": q0["options"][0]["id"], "marked_for_review": True, "time_spent_sec": 12},
+    )
+
+    paused = client.post(f"/api/v1/attempts/{attempt_id}/pause", headers=headers)
+    assert paused.status_code == 200
+    frozen = paused.json()
+    assert frozen["is_paused"] is True
+    frozen_remaining = frozen["remaining_sec"]
+    assert frozen_remaining > 0
+
+    # A second pause is idempotent — the frozen clock does not drift.
+    paused_again = client.post(f"/api/v1/attempts/{attempt_id}/pause", headers=headers).json()
+    assert paused_again["remaining_sec"] == frozen_remaining
+
+    # The lobby history flags it resumable and carries the frozen clock.
+    history = client.get("/api/v1/attempts", headers=headers).json()
+    row = next(h for h in history if h["attempt_id"] == attempt_id)
+    assert row["resumable"] is True
+    assert row["status"] == "in_progress"
+    assert row["remaining_sec"] == frozen_remaining
+
+    # Resuming re-arms the clock (within ~frozen window) and keeps the saved answer/flag.
+    resumed = client.post(f"/api/v1/attempts/{attempt_id}/resume", headers=headers)
+    assert resumed.status_code == 200
+    state = resumed.json()
+    assert state["is_paused"] is False
+    assert frozen_remaining - 5 <= state["remaining_sec"] <= frozen_remaining
+    resumed_q0 = next(q for q in state["questions"] if q["question_id"] == q0["question_id"])
+    assert resumed_q0["selected_option_id"] == q0["options"][0]["id"]
+    assert resumed_q0["marked_for_review"] is True
+
+    # A resumed attempt still grades normally.
+    submit = client.post(
+        f"/api/v1/attempts/{attempt_id}/submit",
+        headers=headers,
+        json={"total_time_sec": 40},
+    )
+    assert submit.status_code == 200
+    assert submit.json()["raw_total"] == 4
+
+
+def test_discard_abandons_attempt_and_blocks_resume(client: TestClient):
+    headers = _register_and_headers(client, "discard@manabi.jp", "DiscardStudent")
+    attempt = client.post(
+        "/api/v1/attempts",
+        headers=headers,
+        json={"exam_code": "JFT", "mode": "section", "section": "grammar", "question_limit": 2},
+    ).json()
+    attempt_id = attempt["id"]
+
+    assert client.post(f"/api/v1/attempts/{attempt_id}/abandon", headers=headers).status_code == 204
+
+    history = client.get("/api/v1/attempts", headers=headers).json()
+    row = next(h for h in history if h["attempt_id"] == attempt_id)
+    assert row["status"] == "abandoned"
+    assert row["resumable"] is False
+
+    # Abandoned attempts can no longer be resumed.
+    assert client.post(f"/api/v1/attempts/{attempt_id}/resume", headers=headers).status_code == 409
+
+
 def test_jlpt_full_mock_checks_sectional_cutoff(client: TestClient):
     headers = _register_and_headers(client, "jlpt@manabi.jp", "JLPTStudent")
     start = client.post(

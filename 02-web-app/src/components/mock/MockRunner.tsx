@@ -26,6 +26,7 @@ interface MockRunnerProps {
   }) => Promise<void>;
   onSubmitExam: (totalTimeSec: number) => Promise<void>;
   onExitAttempt: () => void;
+  onPauseAttempt: () => void;
 }
 
 type NavFilter = "all" | "unanswered" | "flagged";
@@ -46,6 +47,7 @@ export function MockRunner({
   onUpdateAnswer,
   onSubmitExam,
   onExitAttempt,
+  onPauseAttempt,
 }: MockRunnerProps) {
   const [questions, setQuestions] = useState(attempt.questions);
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -57,6 +59,18 @@ export function MockRunner({
 
   const questionStartMsRef = useRef<number>(Date.now());
   const autoSubmittedRef = useRef(false);
+
+  // If the page is being torn down (tab/window close, refresh, hard navigation) while
+  // the exam is still live, freeze the server clock so the student can resume later with
+  // their remaining time intact. `pagehide` is the reliable signal here — `beforeunload`
+  // is throttled/ignored on mobile. Skip it once the exam has been auto-submitted.
+  useEffect(() => {
+    function handlePageHide() {
+      if (!autoSubmittedRef.current) onPauseAttempt();
+    }
+    window.addEventListener("pagehide", handlePageHide);
+    return () => window.removeEventListener("pagehide", handlePageHide);
+  }, [onPauseAttempt]);
 
   // Sync timer countdown every second; auto-submit cleanly at 00:00
   useEffect(() => {
