@@ -93,6 +93,14 @@ def create_attempt(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> AttemptStateResponse:
+    # Honour the admin "mock examinations" feature switch server-side — hiding the button in
+    # the UI is not enough; a disabled feature must actually refuse to start an attempt.
+    from app.services.platform_flags import get_flag_map
+
+    if not get_flag_map(db).get("feature.mock_exams", True):
+        raise HTTPException(
+            status_code=403, detail="Mock examinations are currently disabled."
+        )
     try:
         attempt = start_attempt(
             db,

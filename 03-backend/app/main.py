@@ -66,12 +66,39 @@ app.add_middleware(
 )
 
 
+def _log_server_error(method: str, path: str, status: int | None, message: str) -> None:
+    """Best-effort write to the app_logs table using a fresh session. Never raises — error
+    logging must not itself break the request path."""
+    from app.services.app_logs import record_app_log
+
+    try:
+        with SessionLocal() as db:
+            record_app_log(
+                db, level="error", method=method, path=path, status=status, message=message
+            )
+    except Exception:
+        pass
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
     """Baseline hardening headers on every API response: forbid framing (clickjacking),
     stop MIME sniffing, and trim the Referer. `setdefault` so a handler can override if
-    it ever needs to. The frontend sets its own equivalents in next.config.ts."""
-    response = await call_next(request)
+    it ever needs to. The frontend sets its own equivalents in next.config.ts.
+
+    Also captures server errors (unhandled exceptions + 5xx responses) into the admin
+    Application Logs — only real app errors, never routine 4xx client errors."""
+    try:
+        response = await call_next(request)
+    except Exception as exc:
+        _log_server_error(
+            request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}"
+        )
+        raise
+    if response.status_code >= 500:
+        _log_server_error(
+            request.method, request.url.path, response.status_code, "Server error response"
+        )
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Content-Security-Policy", "frame-ancestors 'none'")

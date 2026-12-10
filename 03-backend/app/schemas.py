@@ -445,6 +445,22 @@ class AdminActivityLogPage(BaseModel):
     total: int
 
 
+class AppLogItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    level: str
+    method: str
+    path: str
+    status: int | None = None
+    message: str
+    created_at: datetime
+
+
+class AppLogPage(BaseModel):
+    items: list[AppLogItem]
+    total: int
+
+
 class GrantAdminResponse(BaseModel):
     """Returned once when an account is promoted to admin. The TOTP secret is shown a
     single time so the granting admin can hand it to the new admin for authenticator
@@ -797,6 +813,30 @@ class PublicAnnouncement(BaseModel):
     body: str
     level: str
     starts_at: datetime | None = None
+
+
+class PlatformFlagItem(BaseModel):
+    key: str
+    label: str
+    group: str
+    enabled: bool
+    description: str = ""
+
+
+class PlatformFlagsResponse(BaseModel):
+    flags: list[PlatformFlagItem]
+
+
+class SetFlagRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    enabled: bool
+
+
+class PublicConfig(BaseModel):
+    """Student-facing runtime config: which features and interface languages are on."""
+    features: dict[str, bool]
+    languages: list[str]
+    default_language: str
 
 
 class PageContentItem(BaseModel):

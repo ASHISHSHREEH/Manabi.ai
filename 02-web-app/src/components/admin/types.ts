@@ -257,6 +257,18 @@ export interface AdminQuestionListItem {
   has_correct: boolean;
 }
 
+export interface PlatformFlagItem {
+  key: string;
+  label: string;
+  group: string;
+  enabled: boolean;
+  description: string;
+}
+
+export interface PlatformFlagsResponse {
+  flags: PlatformFlagItem[];
+}
+
 export interface AdminQuestionPage {
   items: AdminQuestionListItem[];
   total: number;
@@ -311,6 +323,21 @@ export interface AdminPageContentItem {
   value: string;
   updated_at: string | null;
   updated_by: string | null;
+}
+
+export interface AppLogItem {
+  id: string;
+  level: string;
+  method: string;
+  path: string;
+  status: number | null;
+  message: string;
+  created_at: string;
+}
+
+export interface AppLogPage {
+  items: AppLogItem[];
+  total: number;
 }
 
 export interface AnalyticsDayPoint {

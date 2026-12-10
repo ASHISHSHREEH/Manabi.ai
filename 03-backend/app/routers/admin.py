@@ -32,6 +32,8 @@ from app.schemas import (
     AdminQuestionListItem,
     AdminQuestionPage,
     AdminRoleInfo,
+    AppLogItem,
+    AppLogPage,
     AdminRolesCatalog,
     AnnouncementItem,
     AnnouncementUpsertRequest,
@@ -41,7 +43,10 @@ from app.schemas import (
     CsvImportResult,
     GrantAdminResponse,
     PageContentItem,
+    PlatformFlagItem,
+    PlatformFlagsResponse,
     PlatformSettingsResponse,
+    SetFlagRequest,
     QuestionUpsertRequest,
     SetAdminRoleRequest,
     SetPublishedRequest,
@@ -76,6 +81,8 @@ from app.services.page_content import (
     list_page_content,
     update_page_content,
 )
+from app.services import platform_flags
+from app.services.app_logs import list_app_logs
 from app.services.auth import get_current_admin, utcnow
 from app.services.student_activity import build_student_activity
 from app.services.questions_admin import (
@@ -619,6 +626,67 @@ def page_content_update(
         raise HTTPException(status_code=404, detail="Unknown page content key")
     row = update_page_content(db, actor=admin, key=key, value=payload.value)
     return PageContentItem.model_validate(row)
+
+
+@router.get("/app-logs", response_model=AppLogPage)
+def app_logs(
+    db: Session = Depends(get_db),
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    level: str | None = Query(default=None),
+) -> AppLogPage:
+    """Recent server errors (5xx + unhandled exceptions), newest first. Capped history —
+    the capture layer prunes to a bounded size. Routine 4xx client errors are not logged."""
+    rows, total = list_app_logs(db, limit=limit, offset=offset, level=level)
+    return AppLogPage(items=[AppLogItem.model_validate(r) for r in rows], total=total)
+
+
+@router.get("/platform-flags", response_model=PlatformFlagsResponse)
+def platform_flags_list(db: Session = Depends(get_db)) -> PlatformFlagsResponse:
+    """Full flag catalogue (feature switches + language availability) with current state."""
+    state = platform_flags.get_flag_map(db)
+    return PlatformFlagsResponse(
+        flags=[
+            PlatformFlagItem(
+                key=f.key,
+                label=f.label,
+                group=f.group,
+                enabled=state.get(f.key, f.default),
+                description=f.description,
+            )
+            for f in platform_flags.CATALOGUE
+        ]
+    )
+
+
+@router.put("/platform-flags/{key}", response_model=PlatformFlagsResponse)
+def platform_flag_set(
+    key: str,
+    payload: SetFlagRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> PlatformFlagsResponse:
+    """Toggle a flag. Requires settings.manage. Guards: you can't disable the default
+    interface language, nor disable the last remaining language."""
+    perms.require(db, admin, perms.PERM_SETTINGS)
+    # Language-disable guards.
+    if not payload.enabled and key.startswith(platform_flags.LANG_PREFIX):
+        code = key[len(platform_flags.LANG_PREFIX):]
+        settings = get_or_create_settings(db)
+        db.commit()
+        if code == settings.default_language:
+            raise HTTPException(
+                status_code=400,
+                detail="Can't disable the default interface language — change the default first.",
+            )
+        remaining = [c for c in platform_flags.enabled_languages(db) if c != code]
+        if not remaining:
+            raise HTTPException(status_code=400, detail="At least one language must stay enabled.")
+    try:
+        platform_flags.set_flag(db, actor=admin, key=key, enabled=payload.enabled)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    return platform_flags_list(db)
 
 
 @router.get("/analytics", response_model=AdminAnalytics)

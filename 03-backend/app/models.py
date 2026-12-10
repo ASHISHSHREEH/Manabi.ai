@@ -349,6 +349,38 @@ class PageContent(Base):
     updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
 
 
+class AppLog(Base):
+    """Lightweight server-error log for the admin Application Logs view. Captures ONLY 5xx
+    responses and unhandled exceptions (not routine 4xx client errors), best-effort, and is
+    pruned to a cap so it never grows unbounded. Never stores request bodies, tokens, or
+    secrets — only method, path, status, and a safe error message."""
+    __tablename__ = "app_logs"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    level: Mapped[str] = mapped_column(String(16), nullable=False, default="error")
+    method: Mapped[str] = mapped_column(String(8), nullable=False, default="")
+    path: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    status: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    message: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True, nullable=False
+    )
+
+
+class PlatformFlag(Base):
+    """Admin-toggled platform flags — feature switches and per-language availability — keyed
+    by a stable string. The catalogue (keys, labels, groups, defaults) lives in
+    app/services/platform_flags.py; this table only stores the on/off state. The student app
+    reads the resolved set via the public /content/config endpoint, so a disabled feature or
+    language is actually hidden, not just cosmetically flagged."""
+    __tablename__ = "platform_flags"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
 class AdminRole(Base):
     """An editable admin RBAC role: a named bundle of permission keys. The four built-in
     roles (owner/manager/editor/analyst) are seeded with is_system=True. "owner" is special

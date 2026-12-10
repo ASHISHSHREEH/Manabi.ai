@@ -49,8 +49,8 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     group: "Platform Control",
     items: [
       { key: "settings", label: "General Settings" },
-      { key: "features", label: "Feature Control", soon: true },
-      { key: "language", label: "Language Settings", soon: true },
+      { key: "features", label: "Feature Control" },
+      { key: "language", label: "Language Settings" },
     ],
   },
   {
@@ -65,7 +65,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { key: "security", label: "My Security (MFA)" },
       { key: "audit-logs", label: "Administrator Audit Logs" },
-      { key: "app-logs", label: "Application Logs", soon: true },
+      { key: "app-logs", label: "Application Logs" },
       { key: "health", label: "System Health" },
     ],
   },

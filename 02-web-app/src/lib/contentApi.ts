@@ -17,6 +17,37 @@ export interface PublicAnnouncement {
  * but works for guests too. Any non-OK response (guest access disabled, maintenance, or a
  * transient error) resolves to an empty list so the banner simply renders nothing.
  */
+export interface PublicConfig {
+  features: Record<string, boolean>;
+  languages: string[];
+  default_language: string;
+}
+
+// Permissive defaults: until the real config loads (or if it fails), every feature is on
+// and every language is offered — so the student app never hides things by accident.
+export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
+  features: {},
+  languages: ["en", "ja", "ne"],
+  default_language: "en",
+};
+
+/** True unless the backend explicitly disabled this feature. Missing key = enabled. */
+export function featureEnabled(cfg: PublicConfig, key: string): boolean {
+  return cfg.features[key] !== false;
+}
+
+export async function fetchPublicConfig(): Promise<PublicConfig> {
+  try {
+    const res = await fetch(`${API_BASE}/api/v1/content/config`, {
+      credentials: "include",
+    });
+    if (!res.ok) return DEFAULT_PUBLIC_CONFIG;
+    return (await res.json()) as PublicConfig;
+  } catch {
+    return DEFAULT_PUBLIC_CONFIG;
+  }
+}
+
 export async function fetchActiveAnnouncements(): Promise<PublicAnnouncement[]> {
   const token = loadAuthToken();
   try {

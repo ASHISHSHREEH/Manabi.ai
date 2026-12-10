@@ -222,6 +222,81 @@ def test_learning_analytics_shape_and_gating(env):
     assert data["total_answered"] == 0  # nobody has studied yet
 
 
+def test_platform_flags_toggle_and_public_config(env):
+    client, Session = env
+    hdr = _admin_header(client, Session)
+
+    flags = client.get("/api/v1/admin/platform-flags", headers=hdr)
+    assert flags.status_code == 200, flags.text
+    keys = {f["key"] for f in flags.json()["flags"]}
+    assert "feature.mock_exams" in keys
+    assert "lang.en" in keys
+
+    # Public config starts with mock_exams on and English available.
+    cfg = client.get("/api/v1/content/config").json()
+    assert cfg["features"]["mock_exams"] is True
+    assert "en" in cfg["languages"]
+    assert cfg["default_language"] == "en"
+
+    # Disable the mock-exams feature; public config reflects it.
+    r = client.put(
+        "/api/v1/admin/platform-flags/feature.mock_exams",
+        headers=hdr,
+        json={"enabled": False},
+    )
+    assert r.status_code == 200, r.text
+    assert client.get("/api/v1/content/config").json()["features"]["mock_exams"] is False
+
+    # Enable Japanese, then it shows up as an available language.
+    client.put("/api/v1/admin/platform-flags/lang.ja", headers=hdr, json={"enabled": True})
+    assert "ja" in client.get("/api/v1/content/config").json()["languages"]
+
+
+def test_cannot_disable_default_or_last_language(env):
+    client, Session = env
+    hdr = _admin_header(client, Session)
+    # English is the default — disabling it is refused.
+    r = client.put("/api/v1/admin/platform-flags/lang.en", headers=hdr, json={"enabled": False})
+    assert r.status_code == 400
+
+
+def test_platform_flags_require_admin(env):
+    client, Session = env
+    student = _student_header(client)
+    assert client.get("/api/v1/admin/platform-flags").status_code == 401
+    assert client.get("/api/v1/admin/platform-flags", headers=student).status_code == 403
+
+
+def test_app_logs_endpoint_and_gating(env):
+    client, Session = env
+    hdr = _admin_header(client, Session)
+
+    # Empty on a fresh DB.
+    first = client.get("/api/v1/admin/app-logs", headers=hdr)
+    assert first.status_code == 200, first.text
+    assert first.json()["total"] == 0
+
+    # Seed one server-error row directly, then it shows up newest-first.
+    from app.models import AppLog
+
+    with Session() as db:
+        db.add(AppLog(level="error", method="GET", path="/boom", status=500, message="kaboom"))
+        db.commit()
+
+    page = client.get("/api/v1/admin/app-logs", headers=hdr).json()
+    assert page["total"] == 1
+    assert page["items"][0]["path"] == "/boom"
+    assert page["items"][0]["status"] == 500
+
+    # Level filter works; non-matching returns nothing.
+    assert client.get("/api/v1/admin/app-logs?level=warning", headers=hdr).json()["total"] == 0
+
+    # Students / guests can't read it.
+    assert client.get("/api/v1/admin/app-logs").status_code == 401
+    student = _student_header(client)
+    assert client.get("/api/v1/admin/app-logs", headers=student).status_code == 403
+
+
 def test_mock_overview_shape_and_gating(env):
     client, Session = env
     hdr = _admin_header(client, Session)

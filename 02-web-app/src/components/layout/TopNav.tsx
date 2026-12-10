@@ -4,6 +4,8 @@ import { BookOpenCheck, Download, Flame, LogIn, LogOut, UserPlus } from "lucide-
 import type { AppView } from "@/types/question";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { featureEnabled, type PublicConfig } from "@/lib/contentApi";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 
 interface TopNavProps {
   activeView: AppView;
@@ -28,6 +30,16 @@ const NAV_ITEMS: { key: NavKey; labelKey: TranslationKey; mobileLabelKey?: Trans
   { key: "stats", labelKey: "nav.stats" },
 ];
 
+/** Hide nav tabs whose feature an admin has turned off (default on). Keeps the top nav and
+ *  the mobile bottom bar in sync with Feature Control so a disabled area isn't reachable. */
+function visibleNavItems(cfg: PublicConfig) {
+  return NAV_ITEMS.filter((item) => {
+    if (item.key === "mock") return featureEnabled(cfg, "mock_exams");
+    if (item.key === "bank") return featureEnabled(cfg, "question_bank");
+    return true;
+  });
+}
+
 export function TopNav({
   activeView,
   isAuthenticated,
@@ -41,6 +53,8 @@ export function TopNav({
   onLogout,
 }: TopNavProps) {
   const { t } = useI18n();
+  const config = usePublicConfig();
+  const items = visibleNavItems(config);
   const initial = (profileName.trim()[0] || "G").toUpperCase();
 
   function handleNavClick(key: NavKey) {
@@ -68,7 +82,7 @@ export function TopNav({
         </button>
 
         <nav aria-label="Main" className="hidden flex-1 items-center gap-1 md:flex">
-          {NAV_ITEMS.map((item) => {
+          {items.map((item) => {
             const active = activeView === item.key;
             return (
               <button
@@ -173,6 +187,8 @@ export function MobileBottomNav({
   onStartPractice,
 }: MobileBottomNavProps) {
   const { t } = useI18n();
+  const config = usePublicConfig();
+  const items = visibleNavItems(config);
 
   function handleNavClick(key: NavKey) {
     if (key === "quiz") {
@@ -185,9 +201,10 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile Main"
-      className="sticky bottom-0 z-30 mt-auto grid h-16 grid-cols-5 border-t border-nav-border bg-nav pb-[env(safe-area-inset-bottom)] md:hidden"
+      style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
+      className="sticky bottom-0 z-30 mt-auto grid h-16 border-t border-nav-border bg-nav pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {NAV_ITEMS.map((item) => {
+      {items.map((item) => {
         const active = activeView === item.key;
         return (
           <button

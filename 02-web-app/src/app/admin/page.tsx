@@ -6,7 +6,10 @@ import { setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
 import { AnnouncementsView } from "@/components/admin/AnnouncementsView";
+import { AppLogsView } from "@/components/admin/AppLogsView";
 import { AuditLogsView } from "@/components/admin/AuditLogsView";
+import { FeatureControlView } from "@/components/admin/FeatureControlView";
+import { LanguageSettingsView } from "@/components/admin/LanguageSettingsView";
 import { LearningAnalyticsView } from "@/components/admin/LearningAnalyticsView";
 import { LevelsView } from "@/components/admin/LevelsView";
 import { MockExamsView } from "@/components/admin/MockExamsView";
@@ -333,11 +336,14 @@ export default function AdminPage() {
         />
       )}
       {view === "settings" && token && <SettingsView token={token} />}
+      {view === "features" && token && <FeatureControlView token={token} />}
+      {view === "language" && token && <LanguageSettingsView token={token} />}
       {view === "usage" && token && <AnalyticsView token={token} />}
       {view === "learning" && token && <LearningAnalyticsView token={token} />}
       {view === "levels" && token && <LevelsView token={token} />}
       {view === "mock" && token && <MockExamsView token={token} />}
       {view === "audit-logs" && token && <AuditLogsView token={token} />}
+      {view === "app-logs" && token && <AppLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}
       {view === "questions" && token && <QuestionsView token={token} />}
       {view === "announcements" && token && <AnnouncementsView token={token} />}

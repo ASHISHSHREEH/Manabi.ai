@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { AnnouncementBanner } from "@/components/hub/AnnouncementBanner";
 import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
+import { featureEnabled } from "@/lib/contentApi";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { optionIdFor, stripChoiceLabel } from "@/lib/quiz";
@@ -209,6 +211,11 @@ export function StudyHub({
   onOpenMock,
 }: StudyHubProps) {
   const { locale, t } = useI18n();
+  const config = usePublicConfig();
+  const showMock = featureEnabled(config, "mock_exams");
+  const showFlashcards = featureEnabled(config, "flashcards");
+  const showCalendar = featureEnabled(config, "study_calendar");
+  const showBank = featureEnabled(config, "question_bank");
   const [mountedNow, setMountedNow] = useState<Date | null>(null);
   const [editingDate, setEditingDate] = useState(false);
   const [draftDate, setDraftDate] = useState("");
@@ -1032,7 +1039,7 @@ export function StudyHub({
       </section>
 
       {/* 4b. Interactive Flashcard Quick Review */}
-      {activeFlashcard && (
+      {showFlashcards && activeFlashcard && (
         <section
           aria-labelledby="flashcard-review-heading"
           className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:gap-4 md:p-5"
@@ -1189,13 +1196,15 @@ export function StudyHub({
       )}
 
       {/* 4c. Study & Exam Calendar */}
-      <StudyCalendar
-        dailyActivity={dailyActivity}
-        dailyTarget={dailyTarget}
-        examDates={examDates}
-        selectedExam={selectedExam}
-        onUpdateExamDate={onUpdateExamDate}
-      />
+      {showCalendar && (
+        <StudyCalendar
+          dailyActivity={dailyActivity}
+          dailyTarget={dailyTarget}
+          examDates={examDates}
+          selectedExam={selectedExam}
+          onUpdateExamDate={onUpdateExamDate}
+        />
+      )}
 
       {/* 5. Quick practice */}
       <section
@@ -1210,20 +1219,24 @@ export function StudyHub({
             {t("hub.quickPractice")}
           </h2>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={onOpenMock}
-              className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-brand-soft px-3.5 text-xs font-bold text-brand-strong hover:bg-indigo-100 sm:min-h-0 sm:px-3 sm:py-1"
-            >
-              {t("hub.timedMock")} →
-            </button>
-            <button
-              type="button"
-              onClick={onOpenBank}
-              className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-slate-600 hover:text-brand-strong hover:underline sm:min-h-0"
-            >
-              {t("hub.browseBank")} ({snapshot.total})
-            </button>
+            {showMock && (
+              <button
+                type="button"
+                onClick={onOpenMock}
+                className="inline-flex min-h-11 cursor-pointer items-center rounded-full bg-brand-soft px-3.5 text-xs font-bold text-brand-strong hover:bg-indigo-100 sm:min-h-0 sm:px-3 sm:py-1"
+              >
+                {t("hub.timedMock")} →
+              </button>
+            )}
+            {showBank && (
+              <button
+                type="button"
+                onClick={onOpenBank}
+                className="inline-flex min-h-11 cursor-pointer items-center text-xs font-semibold text-slate-600 hover:text-brand-strong hover:underline sm:min-h-0"
+              >
+                {t("hub.browseBank")} ({snapshot.total})
+              </button>
+            )}
           </div>
         </div>
 

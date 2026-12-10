@@ -3,13 +3,21 @@
 import { useState } from "react";
 import { Check, Globe } from "lucide-react";
 import { LOCALES, useI18n } from "@/lib/i18n";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 
 /** Compact navy-nav dropdown for switching UI language (EN / 日本語 / ने). */
 export function LanguageSwitcher() {
   const { locale, setLocale, t } = useI18n();
+  const config = usePublicConfig();
   const [open, setOpen] = useState(false);
 
-  const current = LOCALES.find((l) => l.code === locale) ?? LOCALES[0];
+  // Only offer languages the admin has enabled. The current locale is always kept so a
+  // student already using a since-disabled language isn't stranded mid-session.
+  const locales = LOCALES.filter(
+    (l) => config.languages.includes(l.code) || l.code === locale,
+  );
+
+  const current = locales.find((l) => l.code === locale) ?? locales[0];
 
   return (
     <div className="relative">
@@ -39,7 +47,7 @@ export function LanguageSwitcher() {
             role="menu"
             className="absolute right-0 top-[calc(100%+6px)] z-50 w-40 overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg"
           >
-            {LOCALES.map((l) => {
+            {locales.map((l) => {
               const active = l.code === locale;
               return (
                 <button

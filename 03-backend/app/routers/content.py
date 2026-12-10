@@ -11,9 +11,11 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
-from app.schemas import PublicAnnouncement
+from app.schemas import PublicAnnouncement, PublicConfig
+from app.services import platform_flags
 from app.services.announcements import list_active
 from app.services.gating import platform_gate
+from app.services.settings import get_or_create_settings
 
 router = APIRouter(prefix="/api/v1/content", tags=["content"])
 
@@ -26,3 +28,21 @@ router = APIRouter(prefix="/api/v1/content", tags=["content"])
 def active_announcements(db: Session = Depends(get_db)) -> list[PublicAnnouncement]:
     """Published announcements whose optional time window is currently open, newest first."""
     return [PublicAnnouncement.model_validate(a) for a in list_active(db)]
+
+
+@router.get("/config", response_model=PublicConfig)
+def public_config(db: Session = Depends(get_db)) -> PublicConfig:
+    """Student-facing runtime config: enabled feature flags + interface languages. Not gated
+    by platform_gate — the app needs it to render even on the login screen / during
+    maintenance. Contains no sensitive data, only on/off UI switches."""
+    cfg = platform_flags.public_config(db)
+    settings = get_or_create_settings(db)
+    db.commit()
+    default_lang = settings.default_language
+    if default_lang not in cfg["languages"]:
+        default_lang = cfg["languages"][0]
+    return PublicConfig(
+        features=cfg["features"],
+        languages=cfg["languages"],
+        default_language=default_lang,
+    )
