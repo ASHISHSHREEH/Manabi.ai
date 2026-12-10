@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -339,15 +339,32 @@ export function StudyHub({
     };
   }, [selectedExam, isAuthenticated]);
 
-  const flashcardDeck = useMemo(() => {
+  // Latest progress, kept in a ref so the deck ordering below does NOT list `progress` as a
+  // dependency. Answering a card calls onRecordFlashcardAnswer, which updates `progress`; if
+  // the deck re-sorted on that change, the active card (chosen by index) would jump to a
+  // different question mid-answer and the revealed answer would vanish. The order is instead
+  // frozen per fetched batch — weakest-first at the start of the session, then stable.
+  const progressRef = useRef(progress);
+  useEffect(() => {
+    progressRef.current = progress;
+  }, [progress]);
+
+  const [flashcardDeck, setFlashcardDeck] = useState<Question[]>([]);
+  useEffect(() => {
+    const p = progressRef.current;
     const wrong = flashcardCards.filter((q) => {
-      const r = progress[q.id];
+      const r = p[q.id];
       return r && r.times_seen > 0 && !r.last_correct;
     });
-    const unseen = flashcardCards.filter((q) => !progress[q.id]?.times_seen);
-    const mastered = flashcardCards.filter((q) => progress[q.id]?.last_correct);
-    return [...wrong, ...unseen, ...mastered];
-  }, [flashcardCards, progress]);
+    const unseen = flashcardCards.filter((q) => !p[q.id]?.times_seen);
+    const mastered = flashcardCards.filter((q) => p[q.id]?.last_correct);
+    setFlashcardDeck([...wrong, ...unseen, ...mastered]);
+    // A fresh batch resets to the first (weakest) card with a clean, unflipped state.
+    setFlashcardIdx(0);
+    setFlashcardFlipped(false);
+    setFlashcardPickedIdx(null);
+    setFlashcardGrade(null);
+  }, [flashcardCards]);
 
   const activeFlashcard =
     flashcardDeck.length > 0
