@@ -1,0 +1,219 @@
+STUDENT DASHBOARD — FIX PLAN
+Date: 2026-12-10
+Status: PLAN ONLY — no code changed yet. Line numbers are current-as-of-now and may drift
+as edits land. "Leave as-is" items are listed so nothing is silently skipped.
+
+Legend:  CURRENT  = what the code does today   ->   CHANGE = what I'll make it do.
+
+================================================================================
+1. LEVEL IS LOCKED TO N4   (severity: HIGH — affects every student's main view)
+================================================================================
+Files: 02-web-app/src/components/QuizApp.tsx, src/components/hub/LevelSwitcher.tsx,
+       src/hooks/useStudyState.ts, src/lib/storage.ts
+       backend: app/models.py (+ migration), app/schemas.py, app/routers/progress.py,
+                app/routers/auth.py, app/services/admin.py
+
+CURRENT (QuizApp.tsx line 19):
+    const [selectedExam, setSelectedExam] = useState<string>("N4");
+  - Hardcoded N4 for everyone. The hub treats selectedExam as "main target" + drives the
+    countdown, so it says "Set target date for N4" even when an N2 date is set.
+  - A level switched in LevelSwitcher is REACT STATE ONLY — not saved — so a refresh
+    resets to the default (unless a section quiz already saved last_session).
+
+GOAL: open each student on the level THEY are working toward, resolved ONCE from their
+own data, then let a manual switch stick across refreshes and devices.
+
+CHANGE:
+  a) Default + one-time resolution. After useStudyState() data is in scope, set
+     selectedExam ONCE (ref-guarded, so it never overrides a later manual switch) using
+     this priority:
+       1. Saved / last-studied level   (target_exam if set, else last_session.exam)
+       2. Nearest upcoming exam date they explicitly set (from examDates)
+       3. Default "N4"   (brand-new students / guests with no signal yet)
+
+  b) PERSIST the chosen level (gap A — without this, priority #1 has nothing to read):
+       - recordLastSession (useStudyState.ts:289) only saves {exam, section} when a
+         section quiz STARTS; a plain LevelSwitcher tab click is lost on refresh.
+       - Add a nullable `target_exam` to the student profile:
+           * backend: User.target_exam column (+ additive migration, same pattern as
+             admin_role), include it in the progress snapshot, and accept it in the
+             settings-update path (UpdateSettingsRequest / PUT /progress/settings).
+           * frontend: thread through useStudyState + storage; on LevelSwitcher change,
+             write target_exam to the account (authenticated) so it sticks across
+             refresh AND devices. Guests: localStorage only.
+       - Rejected: reusing last_session for this — it only saves on quiz start and
+         overloading the resume blob would skew the hub's "Continue" step.
+
+  c) REMOVE the hardcoded N2 fallback date (gap B) — in ALL spots, not just storage.ts,
+     or a newly-registered student still gets a phantom N2 date from the SERVER (which
+     would also make priority #2 wrongly push everyone to N2):
+       - src/lib/storage.ts:5-7   DEFAULT_EXAM_DATES { N2: "2027-07-04" }  ->  {}
+       - app/routers/auth.py:108  (register) exam_dates_json={"N2": ...}  ->  {}
+       - app/routers/auth.py:48   `... or {"N2": "2027-07-04"}`           ->  `... or {}`
+       - app/routers/progress.py:63  `... or {"N2": "2027-07-04"}`        ->  `... or {}`
+       - app/services/admin.py:76 (created admins) exam_dates_json={"N2": ...} -> {}
+     Caveat: existing accounts already have {N2: ...} persisted — changing defaults does
+     NOT retro-clear them (students edit/remove their own). No mass migration.
+
+  HOW "today" IS COMPUTED for priority #2 (important — do NOT use UTC):
+       - Exam dates are stored as local calendar strings "YYYY-MM-DD", so "today" must
+         be the Asia/Tokyo calendar date, NOT new Date().toISOString().slice(0,10)
+         (that returns the UTC date — for a user before 09:00 JST it's still "yesterday",
+         which would mis-pick the nearest exam around the midnight boundary).
+       - Compute it with the Tokyo timezone explicitly, e.g.:
+             const today = new Date().toLocaleDateString("en-CA", {
+               timeZone: "Asia/Tokyo",
+             }); // -> "YYYY-MM-DD" in JST
+         then compare as strings: keep entries where date >= today, pick the smallest.
+       - Rationale for fixing to Asia/Tokyo (vs the browser's own zone): JLPT/JFT are
+         Japan-scheduled, so the countdown/"nearest exam" should be consistent for every
+         student regardless of where they open the app.
+
+  NOTE: deliberately NOT a reactive effect on examDates / target_exam (that would snap
+  the level back every time something is edited — bad UX). One-time init only.
+
+  TRADEOFF (accepted): because studied-level (priority #1) outranks exam-date (#2), a
+  student who studied N4 but set an N2 date opens on N4, so the countdown shows
+  "Set target date for N4" (a level with no date). That is the intended behaviour of the
+  chosen priority order; item #6a softens how that empty-date prompt looks.
+
+================================================================================
+2. DATABASE JARGON SHOWN TO STUDENTS ("Neon PostgreSQL")   (severity: MEDIUM, easy)
+================================================================================
+Replace user-facing "Neon PostgreSQL" / "Neon" wording with plain language.
+(Code COMMENTS in useStudyState.ts and mockApi.ts stay as-is — internal only.)
+
+File: src/components/auth/AuthModal.tsx
+  line 89:  "Save progress, mock exams & mistakes in Neon PostgreSQL"
+        ->  "Save progress, mock exams & mistakes to your account"
+
+File: src/components/stats/StatsView.tsx
+  line 191: "...saved securely in Neon PostgreSQL."
+        ->  "...saved securely to your account."
+  line 234: "Student progress cleared from Neon PostgreSQL."
+        ->  "Student progress cleared from your account."
+
+File: src/components/hub/StudyHub.tsx
+  line 513: "...Registered students save answers, mock exams & weak topics in Neon PostgreSQL."
+        ->  "...Registered students save answers, mock exams & weak topics to their account."
+  line 1380: "· saved in Neon PostgreSQL"
+        ->  "· saved to your account"
+  line 1419: "Neon backup"
+        ->  "Account backup"
+
+File: src/components/layout/TopNav.tsx
+  line 132: title={`${profileName} · Neon Student Account`}
+        ->  title={`${profileName} · Student Account`}
+
+File: src/components/mock/MockLobby.tsx
+  line 150: "Connected to FastAPI + Neon PostgreSQL backend"
+        ->  "Online — saving to your account"
+  line 161: "Neon Student Account"
+        ->  "Student Account"
+
+(Reviewer listed 6; these are the 8 actual user-facing spots.)
+
+================================================================================
+3. "1 · REVIEW" STEP SHOWS NEW QUESTIONS WHEN NOTHING IS DUE   (severity: LOW)
+================================================================================
+File: src/components/hub/StudyHub.tsx  (step-1 card, header ~line 697, body ~line 704)
+
+CURRENT:
+  - Header always reads "1 · REVIEW".
+  - Body shows "<n> new questions" when wrongCount === 0 (nothing actually due).
+
+CHANGE:
+  - When wrongCount === 0, label the step "NEW" instead of "REVIEW" (add i18n key
+    hub.step.new in en/ja/ne). Review = wrong answers coming back; NEW = fresh items.
+  - Keep the "<n> new questions" body text; only the header word changes.
+
+================================================================================
+4. FLASHCARD SHOWS THE WRONG INSTRUCTION FOR READING PASSAGES   (severity: MED)
+================================================================================
+File: src/components/hub/StudyHub.tsx  ->  getFlashcardTaskKey(q)  (line 142)
+
+CURRENT:
+  - Picks the instruction by regex on the prompt. A reading passage with 【…】 markup
+    gets mis-classified as "Choose the closest meaning for the highlighted word",
+    highlighting the passage title as if it were a vocab word.
+  - getFlashcardTaskKey is a PRIVATE helper inside a "use client" component, so it isn't
+    unit-testable as-is.
+
+CHANGE (more robust than regex-patching, and testable):
+  - EXTRACT the helper to a pure module src/lib/flashcards.ts, exporting
+    getFlashcardTaskKey(q); import it from StudyHub.tsx. Matches the repo convention
+    ("lib/ = pure tested logic") and the existing test runner globs src/lib/*.test.ts.
+  - Fix the logic: if q.section === "reading", return the reading/comprehension key
+    FIRST; otherwise fall back to the existing prompt heuristic for vocab/grammar.
+  - (Optionally add a dedicated "read the passage and answer" key instead of reusing the
+    word-reading one.)
+  - ADD TEST src/lib/flashcards.test.ts covering the FAILING case: a reading-section
+    question with 【…】 markup returns the READING key, not the "meaning" key; plus a
+    couple of vocab/grammar cases so the fallback stays correct. (tsc/build don't catch
+    this — the unit test does.)
+
+================================================================================
+5. PAGE IS TOO LONG (~5 screens on mobile)   (severity: MED — UX, needs a decision)
+================================================================================
+File: src/components/hub/StudyHub.tsx
+
+5a. Quick win — "Last 7 days" card stretches and leaves empty space:
+  CURRENT (line 905): <section className="flex flex-wrap gap-4 md:gap-5"> (children
+          stretch to equal height, so the chart card has a big empty gap).
+  CHANGE: add "items-start" -> "flex flex-wrap items-start gap-4 md:gap-5".
+
+5b. Length — PROPOSAL (my approach differs from the review):
+  - Reviewer suggested moving the calendar to Stats and flashcards to Practice.
+  - I'd instead make the Calendar and Flashcard sections COLLAPSIBLE (default
+    collapsed on mobile, remembered in localStorage), so they stay discoverable on
+    the hub without adding ~2–3 screens of height.
+  - COLLAPSED HEADER MUST SHOW A SUMMARY so students still know something's waiting:
+      * Flashcards: "Flashcards · <n> due"  (n = weak + unseen cards in the loaded batch)
+      * Calendar:   "Calendar · <n> this week"  (define n unambiguously and match the
+        label; plan: exam dates within the next 7 days, else "study days this week")
+      * If n = 0, show a neutral header (e.g. "Flashcards — all caught up"), never "· 0
+        due". A stale/wrong count is worse than none.
+  - Confirm the approach before building (relocate vs collapse).
+
+================================================================================
+6. SMALLER ITEMS
+================================================================================
+6a. Stray "white bar" before "Set target date"   (severity: LOW)
+  File: src/components/hub/StudyHub.tsx (countdown block ~line 620)
+  CURRENT: when no date is set, a large "—" placeholder renders in the 4xl span
+           (reads as a white bar) next to "Set target date for <exam>".
+  CHANGE: when daysLeft === null, drop the "—" and show a small calendar icon instead
+          (or nothing), so the prompt reads cleanly.
+
+6b. Calendar offers an N5 chip but there's no N5 content   (severity: LOW)
+  File: src/components/calendar/StudyCalendar.tsx (line 27: { code: "N5", label: "N5" })
+  CURRENT: N5 chip is offered; the hub's own level tabs omit N5, and there are no N5
+           questions (though the backend blueprint/exam catalog DO include N5).
+  CHANGE (minimal): remove the N5 chip from StudyCalendar's level list.
+  BROADER (optional, not in this pass): either add real N5 content or gate N5 out of
+           the backend catalog/Levels view too, for full consistency.
+
+6c. Round "N" button bottom-left
+  = Next.js dev-mode indicator. Does NOT ship to production. NO CHANGE NEEDED.
+
+================================================================================
+SUGGESTED ORDER OF WORK
+================================================================================
+  1) #1 locked level — 3 parts:
+       (a) one-time, ref-guarded resolution (saved/last-studied -> nearest exam -> N4),
+       (b) persist level via new target_exam field (backend column+migration+snapshot+
+           settings path; frontend write on LevelSwitcher change),
+       (c) strip the hardcoded N2 default in all 5 spots (1 frontend + 4 backend).
+  2) #4 flashcard instruction (extract to lib/flashcards.ts + test; fix via q.section)
+  3) #2 Neon -> "your account" (all 8 spots)
+  4) #6a em-dash bar, #5a items-start, #6b N5 chip   (quick wins)
+  5) #3 REVIEW -> NEW
+  6) #5b collapsible sections with summary-count headers  (confirm approach first)
+
+Verification after each: npx tsc --noEmit, npm test, npm run build. #1(b/c) also needs
+backend pytest (new target_exam field + N2-default changes).
+
+GIT / DEPLOY:
+  - I run NO git — changes left in the working tree for you to review.
+  - main auto-deploys to Vercel prod on push, so commit on a BRANCH, review the diff,
+    and merge deliberately — never straight to main.
