@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
@@ -22,7 +22,8 @@ from app.services.auth import get_optional_user
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import _distribute_limit
 from app.services.gating import platform_gate
-from app.services.rate_limit import rate_limit
+from app.services.practice_tokens import issue_grade_token, verify_grade_token
+from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit
 
 router = APIRouter(prefix="/api/v1/practice", tags=["practice"])
 
@@ -32,6 +33,11 @@ router = APIRouter(prefix="/api/v1/practice", tags=["practice"])
 _session_rl = rate_limit(max_requests=40, window_seconds=60.0, scope="practice_session")
 _grade_rl = rate_limit(max_requests=300, window_seconds=60.0, scope="practice_grade")
 _index_rl = rate_limit(max_requests=30, window_seconds=60.0, scope="practice_index")
+# Guests (no account) get a generous daily grading budget per client; a person studying
+# hard answers a few hundred questions a day at most. Signed-in students are not capped
+# here (their per-minute limit above still applies).
+_guest_daily_grades = SlidingWindowRateLimiter(max_requests=500, window_seconds=24 * 60 * 60.0)
+_ALL_LIMITERS.append(_guest_daily_grades)
 
 
 @router.get(
@@ -60,6 +66,7 @@ def _public_question(q: Question) -> PracticePublicQuestion:
         question=q.prompt,
         choices=[o.text for o in q.options],
         audio_url=resolve_audio_url(q.audio_url),
+        grade_token=issue_grade_token(q.id),
     )
 
 
@@ -153,12 +160,24 @@ def create_practice_session(
 )
 def grade_practice_answer(
     payload: PracticeGradeRequest,
-    _user: User | None = Depends(get_optional_user),
+    request: Request,
+    x_practice_token: str | None = Header(default=None, max_length=128),
+    user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
 ) -> PracticeGradeResponse:
     """Authoritative per-question grading. Returns the answer key for a SINGLE question
     only after the caller commits an answer (or reveals), so no bulk answer data is ever
-    exposed. Stateless: persistence of student progress stays in /progress/answer."""
+    exposed. Stateless: persistence of student progress stays in /progress/answer.
+
+    Requires the X-Practice-Token issued with the question by /practice/session, so only
+    questions the caller was actually served can be graded."""
+    if not verify_grade_token(payload.question_id, x_practice_token):
+        raise HTTPException(
+            status_code=403,
+            detail="This practice question has expired. Start a new practice session.",
+        )
+    if user is None:
+        _guest_daily_grades.check(f"practice_grade_guest_day:{client_key(request)}")
     question = db.scalar(
         select(Question)
         .options(selectinload(Question.options))
