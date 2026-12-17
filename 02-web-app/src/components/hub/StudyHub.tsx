@@ -541,7 +541,7 @@ export function StudyHub({
             {t("hub.greeting")}, {profileName}
           </h1>
           <p className="m-0 text-sm text-slate-600 md:text-[15px]">
-            {t("hub.mainTarget")}{" "}
+            {t("hub.mainTarget")}:{" "}
             <strong className="font-medium text-slate-900">{examFullLabel}</strong>
             {secondaryTargets && (
               <span className="hidden md:inline">
@@ -626,7 +626,7 @@ export function StudyHub({
               <span className="text-sm text-white/85 md:text-[15px]">
                 {countdown?.status === "past"
                   ? t("hub.setNextExamDate")
-                  : `${t("hub.setTargetDate")} ${examFullLabel}`}
+                  : `${t("hub.setTargetDate")} ${countdownExamFull}`}
               </span>
             </div>
           )}
@@ -675,7 +675,7 @@ export function StudyHub({
             className="hidden h-12 cursor-pointer items-center gap-2 rounded-xl bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 md:inline-flex"
           >
             <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-            {t("hub.startSession")} · {smartSessionSize} {t("hub.questionsUnit")}
+            {t("hub.startSession")} · {smartSessionSize} {t(smartSessionSize === 1 ? "hub.questionUnit" : "hub.questionsUnit")}
           </button>
         </div>
 
@@ -819,7 +819,7 @@ export function StudyHub({
           className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand text-[15px] font-semibold text-white transition-colors hover:bg-brand-strong disabled:cursor-not-allowed disabled:opacity-50 md:hidden"
         >
           <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-          {t("hub.startSession")} · {smartSessionSize} {t("hub.questionsUnit")}
+          {t("hub.startSession")} · {smartSessionSize} {t(smartSessionSize === 1 ? "hub.questionUnit" : "hub.questionsUnit")}
         </button>
       </section>
 
@@ -918,7 +918,7 @@ export function StudyHub({
             </button>
             <span className="text-xs text-slate-500 md:text-[13px]">
               <span className="hidden md:inline">
-                {weeklyTotal} {t("hub.questionsUnit")} ·{" "}
+                {weeklyTotal} {t(weeklyTotal === 1 ? "hub.questionUnit" : "hub.questionsUnit")} ·{" "}
               </span>
               {dailyTarget} {t("hub.targetPerDay")}
             </span>
