@@ -11,10 +11,18 @@ export function optionIdFor(questionId: string, originalIndex: number): string {
   return `${questionId}::opt-${originalIndex}`;
 }
 
+/**
+ * Grade tokens issued with each served question (question id -> token). The backend only
+ * grades a question the client was actually served, so the token is echoed back in the
+ * X-Practice-Token header. Kept in memory: a reload starts a fresh session anyway.
+ */
+const gradeTokens = new Map<string, string>();
+
 async function practiceFetch<T>(
   path: string,
   body?: unknown,
-  method: "GET" | "POST" = "POST"
+  method: "GET" | "POST" = "POST",
+  extraHeaders: Record<string, string> = {}
 ): Promise<T> {
   const token = loadAuthToken();
   const res = await fetch(`${API_BASE}${path}`, {
@@ -23,6 +31,7 @@ async function practiceFetch<T>(
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...extraHeaders,
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
@@ -49,10 +58,13 @@ export function gradePracticeAnswer(
   questionId: string,
   selectedOptionId: string | null
 ): Promise<PracticeGrade> {
-  return practiceFetch<PracticeGrade>("/api/v1/practice/grade", {
-    question_id: questionId,
-    selected_option_id: selectedOptionId,
-  });
+  const gradeToken = gradeTokens.get(questionId);
+  return practiceFetch<PracticeGrade>(
+    "/api/v1/practice/grade",
+    { question_id: questionId, selected_option_id: selectedOptionId },
+    "POST",
+    gradeToken ? { "X-Practice-Token": gradeToken } : {}
+  );
 }
 
 export interface PracticeSessionParams {
@@ -63,10 +75,19 @@ export interface PracticeSessionParams {
 }
 
 /** Fetch an answer-free batch of questions from the backend (rate-limited, no bulk export). */
-export function fetchPracticeSession(
+export async function fetchPracticeSession(
   params: PracticeSessionParams
 ): Promise<{ exam_code: string; section: string; questions: Question[] }> {
-  return practiceFetch("/api/v1/practice/session", params);
+  const session = await practiceFetch<{
+    exam_code: string;
+    section: string;
+    questions: (Question & { grade_token?: string | null })[];
+  }>("/api/v1/practice/session", params);
+  const questions = session.questions.map(({ grade_token, ...q }) => {
+    if (grade_token) gradeTokens.set(q.id, grade_token);
+    return q;
+  });
+  return { ...session, questions };
 }
 
 /**

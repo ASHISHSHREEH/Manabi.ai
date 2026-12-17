@@ -69,6 +69,8 @@ class PracticePublicQuestion(BaseModel):
     question: str
     choices: list[str]
     audio_url: str | None = None
+    # Short-lived token the client must echo (X-Practice-Token) to grade this question.
+    grade_token: str | None = None
 
 
 class PracticeSessionResponse(BaseModel):
