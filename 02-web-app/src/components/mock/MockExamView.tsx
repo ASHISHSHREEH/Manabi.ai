@@ -246,7 +246,7 @@ export function MockExamView({
   if (!isAuthenticated) {
     return (
       <div className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-        <h2 className="text-lg font-bold text-nav">Mock exams need an account</h2>
+        <h2 className="text-lg font-semibold text-nav">Mock exams need an account</h2>
         <p className="mt-2 text-sm text-slate-600">
           Full timed mock exams are graded securely on the server and saved to your
           progress. Create a free account or log in to take one. You can keep practicing

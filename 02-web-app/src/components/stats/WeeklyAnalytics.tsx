@@ -33,10 +33,10 @@ export function WeeklyAnalytics({ data }: WeeklyAnalyticsProps) {
     <Card className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Weekly Learning Analytics
+          <p className="text-xs font-medium text-slate-400">
+            Weekly learning analytics
           </p>
-          <h3 className="mt-0.5 text-base font-bold text-slate-900">
+          <h3 className="mt-0.5 text-base font-semibold text-slate-900">
             Questions Answered (Last 7 Days)
           </h3>
         </div>
@@ -44,11 +44,11 @@ export function WeeklyAnalytics({ data }: WeeklyAnalyticsProps) {
         <div className="flex items-center gap-3 text-xs">
           <div className="rounded-xl bg-slate-50 px-3 py-1.5">
             <span className="text-slate-500">Total: </span>
-            <span className="font-bold text-slate-900">{weeklyTotal}</span>
+            <span className="font-semibold text-slate-900">{weeklyTotal}</span>
           </div>
           <div className="rounded-xl bg-emerald-50 px-3 py-1.5">
             <span className="text-emerald-700">Accuracy: </span>
-            <span className="font-bold text-emerald-800">
+            <span className="font-semibold text-emerald-800">
               {weeklyTotal > 0 ? `${weeklyAccuracy}%` : "—"}
             </span>
           </div>

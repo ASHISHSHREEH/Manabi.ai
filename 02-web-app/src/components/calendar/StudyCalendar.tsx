@@ -164,7 +164,7 @@ export function StudyCalendar({
               <CalendarDays className="h-4 w-4 text-indigo-600" aria-hidden="true" />
               <span
                 id="study-calendar-heading"
-                className="text-[17px] font-bold text-slate-900 md:text-lg"
+                className="text-[17px] font-semibold text-slate-900 md:text-lg"
               >
                 Study &amp; Exam Calendar
               </span>
@@ -184,7 +184,7 @@ export function StudyCalendar({
             <button
               type="button"
               onClick={() => jumpToDateKey(examDates[activeCountdownExam])}
-              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100"
+              className="inline-flex h-9 cursor-pointer items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-2.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
             >
               <Flag className="h-3 w-3" aria-hidden="true" />
               {activeCountdownExam} Date
@@ -236,7 +236,7 @@ export function StudyCalendar({
                       key={code}
                       type="button"
                       onClick={() => jumpToDateKey(dateIso)}
-                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
                         selectedDateKey === dateIso
                           ? "border-amber-500 bg-amber-500 text-white"
                           : "border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100"
@@ -257,7 +257,7 @@ export function StudyCalendar({
                       key={item.dateKey}
                       type="button"
                       onClick={() => jumpToDateKey(item.dateKey)}
-                      className={`cursor-pointer rounded-md border px-1.5 py-0.5 text-[10px] font-bold tabular-nums transition-colors ${
+                      className={`cursor-pointer rounded-md border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums transition-colors ${
                         selectedDateKey === item.dateKey
                           ? "border-slate-900 bg-slate-900 text-white"
                           : item.tier === 3
@@ -280,10 +280,10 @@ export function StudyCalendar({
         {/* Right Col: Selected Day Inspector & Exam Date Setter */}
         <aside className="flex flex-col gap-3.5 rounded-xl border border-slate-200 bg-slate-50 p-4">
           <div>
-            <span className="text-[11px] font-bold tracking-[0.08em] text-slate-500 uppercase">
-              Selected Day
+            <span className="text-[11px] font-medium text-slate-500">
+              Selected day
             </span>
-            <h3 className="mt-0.5 text-sm font-bold text-slate-900">
+            <h3 className="mt-0.5 text-sm font-semibold text-slate-900">
               {formatReadableDate(selectedDateKey)}
             </h3>
           </div>
@@ -291,13 +291,13 @@ export function StudyCalendar({
           <div className="grid grid-cols-2 gap-2">
             <div className="rounded-xl border border-slate-200 bg-white p-2.5">
               <div className="text-[11px] font-semibold text-slate-500">Answered</div>
-              <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              <div className="mt-0.5 text-lg font-semibold text-slate-900 tabular-nums">
                 {selectedEntry.answered}/{dailyTarget}
               </div>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-2.5">
               <div className="text-[11px] font-semibold text-slate-500">Accuracy</div>
-              <div className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
+              <div className="mt-0.5 text-lg font-semibold text-slate-900 tabular-nums">
                 {selectedEntry.answered > 0 ? `${selectedAcc}%` : "—"}
               </div>
             </div>
@@ -323,11 +323,11 @@ export function StudyCalendar({
           {/* Exam date scheduling directly on the calendar */}
           <div className="border-t border-slate-200 pt-3">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-800">
+              <span className="text-xs font-semibold text-slate-800">
                 Scheduled Exams
               </span>
               {scheduledOnSelected.length > 0 && (
-                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
                   {scheduledOnSelected.join(", ")}
                 </span>
               )}
@@ -349,7 +349,7 @@ export function StudyCalendar({
                         onClick={() =>
                           onUpdateExamDate(ex.code, isSetHere ? "" : selectedDateKey)
                         }
-                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-bold transition-colors ${
+                        className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
                           isSetHere
                             ? "border-amber-500 bg-amber-500 text-white"
                             : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"

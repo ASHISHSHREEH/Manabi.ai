@@ -57,7 +57,7 @@ export function MockResults({
         <button
           type="button"
           onClick={onBackToLobby}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Mock Lobby
@@ -78,10 +78,10 @@ export function MockResults({
       >
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-bold tracking-wide">
-              {result.passed ? "PASSED THRESHOLD" : "NEEDS IMPROVEMENT"}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium">
+              {result.passed ? "Passed threshold" : "Needs improvement"}
             </span>
-            <h1 className="mt-2 text-2xl font-bold md:text-3xl">
+            <h1 className="mt-2 text-2xl font-semibold md:text-3xl">
               {result.exam_name} ·{" "}
               {result.mode === "full" ? "Full Mock Result" : "Section Mock Result"}
             </h1>
@@ -91,7 +91,7 @@ export function MockResults({
           <div className="flex items-baseline gap-6 rounded-2xl bg-white/15 px-5 py-3.5">
             <div>
               <div className="text-xs text-white/80">Scaled Score</div>
-              <div className="text-3xl font-bold tabular-nums">
+              <div className="text-3xl font-semibold tabular-nums">
                 {result.scaled_score}
                 <span className="text-base font-medium text-white/80">
                   /{result.max_score}
@@ -101,7 +101,7 @@ export function MockResults({
             <div className="h-10 w-px bg-white/25" />
             <div>
               <div className="text-xs text-white/80">Accuracy</div>
-              <div className="text-3xl font-bold tabular-nums">
+              <div className="text-3xl font-semibold tabular-nums">
                 {result.accuracy_pct}%
               </div>
             </div>
@@ -125,7 +125,7 @@ export function MockResults({
       {/* Section Accuracy + Manabi AI Coaching Preview */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
-          <h2 className="text-base font-bold text-slate-900">Section Breakdown</h2>
+          <h2 className="text-base font-semibold text-slate-900">Section Breakdown</h2>
           <div className="flex flex-col gap-3">
             {result.section_scores.map((sec) => (
               <div
@@ -133,11 +133,11 @@ export function MockResults({
                 className="rounded-xl border border-slate-200 bg-slate-50 p-3.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <div className="flex items-center gap-2 font-bold text-slate-900">
+                  <div className="flex items-center gap-2 font-semibold text-slate-900">
                     <span>{sec.label}</span>
                     {sec.min_scaled_score != null && (
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           sec.section_passed
                             ? "bg-emerald-100 text-emerald-800"
                             : "bg-rose-100 text-rose-800"
@@ -147,7 +147,7 @@ export function MockResults({
                       </span>
                     )}
                   </div>
-                  <span className="font-bold text-slate-900 tabular-nums">
+                  <span className="font-semibold text-slate-900 tabular-nums">
                     {sec.correct}/{sec.total} ({sec.accuracy_pct}%)
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export function MockResults({
         <aside className="flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
           <div className="flex items-center gap-2 text-indigo-900">
             <Sparkles className="h-4 w-4 text-indigo-600" />
-            <h2 className="text-base font-bold">Manabi AI Coach Summary</h2>
+            <h2 className="text-base font-semibold">Manabi AI Coach Summary</h2>
           </div>
           <p className="text-sm text-slate-700">
             You scored <strong>{result.accuracy_pct}%</strong> on {result.exam_name}.{" "}
@@ -229,7 +229,7 @@ export function MockResults({
               onClick={() =>
                 onPracticeWeakestSection(result.exam_code, weakestSec)
               }
-              className="mt-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white hover:bg-indigo-700"
+              className="mt-auto inline-flex h-11 cursor-pointer items-center justify-center rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700"
             >
               Drill Weakest · {weakestSec}
             </button>
@@ -240,7 +240,7 @@ export function MockResults({
       {/* Filterable Question Review */}
       <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-base font-bold text-slate-900">Answer Review</h2>
+          <h2 className="text-base font-semibold text-slate-900">Answer Review</h2>
           <div className="flex gap-1.5">
             {[
               { id: "incorrect", label: `Incorrect (${wrongQuestions.length})` },
@@ -254,7 +254,7 @@ export function MockResults({
                 key={t.id}
                 type="button"
                 onClick={() => setFilter(t.id as ReviewFilter)}
-                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-bold ${
+                className={`cursor-pointer rounded-full px-3 py-1.5 text-xs font-semibold ${
                   filter === t.id
                     ? "bg-slate-900 text-white"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -293,7 +293,7 @@ export function MockResults({
                         <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                       )}
                       <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+                        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-slate-500">
                           <span>Q{q.index + 1}</span>
                           <span className="capitalize">{q.section}</span>
                           {q.marked_for_review && (
@@ -311,7 +311,7 @@ export function MockResults({
                     <button
                       type="button"
                       onClick={() => setAiContextQuestion(q)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-50"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
                     >
                       <Bot className="h-3.5 w-3.5" />
                       Ask Manabi AI
@@ -336,8 +336,8 @@ export function MockResults({
                           >
                             <div className="font-semibold">
                               {idx + 1}. {opt.text}
-                              {isRight && " ✓ Correct"}
-                              {isPicked && !isRight && " ✗ Your choice"}
+                              {isRight && " · Correct"}
+                              {isPicked && !isRight && " · Your choice"}
                             </div>
                             {opt.explanation && (
                               <div className="mt-1 text-slate-600">{opt.explanation}</div>
@@ -370,7 +370,7 @@ export function MockResults({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-indigo-900">
                 <Bot className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-base font-bold">
+                <h3 className="text-base font-semibold">
                   Manabi AI Context Attached (System 2 Ready)
                 </h3>
               </div>
@@ -414,7 +414,7 @@ export function MockResults({
               <button
                 type="button"
                 onClick={() => setAiContextQuestion(null)}
-                className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 Done
               </button>
