@@ -73,7 +73,7 @@ def create_admin_account(
         is_active=True,
         preferred_lang="en",
         daily_target=20,
-        exam_dates_json={"N2": "2027-07-04"},
+        exam_dates_json={},
         mfa_enabled=True,
         mfa_secret=mfa_secret,
     )

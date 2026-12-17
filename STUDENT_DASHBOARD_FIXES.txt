@@ -14,7 +14,8 @@ Files: 02-web-app/src/components/QuizApp.tsx, src/components/hub/LevelSwitcher.t
                 app/routers/auth.py, app/services/admin.py
 
 CURRENT (QuizApp.tsx line 19):
-    const [selectedExam, setSelectedExam] = useState<string>("N4");
+    const [selecte
+    dExam, setSelectedExam] = useState<string>("N4");
   - Hardcoded N4 for everyone. The hub treats selectedExam as "main target" + drives the
     countdown, so it says "Set target date for N4" even when an N2 date is set.
   - A level switched in LevelSwitcher is REACT STATE ONLY — not saved — so a refresh

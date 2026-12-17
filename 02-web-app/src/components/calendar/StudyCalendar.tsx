@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CalendarDays, Flag, Target, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronDown, Flag, Target, Trash2 } from "lucide-react";
 import { Calendar, type CalendarHandle, type ISODateString } from "@astryxdesign/core/Calendar";
 import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
@@ -20,11 +20,14 @@ interface StudyCalendarProps {
   examDates: Record<string, string>;
   selectedExam?: string;
   onUpdateExamDate?: (exam: string, dateIso: string) => void;
+  // Optional collapse control (used on the hub). When onToggle is provided the header
+  // becomes a toggle; `open` governs whether the body renders. Defaults to always-open.
+  open?: boolean;
+  onToggle?: () => void;
 }
 
 const ASSIGNABLE_EXAMS = [
   { code: "JFT", label: "JFT-Basic" },
-  { code: "N5", label: "N5" },
   { code: "N4", label: "N4" },
   { code: "N3", label: "N3" },
   { code: "N2", label: "N2" },
@@ -44,6 +47,8 @@ export function StudyCalendar({
   examDates,
   selectedExam,
   onUpdateExamDate,
+  open = true,
+  onToggle,
 }: StudyCalendarProps) {
   const calendarRef = useRef<CalendarHandle | null>(null);
 
@@ -138,24 +143,42 @@ export function StudyCalendar({
     >
       {/* Header row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <CalendarDays className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-            <h2
-              id="study-calendar-heading"
-              className="m-0 text-[17px] font-bold text-slate-900 md:text-lg"
-            >
-              Study &amp; Exam Calendar
-            </h2>
-          </div>
-          <p className="mt-0.5 text-xs text-slate-500">
-            {monthSummary.activeDays} active day{monthSummary.activeDays === 1 ? "" : "s"} ·{" "}
-            {monthSummary.totalAnswered} Qs answered
-            {monthSummary.totalAnswered > 0 ? ` (${monthAcc}% accuracy)` : ""} ·{" "}
-            {monthSummary.goalsMet} goal{monthSummary.goalsMet === 1 ? "" : "s"} met
-          </p>
-        </div>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={open}
+          className={`flex flex-1 items-start gap-2 text-left ${
+            onToggle ? "cursor-pointer" : "cursor-default"
+          }`}
+        >
+          {onToggle && (
+            <ChevronDown
+              className={`mt-0.5 h-5 w-5 shrink-0 text-slate-400 transition-transform ${
+                open ? "" : "-rotate-90"
+              }`}
+              aria-hidden="true"
+            />
+          )}
+          <span>
+            <span className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              <span
+                id="study-calendar-heading"
+                className="text-[17px] font-bold text-slate-900 md:text-lg"
+              >
+                Study &amp; Exam Calendar
+              </span>
+            </span>
+            <span className="mt-0.5 block text-xs text-slate-500">
+              {monthSummary.activeDays} active day{monthSummary.activeDays === 1 ? "" : "s"} ·{" "}
+              {monthSummary.totalAnswered} Qs answered
+              {monthSummary.totalAnswered > 0 ? ` (${monthAcc}% accuracy)` : ""} ·{" "}
+              {monthSummary.goalsMet} goal{monthSummary.goalsMet === 1 ? "" : "s"} met
+            </span>
+          </span>
+        </button>
 
+        {open && (
         <div className="flex flex-wrap items-center gap-1.5">
           {activeCountdownExam && examDates[activeCountdownExam] && (
             <button
@@ -176,9 +199,11 @@ export function StudyCalendar({
             Today
           </button>
         </div>
+        )}
       </div>
 
       {/* Astryx Calendar + Selected Day Inspector */}
+      {open && (
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Left 2 cols: Astryx Calendar + Quick Study/Exam Highlights */}
         <div className="flex flex-col gap-3 lg:col-span-2">
@@ -341,6 +366,7 @@ export function StudyCalendar({
           </div>
         </aside>
       </div>
+      )}
     </section>
   );
 }

@@ -285,8 +285,22 @@ class UpdateSettingsRequest(BaseModel):
     display_name: str | None = Field(default=None, min_length=1, max_length=100)
     daily_target: int | None = Field(default=None, ge=5, le=200)
     exam_dates: dict[str, str] | None = None
+    # The student's working-toward level. "" clears it; otherwise must be a known level.
+    target_exam: str | None = Field(default=None, max_length=16)
     last_session: dict | None = None
     mark_backup: bool = False
+
+    @field_validator("target_exam")
+    @classmethod
+    def _valid_target_exam(cls, v: str | None) -> str | None:
+        if v is None:
+            return None
+        code = v.strip().upper()
+        if code == "":
+            return ""  # explicit clear
+        if code not in {"ALL", "JFT", "N1", "N2", "N3", "N4", "N5"}:
+            raise ValueError("target_exam must be a known level")
+        return code
 
     # These two are free-form JSON persisted verbatim to the DB, so a signed-in student
     # could otherwise bloat storage with an arbitrarily large payload. Bound them tightly:
@@ -858,6 +872,7 @@ class StudentProgressSnapshotResponse(BaseModel):
     daily_target: int
     profile_name: str
     exam_dates: dict[str, str]
+    target_exam: str | None = None
     last_session: dict | None = None
     last_backup_at: datetime | None = None
 

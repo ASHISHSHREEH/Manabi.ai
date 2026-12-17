@@ -18,6 +18,7 @@ export interface StudentProgressSnapshot {
   daily_target: number;
   profile_name: string;
   exam_dates: Record<string, string>;
+  target_exam?: string | null;
   last_session?: LastPracticeSession | null;
   last_backup_at?: string | null;
 }

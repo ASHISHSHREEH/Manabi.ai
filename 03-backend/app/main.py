@@ -31,6 +31,9 @@ def _ensure_runtime_columns() -> None:
     if "admin_role" not in user_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN admin_role VARCHAR(24)"))
+    if "target_exam" not in user_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE users ADD COLUMN target_exam VARCHAR(16)"))
 
     attempt_cols = {c["name"] for c in insp.get_columns("exam_attempts")}
     if "paused_remaining_sec" not in attempt_cols:

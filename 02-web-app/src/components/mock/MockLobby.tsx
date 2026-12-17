@@ -147,7 +147,7 @@ export function MockLobby({
           }`}
           title={
             backendMode === "fastapi"
-              ? "Connected to FastAPI + Neon PostgreSQL backend"
+              ? "Online — saving to your account"
               : "Guest Mode — mock results stay in memory only and disappear on refresh"
           }
         >
@@ -158,7 +158,7 @@ export function MockLobby({
           )}
           <span>
             {backendMode === "fastapi"
-              ? "Neon Student Account"
+              ? "Student Account"
               : "Guest Preview (Not Saved)"}
           </span>
         </div>

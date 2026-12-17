@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
+  CalendarDays,
   Check,
+  ChevronDown,
   Eye,
   EyeOff,
   Layers,
@@ -18,10 +20,13 @@ import {
 import { AnnouncementBanner } from "@/components/hub/AnnouncementBanner";
 import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import { featureEnabled } from "@/lib/contentApi";
+import { resolveCountdown } from "@/lib/countdown";
+import { useCollapsed } from "@/lib/useCollapsed";
 import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
 import { optionIdFor, stripChoiceLabel } from "@/lib/quiz";
+import { getFlashcardTaskKey } from "@/lib/flashcards";
 import { fetchPracticeSession, gradePracticeAnswer } from "@/lib/practiceApi";
 import type {
   DailyActivityMap,
@@ -122,13 +127,6 @@ function formatShortDate(dateIso: string): string {
   });
 }
 
-function computeDaysUntil(dateIso: string, now: Date): number | null {
-  const target = new Date(`${dateIso}T00:00:00`);
-  if (Number.isNaN(target.getTime())) return null;
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target.getTime() - todayMidnight.getTime()) / 86_400_000);
-}
-
 function formatRelativeBackup(iso: string | undefined, now: Date): string {
   if (!iso) return "No backup yet";
   const dt = new Date(iso);
@@ -137,28 +135,6 @@ function formatRelativeBackup(iso: string | undefined, now: Date): string {
   if (diffDays <= 0) return "Last backup today";
   if (diffDays === 1) return "Last backup 1 day ago";
   return `Last backup ${diffDays} days ago`;
-}
-
-function getFlashcardTaskKey(q: Question):
-  | "hub.flashcard.task.reading"
-  | "hub.flashcard.task.meaning"
-  | "hub.flashcard.task.blank"
-  | "hub.flashcard.task.general" {
-  const prompt = q.question ?? "";
-  const src = (q.source ?? "").toLowerCase();
-  if (src.includes("reading") || src.includes("kanji")) {
-    return "hub.flashcard.task.reading";
-  }
-  if (/【[^】]+】/.test(prompt)) {
-    const kanaOnly = q.choices.every((c) =>
-      /^[\u3040-\u309F\u30A0-\u30FFー\s]+$/.test(stripChoiceLabel(c))
-    );
-    return kanaOnly ? "hub.flashcard.task.reading" : "hub.flashcard.task.meaning";
-  }
-  if (/[（(][\s\u3000]*[）)]|＿＿|___/.test(prompt)) {
-    return "hub.flashcard.task.blank";
-  }
-  return "hub.flashcard.task.general";
 }
 
 function renderFormattedPrompt(text: string) {
@@ -243,12 +219,17 @@ export function StudyHub({
     setFlashcardPickedIdx(null);
   }, [selectedExam]);
 
-  const countdownExam = selectedExam === "ALL" ? "N2" : selectedExam;
+  // Countdown is decoupled from the practice-level tab: it follows the student's nearest
+  // UPCOMING exam date (Asia/Tokyo). The Edit control acts on that same exam; when none is
+  // upcoming it falls back to the current level tab so "set a date" targets what they see.
+  const countdown = mountedNow ? resolveCountdown(examDates, mountedNow) : null;
+  const countdownExam =
+    countdown?.status === "upcoming"
+      ? countdown.exam
+      : selectedExam === "ALL"
+        ? "N2"
+        : selectedExam;
   const countdownDateIso = examDates[countdownExam] ?? "";
-  const daysLeft =
-    mountedNow && countdownDateIso
-      ? computeDaysUntil(countdownDateIso, mountedNow)
-      : null;
 
   const examFullLabel = EXAM_FULL_NAME[selectedExam] ?? selectedExam;
   const examShortLabel = EXAM_SHORT_NAME[selectedExam] ?? selectedExam;
@@ -382,6 +363,15 @@ export function StudyHub({
     return right ? stripChoiceLabel(right.text) : "";
   }, [flashcardGrade]);
 
+  // Collapsible flashcard section (keeps the hub short on mobile). The header shows how
+  // many cards in the batch still need work (not-yet-mastered) so a collapsed section still
+  // signals there's something to do.
+  const [flashcardsOpen, toggleFlashcards] = useCollapsed("flashcards");
+  const flashcardsDue = flashcardDeck.filter(
+    (q) => !progress[q.id]?.last_correct,
+  ).length;
+  const [calendarOpen, toggleCalendar] = useCollapsed("calendar");
+
   const smartSessionSize = Math.min(20, Math.max(snapshot.total, 1));
 
   const examCounts = useMemo(() => {
@@ -510,7 +500,7 @@ export function StudyHub({
                 Browse &amp; practice freely, or sign in to track your progress
               </h2>
               <p className="m-0 text-xs text-slate-600 md:text-sm">
-                Guests can explore all {questions.length} JFT-Basic &amp; JLPT questions with feedback (in-memory only, not saved). Registered students save answers, mock exams &amp; weak topics in Neon PostgreSQL.
+                Guests can explore all {questions.length} JFT-Basic &amp; JLPT questions with feedback (in-memory only, not saved). Registered students save answers, mock exams &amp; weak topics to their account.
               </p>
             </div>
 
@@ -614,15 +604,31 @@ export function StudyHub({
                 </button>
               )}
             </div>
-          ) : (
+          ) : countdown?.status === "upcoming" && countdown.daysLeft > 0 ? (
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-4xl leading-none font-bold tabular-nums md:text-[40px]">
-                {daysLeft !== null ? Math.max(0, daysLeft) : "—"}
+                {countdown.daysLeft}
               </span>
               <span className="text-sm text-white/85 md:text-[15px]">
-                {daysLeft !== null
-                  ? `${t("hub.daysTo")} ${countdownExamFull} · ${formatShortDate(countdownDateIso)}`
-                  : `${t("hub.setTargetDate")} ${countdownExamFull}`}
+                {t("hub.daysTo")} {countdownExamFull} · {formatShortDate(countdown.date)}
+              </span>
+            </div>
+          ) : countdown?.status === "upcoming" ? (
+            // Exam is today (0 days) — read as "today", never a negative/zero countdown.
+            <div className="flex items-baseline gap-2">
+              <span className="text-2xl font-bold md:text-3xl">{countdownExamFull}</span>
+              <span className="text-sm font-semibold text-white/85 md:text-[15px]">
+                {t("hub.examToday")}
+              </span>
+            </div>
+          ) : (
+            // past = a date was set but it's behind us; none = no date at all.
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-5 w-5 shrink-0 text-white/80" aria-hidden="true" />
+              <span className="text-sm text-white/85 md:text-[15px]">
+                {countdown?.status === "past"
+                  ? t("hub.setNextExamDate")
+                  : `${t("hub.setTargetDate")} ${examFullLabel}`}
               </span>
             </div>
           )}
@@ -694,7 +700,7 @@ export function StudyHub({
               1
             </span>
             <span className="hidden text-[11px] font-bold tracking-[0.08em] text-slate-500 md:block">
-              1 · {t("hub.step.review")}
+              1 · {t(wrongCount > 0 ? "hub.step.review" : "hub.step.new")}
             </span>
 
             <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:w-full">
@@ -902,7 +908,7 @@ export function StudyHub({
       </section>
 
       {/* 4. Last 7 days Chart + Weak areas */}
-      <section className="flex flex-wrap gap-4 md:gap-5">
+      <section className="flex flex-wrap items-start gap-4 md:gap-5">
         <div className="flex min-w-0 flex-[3_1_420px] flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:gap-4 md:p-5">
           <div className="flex items-baseline justify-between gap-2">
             <button
@@ -1062,39 +1068,61 @@ export function StudyHub({
           className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs md:gap-4 md:p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <div className="flex items-center gap-2">
-                <Layers className="h-4 w-4 text-brand" aria-hidden="true" />
-                <h2
-                  id="flashcard-review-heading"
-                  className="m-0 text-[17px] font-bold text-slate-900 md:text-lg"
-                >
-                  {t("hub.flashcard.title")}
-                </h2>
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {t("hub.flashcard.sub")}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand-strong">
-                {activeFlashcard.exam} · {activeFlashcard.section}
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                  progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
-                    ? "bg-rose-50 text-rose-700"
-                    : "bg-slate-100 text-slate-600"
+            <button
+              type="button"
+              onClick={toggleFlashcards}
+              aria-expanded={flashcardsOpen}
+              className="flex flex-1 cursor-pointer items-start gap-2 text-left"
+            >
+              <ChevronDown
+                className={`mt-0.5 h-5 w-5 shrink-0 text-slate-400 transition-transform ${
+                  flashcardsOpen ? "" : "-rotate-90"
                 }`}
-              >
-                {progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
-                  ? t("hub.flashcard.dueBadge")
-                  : t("hub.flashcard.newBadge")}
+                aria-hidden="true"
+              />
+              <span>
+                <span className="flex flex-wrap items-center gap-2">
+                  <Layers className="h-4 w-4 text-brand" aria-hidden="true" />
+                  <span
+                    id="flashcard-review-heading"
+                    className="text-[17px] font-bold text-slate-900 md:text-lg"
+                  >
+                    {t("hub.flashcard.title")}
+                  </span>
+                  {flashcardsDue > 0 && (
+                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                      {flashcardsDue} {t("hub.flashcard.dueBadge")}
+                    </span>
+                  )}
+                </span>
+                <span className="mt-0.5 block text-xs text-slate-500">
+                  {t("hub.flashcard.sub")}
+                </span>
               </span>
-            </div>
+            </button>
+
+            {flashcardsOpen && (
+              <div className="flex items-center gap-2">
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-[11px] font-bold text-brand-strong">
+                  {activeFlashcard.exam} · {activeFlashcard.section}
+                </span>
+                <span
+                  className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
+                      ? "bg-rose-50 text-rose-700"
+                      : "bg-slate-100 text-slate-600"
+                  }`}
+                >
+                  {progress[activeFlashcard.id] && !progress[activeFlashcard.id].last_correct
+                    ? t("hub.flashcard.dueBadge")
+                    : t("hub.flashcard.newBadge")}
+                </span>
+              </div>
+            )}
           </div>
 
+          {flashcardsOpen && (
+            <>
           {locale === "ne" && (
             <p className="rounded-xl bg-slate-50 px-3 py-1.5 text-xs text-slate-600">
               {t("hub.flashcard.neNote")}
@@ -1209,6 +1237,8 @@ export function StudyHub({
               {t("hub.flashcard.next")}
             </button>
           </div>
+            </>
+          )}
         </section>
       )}
 
@@ -1220,6 +1250,8 @@ export function StudyHub({
           examDates={examDates}
           selectedExam={selectedExam}
           onUpdateExamDate={onUpdateExamDate}
+          open={calendarOpen}
+          onToggle={toggleCalendar}
         />
       )}
 
@@ -1377,7 +1409,7 @@ export function StudyHub({
               className="cursor-pointer text-left text-[13px] text-slate-500 hover:text-brand-strong"
             >
               {isAuthenticated
-                ? `${t("hub.profile.targetPrefix")} ${dailyTarget} · saved in Neon PostgreSQL`
+                ? `${t("hub.profile.targetPrefix")} ${dailyTarget} · saved to your account`
                 : "Temporary Guest Session · Not saved"}
             </button>
           </div>
@@ -1416,7 +1448,7 @@ export function StudyHub({
           {isAuthenticated ? (
             <>
               <span className="text-[13px] text-slate-500">
-                {mountedNow ? formatRelativeBackup(lastBackupAt, mountedNow) : "Neon backup"}
+                {mountedNow ? formatRelativeBackup(lastBackupAt, mountedNow) : "Account backup"}
               </span>
               <button
                 type="button"

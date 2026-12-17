@@ -2,9 +2,7 @@ import type { ProgressMap, StudyTask, UserStudyState } from "@/types/question";
 
 const AUTH_TOKEN_KEY = "manabi-auth-token-v1";
 
-export const DEFAULT_EXAM_DATES: Record<string, string> = {
-  N2: "2027-07-04",
-};
+export const DEFAULT_EXAM_DATES: Record<string, string> = {};
 
 export const DEFAULT_GUEST_NAME = "Guest";
 

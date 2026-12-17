@@ -188,7 +188,7 @@ export function StatsView({
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">
             {isAuthenticated
-              ? "Your study progress, mistake bank, and exam attempts are saved securely in Neon PostgreSQL."
+              ? "Your study progress, mistake bank, and exam attempts are saved securely to your account."
               : "Guest progress is temporary and is never written to localStorage or the database."}
           </p>
         </div>
@@ -231,7 +231,7 @@ export function StatsView({
               type="button"
               onClick={() => {
                 onResetProgress();
-                setStatusMessage("Student progress cleared from Neon PostgreSQL.");
+                setStatusMessage("Student progress cleared from your account.");
               }}
               className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:ml-auto"
             >

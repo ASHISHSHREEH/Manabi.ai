@@ -83,6 +83,7 @@ export interface UserStudyState {
   tasks: StudyTask[];
   profileName?: string;
   examDates?: Record<string, string>;
+  targetExam?: string;
   lastBackupAt?: string;
   lastSession?: LastPracticeSession;
 }
