@@ -60,7 +60,8 @@ def _build_snapshot(db: Session, user: User) -> StudentProgressSnapshotResponse:
         daily_activity=daily_map,
         daily_target=user.daily_target,
         profile_name=user.display_name,
-        exam_dates=dict(user.exam_dates_json or {"N2": "2027-07-04"}),
+        exam_dates=dict(user.exam_dates_json or {}),
+        target_exam=user.target_exam,
         last_session=user.last_session_json,
         last_backup_at=user.last_backup_at,
     )
@@ -202,6 +203,9 @@ def update_student_settings(
         current_user.daily_target = payload.daily_target
     if payload.exam_dates is not None:
         current_user.exam_dates_json = payload.exam_dates
+    if payload.target_exam is not None:
+        # "" (validated) clears the stored level back to NULL.
+        current_user.target_exam = payload.target_exam or None
     if payload.last_session is not None:
         current_user.last_session_json = payload.last_session
     if payload.mark_backup:

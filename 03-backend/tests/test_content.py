@@ -222,6 +222,47 @@ def test_learning_analytics_shape_and_gating(env):
     assert data["total_answered"] == 0  # nobody has studied yet
 
 
+def test_target_exam_defaults_null_and_round_trips(env):
+    client, _ = env
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"email": "tgt@manabi.jp", "password": "studentpass1", "display_name": "Tgt"},
+    )
+    assert reg.status_code == 201, reg.text
+    hdr = {"Authorization": f"Bearer {reg.json()['token']}"}
+
+    # New student: no target level yet.
+    snap = client.get("/api/v1/progress/me", headers=hdr).json()
+    assert snap["target_exam"] is None
+
+    # Set it, and it persists in the snapshot.
+    upd = client.patch("/api/v1/progress/settings", headers=hdr, json={"target_exam": "N2"})
+    assert upd.status_code == 200, upd.text
+    assert upd.json()["target_exam"] == "N2"
+    assert client.get("/api/v1/progress/me", headers=hdr).json()["target_exam"] == "N2"
+
+    # Clearing with "" resets to null; an unknown level is rejected.
+    assert (
+        client.patch("/api/v1/progress/settings", headers=hdr, json={"target_exam": ""})
+        .json()["target_exam"]
+        is None
+    )
+    assert client.patch(
+        "/api/v1/progress/settings", headers=hdr, json={"target_exam": "N9"}
+    ).status_code == 422
+
+
+def test_new_student_has_no_exam_dates(env):
+    # Regression: new accounts must NOT be seeded with a phantom N2 date (2027-07-04).
+    client, _ = env
+    resp = client.post(
+        "/api/v1/auth/register",
+        json={"email": "fresh@manabi.jp", "password": "studentpass1", "display_name": "Fresh"},
+    )
+    assert resp.status_code == 201, resp.text
+    assert resp.json()["user"]["exam_dates"] == {}
+
+
 def test_platform_flags_toggle_and_public_config(env):
     client, Session = env
     hdr = _admin_header(client, Session)

@@ -48,6 +48,9 @@ class User(Base):
     # (up to 90s) validity window. NULL = no code consumed yet.
     mfa_last_step: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferred_lang: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    # The level the student is working toward (e.g. "N2", "JFT"). Drives the dashboard's
+    # landing level so it persists across refresh/devices. NULL = not chosen yet.
+    target_exam: Mapped[str | None] = mapped_column(String(16), nullable=True)
     daily_target: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     exam_dates_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     last_session_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)

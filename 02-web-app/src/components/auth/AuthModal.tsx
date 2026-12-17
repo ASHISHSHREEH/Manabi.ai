@@ -86,7 +86,7 @@ export function AuthModal({
                 Manabi Prep Student Account
               </h2>
               <p className="m-0 text-[11px] text-slate-300">
-                Save progress, mock exams &amp; mistakes in Neon PostgreSQL
+                Save progress, mock exams &amp; mistakes to your account
               </p>
             </div>
           </div>

@@ -129,7 +129,7 @@ export function TopNav({
                 type="button"
                 onClick={onOpenProfile}
                 aria-label={t("action.profile")}
-                title={`${profileName} · Neon Student Account`}
+                title={`${profileName} · Student Account`}
                 className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-bold text-white transition-colors hover:bg-brand-strong"
               >
                 {initial}

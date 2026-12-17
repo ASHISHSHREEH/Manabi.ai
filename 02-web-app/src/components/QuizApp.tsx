@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
 import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
 import { QuestionBankView } from "@/components/hub/QuestionBankView";
@@ -12,7 +12,11 @@ import { StatsView } from "@/components/stats/StatsView";
 import { useStudyState } from "@/hooks/useStudyState";
 import { I18nProvider } from "@/lib/i18n";
 import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
+import { resolveCountdown } from "@/lib/countdown";
 import type { AppView, Question, QuestionMeta } from "@/types/question";
+
+// Exam codes a landing level can resolve to (excludes "ALL", which is not a studied level).
+const VALID_LEVELS = new Set(["JFT", "N1", "N2", "N3", "N4", "N5"]);
 
 export default function QuizApp() {
   const [activeView, setActiveView] = useState<AppView>("hub");
@@ -74,6 +78,33 @@ export default function QuizApp() {
     exportBackup,
     resetAllProgress,
   } = useStudyState(questions, selectedExam);
+
+  // One-time landing-level resolution. Opens the student on the level they're working
+  // toward — last-studied level, else their nearest upcoming exam date — falling back to
+  // the "N4" default for brand-new students / guests. Ref-guarded so it runs once and
+  // never overrides a manual LevelSwitcher choice (handleSelectExam flips the ref too).
+  // It intentionally waits (doesn't mark done) until a real signal exists, so a logged-in
+  // student's server data has time to arrive.
+  const didInitLevelRef = useRef(false);
+  useEffect(() => {
+    if (didInitLevelRef.current) return;
+    const studied =
+      lastSession?.exam && VALID_LEVELS.has(lastSession.exam) ? lastSession.exam : null;
+    const cd = resolveCountdown(examDates, new Date());
+    const nearest = cd.status === "upcoming" ? cd.exam : null;
+    const resolved = studied ?? nearest;
+    if (resolved) {
+      if (resolved !== selectedExam) setSelectedExam(resolved);
+      didInitLevelRef.current = true;
+    }
+  }, [examDates, lastSession, selectedExam]);
+
+  // UI-facing level switch: records that the student chose manually so auto-init won't
+  // later override them, then applies it.
+  function handleSelectExam(level: string) {
+    didInitLevelRef.current = true;
+    setSelectedExam(level);
+  }
 
   function openAuth(tab: AuthModalTab) {
     setAuthModalTab(tab);
@@ -188,7 +219,7 @@ export default function QuizApp() {
         <LevelSwitcher
           questions={questions}
           selectedExam={selectedExam}
-          onSelectExam={setSelectedExam}
+          onSelectExam={handleSelectExam}
         />
       )}
 
@@ -206,7 +237,7 @@ export default function QuizApp() {
             isAuthenticated={isAuthenticated}
             guestConfirmed={guestConfirmed}
             selectedExam={selectedExam}
-            onSelectExam={setSelectedExam}
+            onSelectExam={handleSelectExam}
             snapshot={levelSnapshot}
             wrongCount={wrongCount}
             todayAnswered={summary.todayAnswered}
@@ -242,7 +273,7 @@ export default function QuizApp() {
             onAttemptActiveChange={setMockAttemptActive}
             onOpenAuth={openAuth}
             onPracticeWeakestSection={(examCode, section) => {
-              setSelectedExam(examCode);
+              handleSelectExam(examCode);
               handleStartQuizFromHub({
                 exam: examCode,
                 section,
