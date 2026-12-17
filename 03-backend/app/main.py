@@ -35,6 +35,11 @@ def _ensure_runtime_columns() -> None:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN target_exam VARCHAR(16)"))
 
+    question_cols = {c["name"] for c in insp.get_columns("questions")}
+    if "audio_url" not in question_cols:
+        with engine.begin() as conn:
+            conn.execute(text("ALTER TABLE questions ADD COLUMN audio_url VARCHAR(512)"))
+
     attempt_cols = {c["name"] for c in insp.get_columns("exam_attempts")}
     if "paused_remaining_sec" not in attempt_cols:
         with engine.begin() as conn:

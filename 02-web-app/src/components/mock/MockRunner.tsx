@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { MockAttemptState } from "@/types/question";
+import { QuestionAudio } from "@/components/ui/QuestionAudio";
 
 interface MockRunnerProps {
   attempt: MockAttemptState;
@@ -285,6 +286,7 @@ export function MockRunner({
             </button>
           </div>
 
+          <QuestionAudio src={currentQ.audio_url} />
           <p className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
             {currentQ.prompt}
           </p>

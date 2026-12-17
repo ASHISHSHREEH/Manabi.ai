@@ -67,3 +67,20 @@ test("validateAndConvertRows parses choice_explanations and flags length mismatc
   assert.equal(invalid.errors.length, 1);
   assert.match(invalid.errors[0], /choice_explanations count \(1\) must match choices count \(2\)/);
 });
+
+test("optional audio column passes through when valid and is rejected when unsafe", () => {
+  const input = [
+    "id,exam,section,question,choices,answer,audio",
+    "L1,N4,listening,聞いてください,A | B,A,N4-L01.mp3",
+    "L2,N4,listening,聞いてください,A | B,A,https://cdn.example.com/a/N4-L02.mp3",
+    "L3,N4,listening,聞いてください,A | B,A,",
+    "L4,N4,listening,聞いてください,A | B,A,../secret.mp3",
+  ].join("\n");
+  const { questions, errors } = validateAndConvertRows(parseCsv(input));
+  assert.equal(questions.length, 3);
+  assert.equal(questions[0].audio, "N4-L01.mp3");
+  assert.equal(questions[1].audio, "https://cdn.example.com/a/N4-L02.mp3");
+  assert.equal("audio" in questions[2], false);
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /L4.*audio/);
+});

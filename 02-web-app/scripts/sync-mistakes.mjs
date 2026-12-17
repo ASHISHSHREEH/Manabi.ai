@@ -86,6 +86,12 @@ function isValidAnswerForChoices(answer, choices) {
   return choices.some((c) => prefixRe.test(c.trim()));
 }
 
+/** Optional `audio` column: an https URL or a bare audio filename (resolved server-side). */
+export function isValidAudioRef(ref) {
+  if (/^https:\/\/\S+$/.test(ref)) return ref.length <= 512;
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,200}\.(mp3|m4a|ogg|wav)$/.test(ref);
+}
+
 /**
  * Validate and convert parsed CSV rows into Question JSON objects.
  * Returns `{ questions, errors }` so bad spreadsheet rows are caught before overwriting JSON.
@@ -157,6 +163,10 @@ export function validateAndConvertRows(rows) {
         rowErrors.push("choice_explanations cannot contain empty entries");
       }
     }
+    const audioRef = get("audio");
+    if (audioRef && !isValidAudioRef(audioRef)) {
+      rowErrors.push(`audio "${audioRef}" must be an https:// URL or a filename like N4-L01.mp3`);
+    }
     if (!answerText) rowErrors.push("missing answer");
     else if (choices.length >= 2 && !isValidAnswerForChoices(answerText, choices)) {
       rowErrors.push(`answer "${answerText}" does not match any choice`);
@@ -179,6 +189,7 @@ export function validateAndConvertRows(rows) {
       explanation: get("explanation"),
       ...(choiceExplanations.length > 0 ? { choice_explanations: choiceExplanations } : {}),
       ...(get("source") ? { source: get("source") } : {}),
+      ...(audioRef ? { audio: audioRef } : {}),
     });
   }
 

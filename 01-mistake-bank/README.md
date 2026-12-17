@@ -21,3 +21,4 @@ Open `mistakes.csv` in Excel, Google Sheets, or VS Code (Edit CSV):
 11. `times_seen` — Number of times reviewed (start at `1`)
 12. `times_correct` — Number of times answered correctly (start at `0`)
 13. `last_seen` — `YYYY-MM-DD`
+14. `audio` — Optional, listening only. A recorded audio file name (e.g. `N4-L01.mp3`, served from the backend's `AUDIO_BASE_URL`) or a full `https://` URL. Leave empty for text-only questions.

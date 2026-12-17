@@ -68,6 +68,7 @@ class PracticePublicQuestion(BaseModel):
     section: str
     question: str
     choices: list[str]
+    audio_url: str | None = None
 
 
 class PracticeSessionResponse(BaseModel):
@@ -105,6 +106,7 @@ class AttemptQuestionSchema(BaseModel):
     topic_tag: str
     prompt: str
     options: list[PublicOptionSchema]
+    audio_url: str | None = None
     selected_option_id: str | None = None
     marked_for_review: bool = False
     time_spent_sec: int = 0
@@ -173,6 +175,7 @@ class GradedQuestionReview(BaseModel):
     topic_tag: str
     prompt: str
     explanation: str
+    audio_url: str | None = None
     selected_option_id: str | None
     correct_option_id: str
     is_correct: bool

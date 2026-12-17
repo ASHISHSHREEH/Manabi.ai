@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.config import DEFAULT_QUESTIONS_JSON, DEFAULT_USER_EMAIL, DEFAULT_USER_ID, DEFAULT_USER_NAME
 from app.database import Base, SessionLocal, engine
 from app.models import Exam, Question, QuestionOption, User
+from app.services.audio import normalize_audio_ref
 from app.services.blueprints import EXAM_BLUEPRINTS, infer_topic_tag
 from app.services.permissions import seed_builtin_roles
 from app.services.platform_flags import seed_flags
@@ -111,7 +112,14 @@ def seed_questions_from_json(db: Session, json_path: Path = DEFAULT_QUESTIONS_JS
     inserted = 0
     for row in rows:
         qid = str(row["id"]).strip()
+        audio = normalize_audio_ref(row.get("audio"))
         if qid in existing_ids:
+            # Existing questions are never rewritten on boot, with one additive exception:
+            # audio recorded after a question shipped is attached here (never removed).
+            if audio:
+                existing = db.get(Question, qid)
+                if existing is not None and existing.audio_url != audio:
+                    existing.audio_url = audio
             continue
 
         exam_code = str(row["exam"]).strip().upper()
@@ -129,6 +137,7 @@ def seed_questions_from_json(db: Session, json_path: Path = DEFAULT_QUESTIONS_JS
             prompt=prompt,
             explanation=str(row.get("explanation", "")),
             source=row.get("source"),
+            audio_url=audio,
             is_active=True,
         )
         db.add(q)
