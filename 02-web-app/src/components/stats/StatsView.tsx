@@ -64,14 +64,14 @@ export function StatsView({
             <button
               type="button"
               onClick={() => onOpenAuth("login")}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 font-bold text-slate-800 sm:min-h-0 sm:h-8"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 font-semibold text-slate-800 sm:min-h-0 sm:h-8"
             >
               <LogIn className="h-3 w-3" /> Log In
             </button>
             <button
               type="button"
               onClick={() => onOpenAuth("signup")}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-brand px-3 font-bold text-white sm:min-h-0 sm:h-8"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-lg bg-brand px-3 font-semibold text-white sm:min-h-0 sm:h-8"
             >
               <UserPlus className="h-3 w-3" /> Sign Up
             </button>
@@ -82,7 +82,7 @@ export function StatsView({
         <Card className="flex items-center justify-between p-4">
           <div>
             <p className="text-xs font-medium text-slate-500">Streak</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
               {streakDays} {streakDays === 1 ? "day" : "days"}
             </p>
           </div>
@@ -94,7 +94,7 @@ export function StatsView({
         <Card className="flex items-center justify-between p-4">
           <div>
             <p className="text-xs font-medium text-slate-500">Coverage</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
               {uniqueSeen}/{totalQuestions}
             </p>
           </div>
@@ -106,7 +106,7 @@ export function StatsView({
         <Card className="flex items-center justify-between p-4">
           <div>
             <p className="text-xs font-medium text-slate-500">Overall Accuracy</p>
-            <p className="mt-1 text-2xl font-bold text-slate-900">
+            <p className="mt-1 text-2xl font-semibold text-slate-900">
               {totalAttempts > 0 ? `${accuracyPct}%` : "—"}
             </p>
           </div>
@@ -127,7 +127,7 @@ export function StatsView({
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="space-y-3.5">
-          <h3 className="text-base font-bold text-slate-900">By Exam</h3>
+          <h3 className="text-base font-semibold text-slate-900">By Exam</h3>
           <div className="space-y-3">
             {exams.map((ex) => (
               <div key={ex.exam} className="space-y-1.5">
@@ -149,7 +149,7 @@ export function StatsView({
         </Card>
 
         <Card className="space-y-3.5">
-          <h3 className="text-base font-bold text-slate-900">By Section</h3>
+          <h3 className="text-base font-semibold text-slate-900">By Section</h3>
           <div className="space-y-3">
             {sections.map((sec) => (
               <div key={sec.section} className="space-y-1.5">
@@ -183,7 +183,7 @@ export function StatsView({
 
       <Card className="space-y-4">
         <div>
-          <h3 className="text-base font-bold text-slate-900">
+          <h3 className="text-base font-semibold text-slate-900">
             Daily Goal &amp; Account Data
           </h3>
           <p className="mt-0.5 text-xs text-slate-500">

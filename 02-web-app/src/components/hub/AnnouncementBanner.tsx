@@ -86,7 +86,7 @@ export function AnnouncementBanner() {
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${style.iconCls}`} aria-hidden="true" />
             <div className="min-w-0 flex-1">
-              <p className="m-0 text-sm font-bold">{a.title}</p>
+              <p className="m-0 text-sm font-semibold">{a.title}</p>
               {a.body && (
                 <p className="m-0 mt-0.5 whitespace-pre-line text-[13px] opacity-90">
                   {a.body}

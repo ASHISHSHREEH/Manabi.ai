@@ -128,10 +128,10 @@ export function MockLobby({
       {/* Header & Engine Mode Badge */}
       <section className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <span className="text-[11px] font-bold tracking-[0.08em] text-indigo-700">
-            SYSTEM 1 · TIMED MOCK EXAMINATION
+          <span className="text-[11px] font-medium text-indigo-700">
+            Timed mock exam
           </span>
-          <h1 className="mt-1 text-2xl font-bold text-slate-900 md:text-[28px]">
+          <h1 className="mt-1 text-2xl font-semibold text-slate-900 md:text-[28px]">
             Mock Examination Center
           </h1>
           <p className="mt-1 text-sm text-slate-600">
@@ -173,14 +173,14 @@ export function MockLobby({
             <button
               type="button"
               onClick={() => onOpenAuth("login")}
-              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-800"
+              className="cursor-pointer rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-semibold text-slate-800"
             >
               Log In
             </button>
             <button
               type="button"
               onClick={() => onOpenAuth("signup")}
-              className="cursor-pointer rounded-lg bg-brand px-2.5 py-1.5 font-bold text-white"
+              className="cursor-pointer rounded-lg bg-brand px-2.5 py-1.5 font-semibold text-white"
             >
               Sign Up
             </button>
@@ -201,7 +201,7 @@ export function MockLobby({
               <RotateCcw className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
-              <div className="text-sm font-bold text-slate-900">
+              <div className="text-sm font-semibold text-slate-900">
                 Mock in progress — pick up where you left off
               </div>
               <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-medium text-slate-600">
@@ -215,7 +215,7 @@ export function MockLobby({
                   </span>
                 </span>
                 {typeof resumableAttempt.remaining_sec === "number" && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-bold tabular-nums text-indigo-700">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white px-2 py-0.5 font-semibold tabular-nums text-indigo-700">
                     <Clock className="h-3 w-3" aria-hidden="true" />
                     {formatMins(resumableAttempt.remaining_sec)} left
                   </span>
@@ -237,7 +237,7 @@ export function MockLobby({
               type="button"
               disabled={resuming}
               onClick={() => onResumeAttempt(resumableAttempt.attempt_id)}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
             >
               <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
               {resuming ? "Resuming..." : "Resume Mock"}
@@ -250,7 +250,7 @@ export function MockLobby({
         {/* Left 2 cols: Exam Selector & Blueprint Configuration */}
         <section className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
           <div>
-            <h2 className="text-sm font-bold text-slate-900">1. Choose Examination</h2>
+            <h2 className="text-sm font-semibold text-slate-900">1. Choose Examination</h2>
             <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {exams.map((ex) => {
                 const active = ex.code === activeExam?.code;
@@ -270,9 +270,9 @@ export function MockLobby({
                     }`}
                   >
                     <div className="flex w-full items-center justify-between">
-                      <span className="text-sm font-bold">{ex.name}</span>
+                      <span className="text-sm font-semibold">{ex.name}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           empty
                             ? "bg-slate-200 text-slate-500"
                             : active
@@ -294,7 +294,7 @@ export function MockLobby({
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">2. Mock Format</h2>
+              <h2 className="text-sm font-semibold text-slate-900">2. Mock Format</h2>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -336,7 +336,7 @@ export function MockLobby({
             </div>
 
             <div>
-              <h2 className="text-sm font-bold text-slate-900">3. Length Preset</h2>
+              <h2 className="text-sm font-semibold text-slate-900">3. Length Preset</h2>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <button
                   type="button"
@@ -380,7 +380,7 @@ export function MockLobby({
 
           {mode === "section" && activeExam && (
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Select Section</h2>
+              <h2 className="text-sm font-semibold text-slate-900">Select Section</h2>
               <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {activeExam.sections.map((sec) => {
                   const empty = sec.available_count === 0;
@@ -395,11 +395,11 @@ export function MockLobby({
                         empty
                           ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
                           : active
-                            ? "cursor-pointer border-indigo-600 bg-indigo-50 font-bold text-indigo-800"
+                            ? "cursor-pointer border-indigo-600 bg-indigo-50 font-semibold text-indigo-800"
                             : "cursor-pointer border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                       }`}
                     >
-                      <div className="font-bold capitalize">{sec.section}</div>
+                      <div className="font-semibold capitalize">{sec.section}</div>
                       <div className="mt-0.5 text-[11px]">
                         {empty ? "0 Qs (not yet added)" : `${sec.available_count} Qs available`}
                       </div>
@@ -414,7 +414,7 @@ export function MockLobby({
           {activeExam && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <ShieldCheck className="h-4 w-4 text-indigo-600" aria-hidden="true" />
                   <span>{activeExam.name} Scoring &amp; Blueprint</span>
                 </div>
@@ -469,7 +469,7 @@ export function MockLobby({
                   questionLimit: quickLength === "short20" ? 20 : undefined,
                 })
               }
-              className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-bold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-12 cursor-pointer items-center gap-2 rounded-xl bg-indigo-600 px-6 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {loadingStart
@@ -482,7 +482,7 @@ export function MockLobby({
         {/* Right Col: Recent Mock Attempts */}
         <aside className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
               <History className="h-4 w-4 text-indigo-600" aria-hidden="true" />
               Recent Mock Results
             </h2>
@@ -506,9 +506,9 @@ export function MockLobby({
                   className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-left transition-colors hover:border-indigo-300 hover:bg-indigo-50/40 disabled:cursor-default"
                 >
                   <div>
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-900">
                       <span>{item.exam_name}</span>
-                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-600">
+                      <span className="rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold capitalize text-slate-600">
                         {item.mode}
                         {item.section_filter ? ` · ${item.section_filter}` : ""}
                       </span>

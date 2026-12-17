@@ -76,7 +76,7 @@ export function TopNav({
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-bright text-white">
             <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-[15px] font-bold tracking-tight text-white">
+          <span className="text-[15px] font-semibold tracking-tight text-white">
             Manabi Prep
           </span>
         </button>
@@ -108,7 +108,7 @@ export function TopNav({
           {isAuthenticated ? (
             <>
               <span
-                className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-bold text-amber-300 sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-semibold text-amber-300 sm:inline-flex"
                 title={`${streakDays} day streak`}
               >
                 <Flame className="h-3.5 w-3.5" aria-hidden="true" />
@@ -130,7 +130,7 @@ export function TopNav({
                 onClick={onOpenProfile}
                 aria-label={t("action.profile")}
                 title={`${profileName} · Student Account`}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-bold text-white transition-colors hover:bg-brand-strong"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-semibold text-white transition-colors hover:bg-brand-strong"
               >
                 {initial}
               </button>
@@ -139,7 +139,7 @@ export function TopNav({
                 type="button"
                 onClick={onLogout}
                 title="Log out"
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-bold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Log Out</span>
@@ -153,7 +153,7 @@ export function TopNav({
               <button
                 type="button"
                 onClick={() => onOpenAuth("login")}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3 text-xs font-bold text-white transition-colors hover:bg-white/15"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/15"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Log In</span>
@@ -161,7 +161,7 @@ export function TopNav({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white transition-colors hover:bg-brand-bright sm:inline-flex"
+                className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-bright sm:inline-flex"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign Up</span>
@@ -212,7 +212,7 @@ export function MobileBottomNav({
             type="button"
             aria-current={active ? "page" : undefined}
             onClick={() => handleNavClick(item.key)}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-1 text-xs font-bold transition-colors ${
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
               active ? "text-white" : "text-slate-400"
             }`}
           >

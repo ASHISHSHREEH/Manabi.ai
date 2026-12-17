@@ -101,7 +101,7 @@ export function LevelSwitcher({
                   : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
               }`}
             >
-              <span className="flex items-center gap-1.5 font-bold sm:text-sm">
+              <span className="flex items-center gap-1.5 font-semibold sm:text-sm">
                 {!active && (
                   <span className={`h-2 w-2 rounded-full ${lvl.dotClass}`} />
                 )}

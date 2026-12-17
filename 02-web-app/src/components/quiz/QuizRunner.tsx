@@ -172,7 +172,7 @@ export function QuizRunner({
             <span className="hidden text-slate-400 sm:inline">
               {currentQuestion.id}
             </span>
-            <span className="ml-1 font-bold text-slate-700">
+            <span className="ml-1 font-semibold text-slate-700">
               {currentIndex + 1} / {sessionQuestions.length}
             </span>
           </div>
@@ -245,7 +245,7 @@ export function QuizRunner({
                   : "border-rose-200 bg-rose-50 text-rose-950"
               }`}
             >
-              <p className="font-bold">
+              <p className="font-semibold">
                 {currentGrade.is_correct
                   ? "Correct!"
                   : `Wrong — Answer: ${correctAnswerDisplay}`}
@@ -259,8 +259,8 @@ export function QuizRunner({
 
               {currentGrade.options.some((o) => o.explanation) && (
                 <div className="mt-3.5 border-t border-current/15 pt-3">
-                  <p className="text-xs font-bold uppercase tracking-wide opacity-75">
-                    All Options (English Breakdown)
+                  <p className="text-xs font-medium opacity-75">
+                    All options (English breakdown)
                   </p>
                   <ul className="mt-2 space-y-2">
                     {currentSessionItem.choices.map((choice, idx) => {
@@ -347,10 +347,10 @@ export function QuizRunner({
 
       {done && (
         <Card className="flex flex-col items-center justify-center gap-4 p-8 text-center">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-            Session Complete
+          <p className="text-xs font-medium text-slate-400">
+            Session complete
           </p>
-          <p className="text-4xl font-bold text-slate-900">
+          <p className="text-4xl font-semibold text-slate-900">
             {sessionCorrect} / {sessionQuestions.length}
           </p>
           <p className="text-sm text-slate-600">

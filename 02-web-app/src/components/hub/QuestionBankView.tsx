@@ -61,7 +61,7 @@ export function QuestionBankView({
     <div className="space-y-4">
       <Card className="space-y-4 p-4">
         <div>
-          <h2 className="text-base font-bold text-nav">
+          <h2 className="text-base font-semibold text-nav">
             {selectedExam === "ALL" ? "All exams" : selectedExam} question bank
           </h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -96,7 +96,7 @@ export function QuestionBankView({
             { label: "Mastered", value: stats.mastered },
           ].map((s) => (
             <div key={s.label} className="rounded-xl border border-slate-200/80 bg-white p-3 text-center">
-              <div className="text-xl font-bold tabular-nums text-slate-900">{s.value}</div>
+              <div className="text-xl font-semibold tabular-nums text-slate-900">{s.value}</div>
               <div className="text-xs text-slate-500">{s.label}</div>
             </div>
           ))}

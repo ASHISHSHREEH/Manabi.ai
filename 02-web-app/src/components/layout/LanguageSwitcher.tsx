@@ -27,7 +27,7 @@ export function LanguageSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={t("nav.language")}
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[13px] font-bold text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
+        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 text-[13px] font-semibold text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
       >
         <Globe className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">{current.native}</span>
@@ -60,7 +60,7 @@ export function LanguageSwitcher() {
                     setOpen(false);
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50 ${
-                    active ? "font-bold text-brand" : "font-medium text-slate-700"
+                    active ? "font-semibold text-brand" : "font-medium text-slate-700"
                   }`}
                 >
                   <span>{l.label}</span>
