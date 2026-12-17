@@ -18,6 +18,8 @@ export interface Question {
   question: string;
   choices: string[];
   source?: string;
+  /** Listening audio URL from the backend; absent/null = text-only (transcript shown). */
+  audio_url?: string | null;
 }
 
 /**
@@ -137,6 +139,7 @@ export interface MockAttemptQuestion {
   topic_tag: string;
   prompt: string;
   options: MockPublicOption[];
+  audio_url?: string | null;
   selected_option_id: string | null;
   marked_for_review: boolean;
   time_spent_sec: number;
@@ -186,6 +189,7 @@ export interface MockGradedQuestionReview {
   topic_tag: string;
   prompt: string;
   explanation: string;
+  audio_url?: string | null;
   selected_option_id: string | null;
   correct_option_id: string;
   is_correct: boolean;

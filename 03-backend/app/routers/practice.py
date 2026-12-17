@@ -17,6 +17,7 @@ from app.schemas import (
     PracticeSessionResponse,
     QuestionMetaItem,
 )
+from app.services.audio import resolve_audio_url
 from app.services.auth import get_optional_user
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import _distribute_limit
@@ -58,6 +59,7 @@ def _public_question(q: Question) -> PracticePublicQuestion:
         section=q.section,
         question=q.prompt,
         choices=[o.text for o in q.options],
+        audio_url=resolve_audio_url(q.audio_url),
     )
 
 

@@ -10,6 +10,7 @@ import {
 import { gradePracticeAnswer } from "@/lib/practiceApi";
 import type { PracticeGrade, ProgressMap, Question } from "@/types/question";
 import { Card } from "@/components/ui/Card";
+import { QuestionAudio } from "@/components/ui/QuestionAudio";
 
 interface QuizRunnerProps {
   sourceQuestions: Question[];
@@ -182,6 +183,7 @@ export function QuizRunner({
       {!done && currentQuestion && currentSessionItem && (
         <div className="flex flex-col gap-4">
           <Card className="p-5">
+            <QuestionAudio src={currentQuestion.audio_url} />
             <p className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl">
               {currentQuestion.question}
             </p>

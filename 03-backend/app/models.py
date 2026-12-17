@@ -131,6 +131,9 @@ class Question(Base):
     prompt: Mapped[str] = mapped_column(Text, nullable=False)
     explanation: Mapped[str] = mapped_column(Text, nullable=False, default="")
     source: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    # Listening audio: an https URL, or a bare filename resolved against AUDIO_BASE_URL.
+    # NULL for every question without recorded audio (the transcript is then the prompt).
+    audio_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
     options: Mapped[list[QuestionOption]] = relationship(

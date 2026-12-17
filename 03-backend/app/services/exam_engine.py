@@ -27,6 +27,7 @@ from app.schemas import (
     PublicOptionSchema,
     SectionScoreResult,
 )
+from app.services.audio import resolve_audio_url
 from app.services.blueprints import SECTION_DISPLAY_NAMES, get_blueprint
 
 
@@ -281,6 +282,7 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
                 topic_tag=q.topic_tag,
                 prompt=q.prompt,
                 options=ordered_opts,
+                audio_url=resolve_audio_url(q.audio_url),
                 selected_option_id=saved.selected_option_id if saved else None,
                 marked_for_review=saved.marked_for_review if saved else False,
                 time_spent_sec=saved.time_spent_sec if saved else 0,
@@ -660,6 +662,7 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
                 topic_tag=q.topic_tag,
                 prompt=q.prompt,
                 explanation=q.explanation,
+                audio_url=resolve_audio_url(q.audio_url),
                 selected_option_id=saved.selected_option_id if saved else None,
                 correct_option_id=correct_opt.id if correct_opt else "",
                 is_correct=bool(saved and saved.is_correct),
