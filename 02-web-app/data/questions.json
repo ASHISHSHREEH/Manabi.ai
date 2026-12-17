@@ -16882,5 +16882,1315 @@
       "Around 8:00 AM — that is meeting/departure time in the morning."
     ],
     "source": "JLPT N4 Workbook (150Q) Q150 (Daily Schedule Note)"
+  },
+  {
+    "id": "N4-L01",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜会議の準備】\n（ナレーター）会社で女の人と男の人が話しています。男の人はこのあとまず何をしますか。\n女「田中さん、あしたの会議の準備、お願いできますか。」\n男「はい。何をすればいいですか。」\n女「会議室を予約して、それから資料を十部コピーしてください。」\n男「わかりました。コピーは今すぐしましょうか。」\n女「いえ、資料はまだ部長がチェックしているので、コピーは午後でいいです。会議室は早く予約しないと、いっぱいになるかもしれません。」\n男「はい。じゃ、すぐにします。」\n\n男の人はこのあとまず何をしますか。",
+    "choices": [
+      "1. 資料をコピーする",
+      "2. 部長に資料を見せる",
+      "3. 会議の資料を作る",
+      "4. 会議室を予約する"
+    ],
+    "answer": "4. 会議室を予約する",
+    "explanation": "Two tasks are given, but copying is postponed (午後でいい) because 部長 is still checking. Booking the room is urgent (早く予約しないと…), so he does that first.",
+    "choice_explanations": [
+      "The copying waits until the afternoon (コピーは午後でいい).",
+      "The manager is already checking the documents; he doesn't need to show them.",
+      "Nobody asks him to make the documents.",
+      "Correct: she says the room may fill up, so he does it right away (すぐにします)."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L02",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜写生の持ち物】\n（ナレーター）学校で先生が学生に話しています。学生はあした何を持ってきますか。\n先生「あしたは、みんなで公園へ絵をかきに行きます。絵をかく紙は学校で準備しますから、持ってこなくていいです。鉛筆と色鉛筆を持ってきてください。それから、お昼は公園で食べますから、お弁当も忘れないでください。飲み物は、公園の近くにお店がありますから、そこで買えますよ。」\n\n学生はあした何を持ってきますか。",
+    "choices": [
+      "1. 紙と鉛筆とお弁当",
+      "2. 鉛筆と色鉛筆と飲み物",
+      "3. 色鉛筆とお弁当と飲み物",
+      "4. 鉛筆と色鉛筆とお弁当"
+    ],
+    "answer": "4. 鉛筆と色鉛筆とお弁当",
+    "explanation": "Not needed: 紙 (school prepares it) and 飲み物 (buy at the shop). Bring: 鉛筆, 色鉛筆, お弁当.",
+    "choice_explanations": [
+      "Paper is prepared by the school (持ってこなくていい).",
+      "Drinks can be bought near the park; lunch must be brought.",
+      "Missing pencils, and drinks are bought there.",
+      "Correct: pencils, colored pencils, and a lunch box."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L03",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜買い物の電話】\n（ナレーター）女の人と男の人が電話で話しています。女の人は何を買って帰りますか。\n女「もしもし、今、駅の前のスーパーにいるんだけど、何か買って帰るものある？」\n男「あ、ありがとう。牛乳がもうないから、一本お願い。」\n女「わかった。卵は？」\n男「卵はきのう買ったから大丈夫。パンも…いや、パンはまだ半分あるからいいよ。」\n女「じゃ、バナナは？朝ご飯に食べるでしょう？」\n男「そうだね。じゃ、それもお願い。」\n\n女の人は何を買って帰りますか。",
+    "choices": [
+      "1. 牛乳と卵",
+      "2. 牛乳とパン",
+      "3. パンとバナナ",
+      "4. 牛乳とバナナ"
+    ],
+    "answer": "4. 牛乳とバナナ",
+    "explanation": "Milk: yes. Eggs: no (bought yesterday). Bread: he starts to ask, then says いや…いいよ. Bananas: それもお願い.",
+    "choice_explanations": [
+      "Eggs were bought yesterday (きのう買ったから大丈夫).",
+      "He corrects himself: half a loaf is left, so no bread.",
+      "Bread is not needed, and milk is missing.",
+      "Correct: milk, and he agrees to bananas (それもお願い)."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L04",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜何番線】\n（ナレーター）駅で男の人と駅員が話しています。男の人は何番線の電車に乗りますか。\n男「すみません、さくら駅へ行きたいんですが、何番線ですか。」\n駅員「さくら駅ですね。3番線の急行は速いですが、さくら駅には止まりません。2番線の各駅停車に乗ってください。」\n男「5番線の電車はどうですか。」\n駅員「5番線もさくら駅に行きますが、今日は工事で止まっているんです。」\n男「わかりました。ありがとうございます。」\n\n男の人は何番線の電車に乗りますか。",
+    "choices": [
+      "1. 2番線",
+      "2. 3番線",
+      "3. 4番線",
+      "4. 5番線"
+    ],
+    "answer": "1. 2番線",
+    "explanation": "Track 3 express skips Sakura, track 5 is suspended for construction, so track 2.",
+    "choice_explanations": [
+      "Correct: the local train (各駅停車) on track 2 stops at Sakura.",
+      "The express on track 3 does not stop at Sakura.",
+      "Track 4 is never mentioned.",
+      "Track 5 is stopped today for construction (工事)."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L05",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜病院の受付】\n（ナレーター）病院で受付の人と男の人が話しています。男の人はこのあとまず何をしますか。\n受付「こんにちは。今日はどうしましたか。」\n男「きのうから熱があって…。」\n受付「わかりました。こちらは初めてですか。」\n男「はい。」\n受付「では、保険証を見せてください。…はい、ありがとうございます。お返しします。次に、この紙に名前と住所を書いてください。書いたら、熱を測ってくださいね。体温計はあそこにあります。」\n男「はい、わかりました。」\n\n男の人はこのあとまず何をしますか。",
+    "choices": [
+      "1. 保険証を見せる",
+      "2. 熱を測る",
+      "3. 紙に名前と住所を書く",
+      "4. 医者に会う"
+    ],
+    "answer": "3. 紙に名前と住所を書く",
+    "explanation": "The insurance card was handed over and returned. 次に = write name/address; 書いたら = then take temperature.",
+    "choice_explanations": [
+      "Already done during the conversation (はい、ありがとうございます).",
+      "Measure temperature after writing the form (書いたら…).",
+      "Correct: 次に、この紙に…書いてください comes next.",
+      "Seeing the doctor is not mentioned yet."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L06",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜レポートの出し方】\n（ナレーター）大学で女の学生と男の学生が話しています。女の学生はレポートをどうしますか。\n男「山田さん、来週のレポート、もう書いた？」\n女「うん、書いたけど、まだ出していないの。先生の部屋に持って行けばいいのかな。」\n男「ううん、今回はメールで送るんだって。紙はいらないって先生が言ってたよ。」\n女「え、そうなんだ。じゃ、今晩送るね。」\n\n女の学生はレポートをどうしますか。",
+    "choices": [
+      "1. メールで送る",
+      "2. 先生の部屋に持って行く",
+      "3. 紙に書きなおす",
+      "4. 男の学生にわたす"
+    ],
+    "answer": "1. メールで送る",
+    "explanation": "〜んだって reports what the teacher said: submit by email, no paper. She replies 今晩送るね.",
+    "choice_explanations": [
+      "Correct: this time it's sent by email; she'll send it tonight.",
+      "That was her plan, but he corrects her.",
+      "Paper isn't needed (紙はいらない).",
+      "She doesn't give it to him."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L07",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜部屋のそうじ】\n（ナレーター）家で母親と男の子が話しています。男の子はこれから何をしますか。\n母「けんた、宿題は終わったの？」\n子「うん、もう終わったよ。ゲームしてもいい？」\n母「その前に、部屋のそうじをしてね。きのうもしなかったでしょう。」\n子「えー。じゃ、犬の散歩に行ってからでもいい？」\n母「散歩はお父さんが今行ってるから、いいのよ。早くしなさい。」\n子「はーい。」\n\n男の子はこれから何をしますか。",
+    "choices": [
+      "1. 部屋のそうじをする",
+      "2. 宿題をする",
+      "3. ゲームをする",
+      "4. 犬の散歩に行く"
+    ],
+    "answer": "1. 部屋のそうじをする",
+    "explanation": "Homework done; games only after cleaning; the dog walk is being done by father. So he cleans his room.",
+    "choice_explanations": [
+      "Correct: he must clean his room before games.",
+      "Homework is already finished.",
+      "Mother says cleaning comes first (その前に).",
+      "Father is already walking the dog."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L08",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜打ち合わせの日】\n（ナレーター）会社で女の人と男の人が話しています。二人はいつ会いますか。\n女「来週、新しい商品について相談したいんですが、いつがいいですか。」\n男「月曜日と火曜日は出張なんです。水曜日の午後はどうですか。」\n女「水曜日の午後はほかの会議があるんです。木曜日の午前はいかがですか。」\n男「木曜日の午前ですね…。はい、大丈夫です。」\n女「じゃ、10時にお願いします。」\n\n二人はいつ会いますか。",
+    "choices": [
+      "1. 月曜日",
+      "2. 水曜日の午後",
+      "3. 木曜日の午前",
+      "4. 木曜日の午後"
+    ],
+    "answer": "3. 木曜日の午前",
+    "explanation": "Mon/Tue: his business trip. Wed PM: her meeting. Thu AM: both OK.",
+    "choice_explanations": [
+      "He is on a business trip Monday and Tuesday.",
+      "She has another meeting Wednesday afternoon.",
+      "Correct: he agrees (大丈夫です), 10 o'clock.",
+      "They settle on Thursday morning at 10."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L09",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題1 課題理解｜図書館で本を借りる】\n（ナレーター）図書館で男の人と図書館の人が話しています。男の人は今日、本を何冊借りますか。\n男「すみません、この本を借りたいんですが。」\n図書館の人「はい。一回に五冊まで借りられますよ。今、ほかに二冊借りていますね。」\n男「あ、そうでした。じゃ、この三冊、全部借りられますか。」\n図書館の人「ええ、大丈夫です。でも、この辞書は貸し出しができないんです。」\n男「そうですか。じゃ、それ以外をお願いします。」\n\n男の人は今日、本を何冊借りますか。",
+    "choices": [
+      "1. 一冊",
+      "2. 二冊",
+      "3. 三冊",
+      "4. 五冊"
+    ],
+    "answer": "2. 二冊",
+    "explanation": "He brings 3; the dictionary can't be lent; それ以外をお願いします = the other 2.",
+    "choice_explanations": [
+      "He can borrow all except the dictionary: 3 − 1 = 2.",
+      "Correct: three books minus the dictionary that can't be lent.",
+      "The dictionary can't be borrowed (貸し出しができない).",
+      "Five is the limit, including the two he already has."
+    ],
+    "source": "Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L10",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜パーティーに来なかった理由】\n（ナレーター）男の人と女の人が話しています。女の人はどうしてきのうパーティーに行きませんでしたか。\n男「きのうのパーティー、どうして来なかったの？みんな待ってたよ。」\n女「ごめんね。行きたかったんだけど…。」\n男「体の具合が悪かったの？」\n女「ううん、元気だったよ。実は、母が急に東京に来ることになって、駅まで迎えに行ったの。」\n男「そうだったんだ。」\n\n女の人はどうしてきのうパーティーに行きませんでしたか。",
+    "choices": [
+      "1. 体の具合が悪かったから",
+      "2. お母さんを迎えに行ったから",
+      "3. 仕事が忙しかったから",
+      "4. パーティーの場所がわからなかったから"
+    ],
+    "answer": "2. お母さんを迎えに行ったから",
+    "explanation": "実は introduces the real reason: 母が急に東京に来ることになって、駅まで迎えに行った.",
+    "choice_explanations": [
+      "She says ううん、元気だったよ.",
+      "Correct: her mother suddenly came to Tokyo.",
+      "Work is never mentioned.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L11",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜新しいアパート】\n（ナレーター）女の人と男の人が話しています。男の人は新しいアパートのどこがいいと言っていますか。\n女「新しいアパートはどう？」\n男「部屋はちょっとせまいし、駅からも遠いんだ。」\n女「そう。」\n男「でも、まどから山が見えて、とても静かなんだよ。夜はよくねられる。」\n\n男の人は新しいアパートのどこがいいと言っていますか。",
+    "choices": [
+      "1. 部屋が広いところ",
+      "2. 静かなところ",
+      "3. 駅から近いところ",
+      "4. 家賃が安いところ"
+    ],
+    "answer": "2. 静かなところ",
+    "explanation": "でも flips from negatives (small, far) to positives: mountain view and quiet.",
+    "choice_explanations": [
+      "He says it's a bit small (せまい).",
+      "Correct: とても静か, he sleeps well.",
+      "It's far from the station.",
+      "Rent is not mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L12",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜かさを買う】\n（ナレーター）店で女の人と店員が話しています。女の人はどのかさを買いますか。\n女「すみません、かさを探しているんですが。」\n店員「こちらの黒いかさはいかがですか。大きくて丈夫ですよ。」\n女「うーん、ちょっと重いですね。かばんに入る小さいのがいいんですが。」\n店員「では、こちらの赤いのと青いのはいかがですか。どちらも軽いですよ。」\n女「赤いのもかわいいですけど、私は青いほうが好きです。これにします。」\n\n女の人はどのかさを買いますか。",
+    "choices": [
+      "1. 大きい黒いかさ",
+      "2. 小さい黒いかさ",
+      "3. 小さい赤いかさ",
+      "4. 小さい青いかさ"
+    ],
+    "answer": "4. 小さい青いかさ",
+    "explanation": "Black = big and heavy. Between the small red and blue ones, she picks blue.",
+    "choice_explanations": [
+      "Too heavy for her.",
+      "The black one offered is big.",
+      "She thinks it's cute but prefers blue.",
+      "Correct: 青いほうが好き…これにします."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L13",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜夏休み】\n（ナレーター）男の学生と女の学生が話しています。男の学生は夏休みに何をしましたか。\n女「夏休みはどうだった？国へ帰ったの？」\n男「帰るつもりだったんだけど、飛行機のチケットが高くて、やめたんだ。」\n女「そう。じゃ、ずっと東京にいたの？」\n男「うん。アルバイトをたくさんしたよ。そのお金で、来月友だちと北海道へ旅行に行くんだ。」\n\n男の学生は夏休みに何をしましたか。",
+    "choices": [
+      "1. アルバイトをした",
+      "2. 国へ帰った",
+      "3. 北海道へ旅行した",
+      "4. 飛行機のチケットを買った"
+    ],
+    "answer": "1. アルバイトをした",
+    "explanation": "つもりだった = intended (but didn't). The trip is 来月 (future). What he did: part-time work.",
+    "choice_explanations": [
+      "Correct: アルバイトをたくさんした.",
+      "He planned to but gave up (やめた) because tickets were expensive.",
+      "The Hokkaido trip is next month, not in summer break.",
+      "Tickets were too expensive; he didn't buy one."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L14",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜会社への来かた】\n（ナレーター）会社で男の人と女の人が話しています。女の人はふつう何で会社に来ていますか。\n男「鈴木さん、毎朝早いですね。電車ですか。」\n女「前は電車でしたけど、今は自転車で来ています。」\n男「え、家から遠いでしょう。」\n女「三十分ぐらいです。でも、雨の日はバスに乗ります。」\n\n女の人はふつう何で会社に来ていますか。",
+    "choices": [
+      "1. 電車",
+      "2. バス",
+      "3. 自転車",
+      "4. 車"
+    ],
+    "answer": "3. 自転車",
+    "explanation": "前は = in the past; 今は = now. Bus is the rainy-day exception.",
+    "choice_explanations": [
+      "That was before (前は).",
+      "Only on rainy days.",
+      "Correct: 今は自転車で来ています.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L15",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜料理教室】\n（ナレーター）女の人と男の人が話しています。男の人はどうして料理教室に通っていますか。\n女「田中さん、料理教室に通っているそうですね。料理が好きなんですか。」\n男「いえ、あまり好きじゃなかったんです。でも、来月から一人で住むことになったので。」\n女「ああ、それで。」\n男「ええ。毎日外で食べると、お金がかかりますから。」\n\n男の人はどうして料理教室に通っていますか。",
+    "choices": [
+      "1. 料理が好きだから",
+      "2. 料理の仕事をしたいから",
+      "3. 一人で住むことになったから",
+      "4. 友だちにさそわれたから"
+    ],
+    "answer": "3. 一人で住むことになったから",
+    "explanation": "〜ことになったので gives the reason: starting to live alone; eating out daily is expensive.",
+    "choice_explanations": [
+      "He says he didn't really like cooking.",
+      "Not mentioned.",
+      "Correct: he'll live alone from next month.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L16",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜コンサートの時間】\n（ナレーター）男の人と女の人が話しています。コンサートは何時に始まりますか。\n男「土曜日のコンサート、6時からだよね。」\n女「チケットには6時って書いてあるけど、それは会場に入れる時間よ。始まるのは、その30分後。」\n男「そうか。じゃ、5時半に駅で会おうか。」\n女「うん、そうしよう。」\n\nコンサートは何時に始まりますか。",
+    "choices": [
+      "1. 5時半",
+      "2. 6時",
+      "3. 6時半",
+      "4. 7時"
+    ],
+    "answer": "3. 6時半",
+    "explanation": "6時 = doors open (会場に入れる時間). Start = その30分後 = 6:30.",
+    "choice_explanations": [
+      "That's when they meet at the station.",
+      "6:00 is when the doors open.",
+      "Correct: 30 minutes after doors open.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L17",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題2 ポイント理解｜日本語でむずかしいこと】\n（ナレーター）留学生と先生が話しています。留学生は日本語の何がむずかしいと言っていますか。\n先生「リンさん、日本に来て半年ですね。日本語はどうですか。」\n留学生「話すのは少しなれました。漢字も毎日練習しているので、だんだん覚えられるようになりました。」\n先生「それはよかったですね。」\n留学生「でも、敬語がまだよくわかりません。アルバイトでお客さんと話すとき、いつもこまります。」\n\n留学生は日本語の何がむずかしいと言っていますか。",
+    "choices": [
+      "1. 話すこと",
+      "2. 敬語",
+      "3. 漢字",
+      "4. 聞くこと"
+    ],
+    "answer": "2. 敬語",
+    "explanation": "Speaking and kanji are improving; でも introduces the problem: honorific language (敬語).",
+    "choice_explanations": [
+      "She's gotten a little used to speaking.",
+      "Correct: 敬語がまだよくわかりません.",
+      "She's gradually remembering kanji.",
+      "Listening isn't mentioned."
+    ],
+    "source": "Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L18",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜友だちの家から帰る】\n［場面］友だちの家の玄関。やじるしの人がくつをはいて、帰ろうとしている。\n友だちの家から帰ります。何と言いますか。",
+    "choices": [
+      "1. おじゃまします。",
+      "2. いってきます。",
+      "3. おじゃましました。"
+    ],
+    "answer": "3. おじゃましました。",
+    "explanation": "おじゃまします (entering) vs おじゃましました (leaving), past tense because the visit is over.",
+    "choice_explanations": [
+      "Said when entering someone's home.",
+      "Said when leaving your own home.",
+      "Correct: said when leaving someone's home."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L19",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜店の人を呼ぶ】\n［場面］レストランの席。やじるしの人が手をあげて、店の人を呼ぼうとしている。\nレストランで店の人を呼びたいです。何と言いますか。",
+    "choices": [
+      "1. 失礼しました。",
+      "2. すみません。",
+      "3. お待たせしました。"
+    ],
+    "answer": "2. すみません。",
+    "explanation": "すみません is the standard way to call a waiter.",
+    "choice_explanations": [
+      "An apology after doing something rude.",
+      "Correct: used to get a staff member's attention.",
+      "What staff say when they bring your order."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L20",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜先生の部屋に入る】\n［場面］先生の部屋のドアの前。やじるしの学生がドアをノックしている。\n先生の部屋に入ります。何と言いますか。",
+    "choices": [
+      "1. 失礼します。",
+      "2. 失礼しました。",
+      "3. お大事に。"
+    ],
+    "answer": "1. 失礼します。",
+    "explanation": "失礼します on entering, 失礼しました on leaving.",
+    "choice_explanations": [
+      "Correct: said when entering a superior's room.",
+      "Said when leaving the room.",
+      "Said to someone who is sick."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L21",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜荷物を持つ】\n［場面］駅の階段。友だちが重そうな荷物を二つ持っている。やじるしの人は何も持っていない。\n友だちが重い荷物を持っています。手伝いたいです。何と言いますか。",
+    "choices": [
+      "1. 持ってもらえる？",
+      "2. 一つ持とうか。",
+      "3. 持ってくれない？"
+    ],
+    "answer": "2. 一つ持とうか。",
+    "explanation": "Volitional + か (持とうか) = 'Shall I carry it?' The other two are requests TO the friend.",
+    "choice_explanations": [
+      "This asks the friend to carry something for you.",
+      "Correct: 〜(よ)うか offers to do it yourself.",
+      "This also asks the friend to carry it."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L22",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜会社で先に帰る】\n［場面］会社。ほかの人はまだ仕事をしている。やじるしの人はかばんを持って立っている。\n会社で、ほかの人より先に帰ります。何と言いますか。",
+    "choices": [
+      "1. お先に失礼します。",
+      "2. お疲れさまでした。",
+      "3. ただいま。"
+    ],
+    "answer": "1. お先に失礼します。",
+    "explanation": "The leaver says お先に失礼します; those staying answer お疲れさまでした.",
+    "choice_explanations": [
+      "Correct: said when leaving before colleagues.",
+      "What the colleagues who stay reply.",
+      "Said when coming home."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L23",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜服を着てみたい】\n［場面］服の店。やじるしの人がシャツを持って、店員のほうを見ている。\n店で、服を着てみたいです。店の人に何と言いますか。",
+    "choices": [
+      "1. これ、着てみたらどうですか。",
+      "2. これ、着てみてください。",
+      "3. これ、着てみてもいいですか。"
+    ],
+    "answer": "3. これ、着てみてもいいですか。",
+    "explanation": "〜てもいいですか asks permission for yourself.",
+    "choice_explanations": [
+      "A suggestion to someone else.",
+      "Telling someone else to try it on.",
+      "Correct: asking permission to try it on."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L24",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題3 発話表現｜かさを借りたい】\n［場面］学校の出口。外は雨。やじるしの人はかさを持っていない。友だちはかさを二本持っている。\n友だちにかさを借りたいです。何と言いますか。",
+    "choices": [
+      "1. かさ、貸してくれない？",
+      "2. かさ、借りてあげようか。",
+      "3. かさ、貸してもいい？"
+    ],
+    "answer": "1. かさ、貸してくれない？",
+    "explanation": "貸す = lend, 借りる = borrow. 'Will you lend me?' = 貸してくれない？",
+    "choice_explanations": [
+      "Correct: asks the friend to lend you an umbrella.",
+      "Offers to borrow something on the friend's behalf; makes no sense.",
+      "Asks permission for YOU to lend something."
+    ],
+    "source": "Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L25",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜さそい】\n男「あしたのパーティー、いっしょに行きませんか。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. ええ、行きませんでした。",
+      "2. ええ、行きましょう。",
+      "3. いいえ、行ってください。"
+    ],
+    "answer": "2. ええ、行きましょう。",
+    "explanation": "〜ませんか is an invitation; 〜ましょう accepts it.",
+    "choice_explanations": [
+      "Past negative; doesn't answer an invitation.",
+      "Correct: accepts the invitation.",
+      "Tells him to go; doesn't fit."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L26",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜部屋が暑い】\n女「この部屋、ちょっと暑くないですか。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. じゃ、まどを開けましょうか。",
+      "2. じゃ、ヒーターをつけましょうか。",
+      "3. ええ、とても寒いですね。"
+    ],
+    "answer": "1. じゃ、まどを開けましょうか。",
+    "explanation": "暑くないですか = 'isn't it hot?' The natural reply offers to open a window.",
+    "choice_explanations": [
+      "Correct: offers to fix the heat.",
+      "A heater makes it hotter.",
+      "Contradicts 暑い."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L27",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜名前をたずねる】\n男「お名前は何とおっしゃいますか。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. 山田とおっしゃいます。",
+      "2. 山田と申します。",
+      "3. 山田さんと言います。"
+    ],
+    "answer": "2. 山田と申します。",
+    "explanation": "Answer an honorific question (おっしゃる) with humble 申します.",
+    "choice_explanations": [
+      "おっしゃる is honorific; never use it for yourself.",
+      "Correct: humble form for your own name.",
+      "Never add さん to your own name."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L28",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜ペンを借りる】\n女「すみません、このペン、ちょっとお借りしてもいいですか。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. ええ、借りてください。",
+      "2. いいえ、どういたしまして。",
+      "3. ええ、どうぞ。"
+    ],
+    "answer": "3. ええ、どうぞ。",
+    "explanation": "Permission request → ええ、どうぞ.",
+    "choice_explanations": [
+      "Unnatural; the owner doesn't tell you to borrow.",
+      "A reply to thanks, not a request.",
+      "Correct: grants permission."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L29",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜晩ご飯】\n男「もう晩ご飯、食べた？」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. ううん、まだ。",
+      "2. うん、まだ食べるよ。",
+      "3. ううん、もう食べた。"
+    ],
+    "answer": "1. ううん、まだ。",
+    "explanation": "もう〜た？ is answered with うん、食べた or ううん、まだ.",
+    "choice_explanations": [
+      "Correct: not yet.",
+      "Mixes yes with 'still going to eat'; doesn't answer.",
+      "'No' + 'already ate' contradict each other."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L30",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜かぜで休んだ】\n女「先週はかぜで休んでいたんです。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. それは大変でしたね。もう大丈夫ですか。",
+      "2. それはよかったですね。",
+      "3. じゃ、来週休みましょう。"
+    ],
+    "answer": "1. それは大変でしたね。もう大丈夫ですか。",
+    "explanation": "Respond to bad news with それは大変でしたね.",
+    "choice_explanations": [
+      "Correct: sympathy plus concern.",
+      "Being sick isn't good news.",
+      "Doesn't respond to what she said."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L31",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜駅までの時間】\n男「ここから駅まで、どのくらいかかりますか。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. 二百円ぐらいです。",
+      "2. 三番線です。",
+      "3. 歩いて十分ぐらいです。"
+    ],
+    "answer": "3. 歩いて十分ぐらいです。",
+    "explanation": "どのくらいかかりますか here asks about time; 十分ぐらい answers it.",
+    "choice_explanations": [
+      "Answers cost, not time.",
+      "Answers which track.",
+      "Correct: answers how long it takes."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L32",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜ケーキをすすめる】\n女「このケーキ、私が作ったんです。どうぞ。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. どうぞ召し上がってください。",
+      "2. じゃ、いただきます。",
+      "3. ごちそうさまでした。"
+    ],
+    "answer": "2. じゃ、いただきます。",
+    "explanation": "Offered food → いただきます before eating; ごちそうさま after.",
+    "choice_explanations": [
+      "That is what the host says, not the guest.",
+      "Correct: said when accepting food.",
+      "Said after eating, not before."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L33",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜部長が探していた】\n男「田中さん、さっき部長が探していましたよ。」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. いいえ、探していません。",
+      "2. あ、そうですか。すぐ行きます。",
+      "3. 部長はいらっしゃいません。"
+    ],
+    "answer": "2. あ、そうですか。すぐ行きます。",
+    "explanation": "Someone was looking for you → そうですか、すぐ行きます.",
+    "choice_explanations": [
+      "He wasn't asked whether he was searching.",
+      "Correct: acknowledges and acts.",
+      "Doesn't answer the message."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N4-L34",
+    "exam": "N4",
+    "section": "listening",
+    "question": "【N4 聴解 問題4 即時応答｜日曜日の予定】\n女「今度の日曜日、ひま？」\n\nこの発言に対する返事として、最もよいものはどれか。",
+    "choices": [
+      "1. うん、ひまだった。",
+      "2. ううん、日曜日だよ。",
+      "3. うん、特に予定はないよ。"
+    ],
+    "answer": "3. うん、特に予定はないよ。",
+    "explanation": "今度の = this coming; answer in non-past: 予定はない = free.",
+    "choice_explanations": [
+      "Past tense; the question is about next Sunday.",
+      "Doesn't answer whether she's free.",
+      "Correct: says she's free."
+    ],
+    "source": "Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R01",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S1 (社内メール)】\n件名：会議室の予約方法の変更について\n\n社員各位\n\n来月から、三階会議室の予約方法が変わります。これまでは総務課に電話で申し込んでいただいていましたが、4月1日以降は、社内システムからのみ予約を受け付けます。\nなお、3月中にすでに電話で予約された4月分の会議については、総務課でシステムに登録いたしますので、改めて手続きをしていただく必要はありません。\nご不明な点は、総務課・佐藤までお問い合わせください。\n\nこのメールで最も伝えたいことは何か。",
+    "choices": [
+      "1. 3月中に4月分の予約を電話で済ませておくこと",
+      "2. 4月以降、会議室の予約は社内システムで行うこと",
+      "3. すでに電話で予約した4月の会議も、システムで登録し直すこと",
+      "4. 会議室の場所が三階に変わること"
+    ],
+    "answer": "2. 4月以降、会議室の予約は社内システムで行うこと",
+    "explanation": "The key sentence is 4月1日以降は、社内システムからのみ予約を受け付けます. なお introduces a side note, not the main point.",
+    "choice_explanations": [
+      "The mail doesn't ask anyone to book early by phone.",
+      "Correct: the main change is booking only via the internal system from April 1.",
+      "General Affairs registers those; no action needed (必要はありません).",
+      "The room was already on the 3rd floor; only the booking method changes."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R02",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S2 (エッセイ)】\n「失敗を恐れるな」とよく言われる。しかし、失敗をまったく恐れない人は、実は準備を怠りがちなのではないだろうか。失敗したらどうしようという不安があるからこそ、人は資料を調べ、何度も練習する。大切なのは恐れをなくすことではなく、恐れに足を止められないことだと思う。\n\n筆者の考えに合うのはどれか。",
+    "choices": [
+      "1. 失敗を恐れる人は、なかなか行動することができない",
+      "2. 失敗を恐れる気持ちは、人が準備をする力にもなる",
+      "3. 失敗を恐れなければ、準備をしなくても成功できる",
+      "4. 失敗への不安は、練習によって完全になくすべきだ"
+    ],
+    "answer": "2. 失敗を恐れる気持ちは、人が準備をする力にもなる",
+    "explanation": "〜からこそ marks fear as the reason people prepare. The conclusion: don't eliminate fear, just don't let it stop you.",
+    "choice_explanations": [
+      "The author says fear shouldn't stop you, not that it always does.",
+      "Correct: 不安があるからこそ…調べ、練習する.",
+      "The opposite: fearless people tend to skip preparation.",
+      "大切なのは恐れをなくすことではなく — removing fear is not the goal."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S2 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R03",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S3 (エッセイ)】\n最近、駅前の本屋が次々と閉店している。ネットで本が買えるようになったからだと言われるが、私は本屋の役割はまだ終わっていないと考えている。ネットでは、自分が探している本は見つかっても、探してもいなかった本に出会うことは難しい。棚の間を歩き、思いがけない一冊を手に取る。そうした偶然の出会いこそ、本屋にしかできないことではないだろうか。\n\n筆者は、本屋にしかできないことは何だと考えているか。",
+    "choices": [
+      "1. 探している本を早く見つけること",
+      "2. 予想していなかった本と出会わせること",
+      "3. ネットより安く本を売ること",
+      "4. 駅前で気軽に立ち寄れる場所であること"
+    ],
+    "answer": "2. 予想していなかった本と出会わせること",
+    "explanation": "〜こそ highlights the unique value: finding a book you weren't looking for (思いがけない一冊).",
+    "choice_explanations": [
+      "The internet is good at that (探している本は見つかっても).",
+      "Correct: 偶然の出会いこそ、本屋にしかできない.",
+      "Price is not mentioned.",
+      "Location is not the author's point."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S3 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R04",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S4 (お知らせ)】\n市民プール　夏季営業のお知らせ\n\n7月20日（土）から8月31日（土）まで、屋外プールを営業いたします。営業時間は午前9時から午後5時までです（入場は午後4時30分まで）。\n小学生以下のお子様は、保護者の方と一緒にご入場ください。\nなお、雷が鳴った場合や気温が低い日は、安全のため営業を中止することがあります。中止の情報は、当日午前8時に市のホームページでお知らせします。\n\nこのお知らせからわかることは何か。",
+    "choices": [
+      "1. 小学生は一人でもプールに入れる",
+      "2. 雨の日は必ず営業が中止になる",
+      "3. 午後4時45分には、プールに入場できない",
+      "4. 営業中止の情報は、前日にホームページで知らされる"
+    ],
+    "answer": "3. 午後4時45分には、プールに入場できない",
+    "explanation": "Open until 5 PM but 入場は午後4時30分まで, so you can't enter at 4:45.",
+    "choice_explanations": [
+      "Children up to elementary age must come with a guardian.",
+      "Only thunder or low temperatures may stop it, and only 'may' (ことがあります).",
+      "Correct: last entry is 4:30 PM.",
+      "It's posted on the day (当日) at 8 AM."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S4 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R05",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S5 (エッセイ)】\n子どもに「勉強しなさい」と言うと、かえって勉強しなくなる、という話を聞く。命令されると、勉強が自分で決めたことではなくなるからだろう。では、何も言わなければいいのかというと、そうでもない。親にできるのは、子どもが何に興味を持っているかに気づき、それを学ぶことにつなげる手伝いをすることだ。\n\n筆者は、親は何をするべきだと述べているか。",
+    "choices": [
+      "1. 子どもに勉強するよう、何度も言うこと",
+      "2. 子どもの勉強に、まったく口を出さないこと",
+      "3. 子どもの興味に気づき、それを学びにつなげる手伝いをすること",
+      "4. 子どもが自分で勉強の計画を立てるまで待つこと"
+    ],
+    "answer": "3. 子どもの興味に気づき、それを学びにつなげる手伝いをすること",
+    "explanation": "The essay rejects both extremes (ordering / saying nothing) and concludes with 親にできるのは…手伝いをすることだ.",
+    "choice_explanations": [
+      "Commanding makes kids study less.",
+      "では、何も言わなければいいのか…そうでもない rejects this.",
+      "Correct: the last sentence states the parent's role.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S5 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R06",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S6 (エッセイ)】\n「便利になる」ということは、何かを考えなくてもよくなる、ということでもある。スマートフォンの地図を使えば、道を覚えなくても目的地に着ける。それは確かにありがたい。ただ、私は時々、地図を見ずに知らない町を歩いてみる。迷いながら歩くと、町の様子が不思議と記憶に残るのだ。\n\n筆者が地図を見ずに町を歩くのはなぜか。",
+    "choices": [
+      "1. スマートフォンの地図は正確ではないから",
+      "2. 迷いながら歩くと、町の様子がよく記憶に残るから",
+      "3. 道を覚える練習をする必要があるから",
+      "4. そのほうが目的地に早く着けるから"
+    ],
+    "answer": "2. 迷いながら歩くと、町の様子がよく記憶に残るから",
+    "explanation": "The final のだ sentence gives the reason: wandering makes the town memorable.",
+    "choice_explanations": [
+      "The author calls the map ありがたい; no accuracy complaint.",
+      "Correct: 迷いながら歩くと…記憶に残るのだ.",
+      "Not stated as a need.",
+      "Getting lost is slower; speed isn't the point."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S6 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R07",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S7 (ビジネスメール)】\n山田様\n\n先日はお忙しい中、弊社の新製品説明会にご参加いただき、誠にありがとうございました。\n説明会の際にご質問いただいた製品の価格につきましては、現在社内で検討中のため、来週中に改めてご連絡いたします。\nまた、当日お配りした資料のデータがご必要でしたら、お手数ですが、本メールにご返信ください。\n\n株式会社ミナト　営業部　中村\n\nこのメールを読んだ山田さんが、説明会の資料のデータがほしい場合、どうしなければならないか。",
+    "choices": [
+      "1. 説明会にもう一度参加する",
+      "2. このメールに返信する",
+      "3. 来週の連絡を待つ",
+      "4. 価格について質問する"
+    ],
+    "answer": "2. このメールに返信する",
+    "explanation": "Two separate topics: price (they'll contact next week) and data (reply to this email).",
+    "choice_explanations": [
+      "Not required.",
+      "Correct: 本メールにご返信ください.",
+      "Next week's contact is about the price, not the data.",
+      "Price was already asked about; unrelated to the data."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S7 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R08",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S8 (エッセイ)】\n年を取ると一年が短く感じる、とよく言われる。その理由の一つとして、新しい経験が減ることが挙げられる。初めての経験は記憶に強く残るため、後から振り返ると長い時間に感じられる。逆に、毎日同じことを繰り返していると、記憶に残る出来事が少なく、一年があっという間に過ぎたように思えるのだ。\n\n一年が短く感じられる理由として、筆者が挙げているのはどれか。",
+    "choices": [
+      "1. 年を取ると、仕事などで忙しくなるから",
+      "2. 初めての経験は、すぐに忘れてしまうから",
+      "3. 同じことを繰り返すと、時間が長く感じられるから",
+      "4. 新しい経験が減り、記憶に残る出来事が少なくなるから"
+    ],
+    "answer": "4. 新しい経験が減り、記憶に残る出来事が少なくなるから",
+    "explanation": "Logic: new experiences → strong memories → time feels long; routine → few memories → year flies by.",
+    "choice_explanations": [
+      "Busyness isn't mentioned.",
+      "The opposite: first experiences stay in memory.",
+      "Repetition makes the year feel SHORT.",
+      "Correct: 新しい経験が減る → 記憶に残る出来事が少ない."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S8 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R09",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章S9 (エッセイ)】\n飲み物を買うとき、私はラベルの「内容量」を見るようにしている。同じ値段でも、商品によって量が違うことがあるからだ。ところが先日、いつも買う商品が以前より少し小さくなっていることに気づいた。値段は変わらないが、量が五十ミリリットル減っていたのだ。値上げをすれば客が離れるが、量を減らしても気づく人は少ない。企業の苦しい事情もわかるが、量が変わったことは、もっとはっきり知らせるべきではないか。\n\n筆者が最も言いたいことは何か。",
+    "choices": [
+      "1. 値段が同じなら、量が減っても問題はない",
+      "2. 企業は値段を上げるべきではない",
+      "3. 商品の量を減らしたときは、客にはっきり知らせるべきだ",
+      "4. 客はラベルの内容量を見る必要はない"
+    ],
+    "answer": "3. 商品の量を減らしたときは、客にはっきり知らせるべきだ",
+    "explanation": "〜べきではないか is a rhetorical 'shouldn't they…?' = the author's claim.",
+    "choice_explanations": [
+      "The author objects to silent shrinking.",
+      "The author doesn't argue about raising prices.",
+      "Correct: the closing 〜べきではないか.",
+      "The author does check labels."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・短文 S9 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R10",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M1 (「ありがとう」の多い職場)】\n以前勤めていた会社で、上司が一つのルールを作ったことがある。仕事を手伝ってもらったら、どんなに小さなことでも必ず「ありがとう」と言う、というものだ。最初は、①そんな当たり前のことをわざわざルールにする必要があるのかと、多くの社員が不思議に思っていた。\nしかし、実際に始めてみると、意外なほど職場の雰囲気が変わった。忙しいときほど、私たちは人に助けてもらうのを当然だと考え、感謝を言葉にするのを忘れてしまう。「ありがとう」と言われた側は、自分の仕事がきちんと見てもらえていると感じ、次も手伝おうという気持ちになる。言う側も、自分が多くの人に支えられていることに改めて気づく。その結果、②部署を越えて助け合う場面が増えていった。\nもちろん、言葉だけですべてが解決するわけではない。仕事の量が多すぎれば、どれだけ感謝されても人は疲れてしまう。それでも、感謝の言葉は、職場の人間関係を支える最も手軽で、お金のかからない方法の一つだと私は思う。\n\n①そんな当たり前のこととあるが、何を指しているか。",
+    "choices": [
+      "1. 仕事を手伝ってもらったら、感謝の言葉を言うこと",
+      "2. 上司が職場のルールを作ること",
+      "3. 小さな仕事を人に頼まないこと",
+      "4. 忙しいときに、ほかの人を助けること"
+    ],
+    "answer": "1. 仕事を手伝ってもらったら、感謝の言葉を言うこと",
+    "explanation": "そんな points back to the rule: 手伝ってもらったら…必ず「ありがとう」と言う.",
+    "choice_explanations": [
+      "Correct: the rule described in the previous sentence.",
+      "The rule's content is what's 'obvious', not making rules.",
+      "Not mentioned.",
+      "The rule is about saying thanks, not helping."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R11",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M1 (「ありがとう」の多い職場)】\n以前勤めていた会社で、上司が一つのルールを作ったことがある。仕事を手伝ってもらったら、どんなに小さなことでも必ず「ありがとう」と言う、というものだ。最初は、①そんな当たり前のことをわざわざルールにする必要があるのかと、多くの社員が不思議に思っていた。\nしかし、実際に始めてみると、意外なほど職場の雰囲気が変わった。忙しいときほど、私たちは人に助けてもらうのを当然だと考え、感謝を言葉にするのを忘れてしまう。「ありがとう」と言われた側は、自分の仕事がきちんと見てもらえていると感じ、次も手伝おうという気持ちになる。言う側も、自分が多くの人に支えられていることに改めて気づく。その結果、②部署を越えて助け合う場面が増えていった。\nもちろん、言葉だけですべてが解決するわけではない。仕事の量が多すぎれば、どれだけ感謝されても人は疲れてしまう。それでも、感謝の言葉は、職場の人間関係を支える最も手軽で、お金のかからない方法の一つだと私は思う。\n\n②部署を越えて助け合う場面が増えていったのはなぜか。",
+    "choices": [
+      "1. 上司が手伝うように命令したから",
+      "2. 感謝されたことで、また手伝おうと思う人が増えたから",
+      "3. 仕事の量が減って、時間に余裕ができたから",
+      "4. 手伝わない社員が、ルールで注意されたから"
+    ],
+    "answer": "2. 感謝されたことで、また手伝おうと思う人が増えたから",
+    "explanation": "その結果 follows the explanation of how thanks motivates people to help again.",
+    "choice_explanations": [
+      "The rule was about thanks, not ordering help.",
+      "Correct: 言われた側は…次も手伝おうという気持ちになる.",
+      "Workload is mentioned only as a limit, not as reduced.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R12",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M1 (「ありがとう」の多い職場)】\n以前勤めていた会社で、上司が一つのルールを作ったことがある。仕事を手伝ってもらったら、どんなに小さなことでも必ず「ありがとう」と言う、というものだ。最初は、①そんな当たり前のことをわざわざルールにする必要があるのかと、多くの社員が不思議に思っていた。\nしかし、実際に始めてみると、意外なほど職場の雰囲気が変わった。忙しいときほど、私たちは人に助けてもらうのを当然だと考え、感謝を言葉にするのを忘れてしまう。「ありがとう」と言われた側は、自分の仕事がきちんと見てもらえていると感じ、次も手伝おうという気持ちになる。言う側も、自分が多くの人に支えられていることに改めて気づく。その結果、②部署を越えて助け合う場面が増えていった。\nもちろん、言葉だけですべてが解決するわけではない。仕事の量が多すぎれば、どれだけ感謝されても人は疲れてしまう。それでも、感謝の言葉は、職場の人間関係を支える最も手軽で、お金のかからない方法の一つだと私は思う。\n\n筆者の考えに合うのはどれか。",
+    "choices": [
+      "1. 感謝の言葉は、人間関係をよくする手軽な方法である",
+      "2. 感謝の言葉があれば、仕事が多くても疲れない",
+      "3. 感謝を言葉にするルールは、どの会社にも必要だ",
+      "4. 忙しいときは、感謝を言葉にしなくてもよい"
+    ],
+    "answer": "1. 感謝の言葉は、人間関係をよくする手軽な方法である",
+    "explanation": "The last paragraph concedes limits (もちろん…) then gives the opinion with それでも.",
+    "choice_explanations": [
+      "Correct: 最も手軽で、お金のかからない方法の一つ.",
+      "Explicitly denied: 仕事の量が多すぎれば…疲れてしまう.",
+      "The author never says every company needs the rule.",
+      "The author criticizes forgetting thanks when busy."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R13",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M2 (町の図書館)】\n私の住む町の図書館が、ここ数年で大きく変わった。以前は静かに本を読むか勉強をする場所で、利用するのは学生とお年寄りがほとんどだった。ところが三年前の改装で、館内に飲み物が飲めるスペースが作られ、週末には子ども向けの読み聞かせや、地元の人が講師になる料理や写真の教室が開かれるようになった。\nこれに対して、最初は反対の声もあった。図書館は静かであるべきだ、本を汚されたら困る、というのである。①その心配はもっともだ。そこで図書館は、話してもよいスペースと静かに過ごすスペースをはっきり分け、飲み物はふたのある容器に限るといったルールを作った。\nその結果、利用者は改装前の二倍近くに増えたという。注目すべきなのは、教室に参加するために来た人が、帰りに本を借りていくことが多いという点だ。本を読む習慣がなかった人にとって、図書館は②「入りにくい場所」だったのかもしれない。本以外の目的で気軽に入れるようになったことで、本との距離も縮まったのだろう。\n\n①その心配とは何か。",
+    "choices": [
+      "1. 図書館の利用者が減ってしまうこと",
+      "2. 教室の講師が見つからないこと",
+      "3. 図書館が静かでなくなったり、本が汚れたりすること",
+      "4. 子どもが図書館に来なくなること"
+    ],
+    "answer": "3. 図書館が静かでなくなったり、本が汚れたりすること",
+    "explanation": "その心配 refers to 図書館は静かであるべきだ、本を汚されたら困る.",
+    "choice_explanations": [
+      "Users actually increased.",
+      "Not mentioned.",
+      "Correct: the objections in the previous sentence.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M2 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R14",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M2 (町の図書館)】\n私の住む町の図書館が、ここ数年で大きく変わった。以前は静かに本を読むか勉強をする場所で、利用するのは学生とお年寄りがほとんどだった。ところが三年前の改装で、館内に飲み物が飲めるスペースが作られ、週末には子ども向けの読み聞かせや、地元の人が講師になる料理や写真の教室が開かれるようになった。\nこれに対して、最初は反対の声もあった。図書館は静かであるべきだ、本を汚されたら困る、というのである。①その心配はもっともだ。そこで図書館は、話してもよいスペースと静かに過ごすスペースをはっきり分け、飲み物はふたのある容器に限るといったルールを作った。\nその結果、利用者は改装前の二倍近くに増えたという。注目すべきなのは、教室に参加するために来た人が、帰りに本を借りていくことが多いという点だ。本を読む習慣がなかった人にとって、図書館は②「入りにくい場所」だったのかもしれない。本以外の目的で気軽に入れるようになったことで、本との距離も縮まったのだろう。\n\n改装後の反対の声に対して、図書館が行ったことは何か。",
+    "choices": [
+      "1. 話してよいスペースと静かなスペースを分けた",
+      "2. 館内で飲み物を飲むことを全面的に禁止した",
+      "3. 静かに過ごすためのスペースをなくした",
+      "4. 本の貸し出しを週末だけにした"
+    ],
+    "answer": "1. 話してよいスペースと静かなスペースを分けた",
+    "explanation": "そこで introduces the response: zones + lidded drinks rule.",
+    "choice_explanations": [
+      "Correct: はっきり分け.",
+      "Drinks were limited to lidded containers, not banned.",
+      "Quiet space was kept and separated.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M2 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R15",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M2 (町の図書館)】\n私の住む町の図書館が、ここ数年で大きく変わった。以前は静かに本を読むか勉強をする場所で、利用するのは学生とお年寄りがほとんどだった。ところが三年前の改装で、館内に飲み物が飲めるスペースが作られ、週末には子ども向けの読み聞かせや、地元の人が講師になる料理や写真の教室が開かれるようになった。\nこれに対して、最初は反対の声もあった。図書館は静かであるべきだ、本を汚されたら困る、というのである。①その心配はもっともだ。そこで図書館は、話してもよいスペースと静かに過ごすスペースをはっきり分け、飲み物はふたのある容器に限るといったルールを作った。\nその結果、利用者は改装前の二倍近くに増えたという。注目すべきなのは、教室に参加するために来た人が、帰りに本を借りていくことが多いという点だ。本を読む習慣がなかった人にとって、図書館は②「入りにくい場所」だったのかもしれない。本以外の目的で気軽に入れるようになったことで、本との距離も縮まったのだろう。\n\n②「入りにくい場所」だったとあるが、筆者はなぜそう考えているか。",
+    "choices": [
+      "1. 図書館の建物が古くて暗かったから",
+      "2. 図書館を利用するのに、お金がかかったから",
+      "3. 学生やお年寄りが多くて、席がなかったから",
+      "4. 本を読む習慣がない人には、図書館に行く理由がなかったから"
+    ],
+    "answer": "4. 本を読む習慣がない人には、図書館に行く理由がなかったから",
+    "explanation": "The next sentence explains: 本以外の目的で気軽に入れるようになった → closer to books.",
+    "choice_explanations": [
+      "Not mentioned.",
+      "Not mentioned.",
+      "Not stated as the reason.",
+      "Correct: once there were non-book reasons to go, they started borrowing."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M2 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R16",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M3 (メモの取り方)】\n会議や授業でメモを取るとき、私たちは聞いたことをできるだけ全部書こうとしがちだ。しかし、ある研究によると、話をそのまま書き写した人よりも、要点を自分の言葉でまとめて書いた人のほうが、後で内容をよく覚えていたという。\n①これはなぜだろうか。話をそのまま書き写すとき、私たちの頭は「書く」ことに忙しく、内容について考える余裕がない。一方、自分の言葉でまとめようとすると、何が大切で何がそうでないかを判断しなければならない。この判断の過程こそが、内容の理解と記憶を助けるのである。\nパソコンでメモを取る人が増えた今、この点はますます重要になっている。キーボードを使えば、手で書くよりずっと速く、話をすべて打ち込むことも難しくない。だが、②速く書けることが、必ずしもよく覚えられることにはつながらない。道具が何であっても、聞きながら考えるという姿勢を忘れないようにしたい。\n\n①これとは何か。",
+    "choices": [
+      "1. 要点を自分の言葉でまとめた人のほうが、内容をよく覚えていたこと",
+      "2. 話をそのまま書き写した人のほうが、内容をよく覚えていたこと",
+      "3. メモを取らなかった人のほうが、内容をよく覚えていたこと",
+      "4. 多くの人が、聞いたことを全部書こうとすること"
+    ],
+    "answer": "1. 要点を自分の言葉でまとめた人のほうが、内容をよく覚えていたこと",
+    "explanation": "これ refers to the immediately preceding research finding, which the paragraph then explains.",
+    "choice_explanations": [
+      "Correct: the research result just stated.",
+      "The opposite of the finding.",
+      "No such group in the passage.",
+      "That's background, not the finding explained next."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M3 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R17",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M3 (メモの取り方)】\n会議や授業でメモを取るとき、私たちは聞いたことをできるだけ全部書こうとしがちだ。しかし、ある研究によると、話をそのまま書き写した人よりも、要点を自分の言葉でまとめて書いた人のほうが、後で内容をよく覚えていたという。\n①これはなぜだろうか。話をそのまま書き写すとき、私たちの頭は「書く」ことに忙しく、内容について考える余裕がない。一方、自分の言葉でまとめようとすると、何が大切で何がそうでないかを判断しなければならない。この判断の過程こそが、内容の理解と記憶を助けるのである。\nパソコンでメモを取る人が増えた今、この点はますます重要になっている。キーボードを使えば、手で書くよりずっと速く、話をすべて打ち込むことも難しくない。だが、②速く書けることが、必ずしもよく覚えられることにはつながらない。道具が何であっても、聞きながら考えるという姿勢を忘れないようにしたい。\n\n②速く書けることが、必ずしもよく覚えられることにはつながらないのはなぜか。",
+    "choices": [
+      "1. 速く書けると、考えずにすべて書き写してしまいやすいから",
+      "2. キーボードで打つと、間違いが多くなるから",
+      "3. パソコンのメモは、後で読み返さないから",
+      "4. 手で書くほうが、漢字を覚えられるから"
+    ],
+    "answer": "1. 速く書けると、考えずにすべて書き写してしまいやすいから",
+    "explanation": "Combine para 2 (copying leaves no room to think) with para 3 (keyboards make copying everything easy).",
+    "choice_explanations": [
+      "Correct: typing everything = no time to judge what matters.",
+      "Typing errors aren't mentioned.",
+      "Not mentioned.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M3 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R18",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M3 (メモの取り方)】\n会議や授業でメモを取るとき、私たちは聞いたことをできるだけ全部書こうとしがちだ。しかし、ある研究によると、話をそのまま書き写した人よりも、要点を自分の言葉でまとめて書いた人のほうが、後で内容をよく覚えていたという。\n①これはなぜだろうか。話をそのまま書き写すとき、私たちの頭は「書く」ことに忙しく、内容について考える余裕がない。一方、自分の言葉でまとめようとすると、何が大切で何がそうでないかを判断しなければならない。この判断の過程こそが、内容の理解と記憶を助けるのである。\nパソコンでメモを取る人が増えた今、この点はますます重要になっている。キーボードを使えば、手で書くよりずっと速く、話をすべて打ち込むことも難しくない。だが、②速く書けることが、必ずしもよく覚えられることにはつながらない。道具が何であっても、聞きながら考えるという姿勢を忘れないようにしたい。\n\n筆者が最も言いたいことは何か。",
+    "choices": [
+      "1. メモはパソコンではなく手で書くべきだ",
+      "2. 話はできるだけ全部メモしたほうがいい",
+      "3. メモを取るときは、内容を考えながら要点をまとめることが大切だ",
+      "4. 会議や授業ではメモを取らないほうがよい"
+    ],
+    "answer": "3. メモを取るときは、内容を考えながら要点をまとめることが大切だ",
+    "explanation": "The conclusion: whatever the tool, keep thinking while listening.",
+    "choice_explanations": [
+      "道具が何であっても — the tool doesn't matter.",
+      "The author argues against this.",
+      "Correct: 聞きながら考えるという姿勢.",
+      "Not suggested."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M3 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R19",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M4 (商店街)】\n祖父が営んでいた八百屋は、駅前の商店街の一角にあった。子どものころ店を手伝っていると、買い物に来たお客さんは、野菜の話だけでなく、家族のことや町の出来事など、いろいろな話をしていった。祖父はそれを聞きながら、「今日はこの大根がおいしいよ」と、その人に合った野菜を勧めていた。\nその商店街も、郊外に大きなショッピングセンターができてから客が減り、閉める店が増えた。祖父の店も十年前に閉店した。大きな店は品物が多く、値段も安い。一度に何でもそろうのだから、①人がそちらへ行くのは自然なことだ。\nけれども最近、商店街に新しい店がいくつか開いた。若い店主たちは、品物の量ではなく、店の人と話しながら買い物をする楽しさを売りにしているという。ある店の前で、店主が常連らしい客と笑いながら話している姿を見て、私は祖父の店を思い出した。品物を売るだけなら、大きな店にはかなわない。②商店街が生き残る道は、祖父がしていたような、人と人とのつながりの中にあるのではないだろうか。\n\n祖父は客に対してどのようなことをしていたか。",
+    "choices": [
+      "1. 客の話を聞いて、その人に合った野菜を勧めていた",
+      "2. 安い野菜だけを勧めていた",
+      "3. 町の出来事を客に教えていた",
+      "4. 子どもに店の仕事をさせていた"
+    ],
+    "answer": "1. 客の話を聞いて、その人に合った野菜を勧めていた",
+    "explanation": "Watch who does what: customers talk; grandfather listens and recommends.",
+    "choice_explanations": [
+      "Correct: それを聞きながら…その人に合った野菜を勧めていた.",
+      "Price isn't mentioned.",
+      "The customers talked about town events, not grandfather.",
+      "The author helped, but that's not what he did for customers."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M4 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R20",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M4 (商店街)】\n祖父が営んでいた八百屋は、駅前の商店街の一角にあった。子どものころ店を手伝っていると、買い物に来たお客さんは、野菜の話だけでなく、家族のことや町の出来事など、いろいろな話をしていった。祖父はそれを聞きながら、「今日はこの大根がおいしいよ」と、その人に合った野菜を勧めていた。\nその商店街も、郊外に大きなショッピングセンターができてから客が減り、閉める店が増えた。祖父の店も十年前に閉店した。大きな店は品物が多く、値段も安い。一度に何でもそろうのだから、①人がそちらへ行くのは自然なことだ。\nけれども最近、商店街に新しい店がいくつか開いた。若い店主たちは、品物の量ではなく、店の人と話しながら買い物をする楽しさを売りにしているという。ある店の前で、店主が常連らしい客と笑いながら話している姿を見て、私は祖父の店を思い出した。品物を売るだけなら、大きな店にはかなわない。②商店街が生き残る道は、祖父がしていたような、人と人とのつながりの中にあるのではないだろうか。\n\n①人がそちらへ行くのは自然なことだとあるが、なぜか。",
+    "choices": [
+      "1. 商店街の店の人が親切ではなくなったから",
+      "2. 駅前の商店街に行くのが不便だから",
+      "3. 大きな店は品物が多く安く、一度に何でもそろうから",
+      "4. 祖父の店が閉店したから"
+    ],
+    "answer": "3. 大きな店は品物が多く安く、一度に何でもそろうから",
+    "explanation": "のだから gives the reason: many goods, cheap, one-stop shopping.",
+    "choice_explanations": [
+      "Not mentioned.",
+      "Not mentioned.",
+      "Correct: the reasons in the same sentence.",
+      "A result, not why people went to the big store."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M4 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R21",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章M4 (商店街)】\n祖父が営んでいた八百屋は、駅前の商店街の一角にあった。子どものころ店を手伝っていると、買い物に来たお客さんは、野菜の話だけでなく、家族のことや町の出来事など、いろいろな話をしていった。祖父はそれを聞きながら、「今日はこの大根がおいしいよ」と、その人に合った野菜を勧めていた。\nその商店街も、郊外に大きなショッピングセンターができてから客が減り、閉める店が増えた。祖父の店も十年前に閉店した。大きな店は品物が多く、値段も安い。一度に何でもそろうのだから、①人がそちらへ行くのは自然なことだ。\nけれども最近、商店街に新しい店がいくつか開いた。若い店主たちは、品物の量ではなく、店の人と話しながら買い物をする楽しさを売りにしているという。ある店の前で、店主が常連らしい客と笑いながら話している姿を見て、私は祖父の店を思い出した。品物を売るだけなら、大きな店にはかなわない。②商店街が生き残る道は、祖父がしていたような、人と人とのつながりの中にあるのではないだろうか。\n\n②商店街が生き残る道について、筆者はどう考えているか。",
+    "choices": [
+      "1. 大きな店よりも安い値段で売ることだ",
+      "2. 品物の種類を増やすことだ",
+      "3. 若い人だけが店を開くことだ",
+      "4. 店の人と客との会話やつながりを大切にすることだ"
+    ],
+    "answer": "4. 店の人と客との会話やつながりを大切にすることだ",
+    "explanation": "〜のではないだろうか = the author's (soft) opinion: survival lies in human connection.",
+    "choice_explanations": [
+      "品物を売るだけなら、大きな店にはかなわない.",
+      "The new shops focus on conversation, not quantity.",
+      "Young owners are an example, not the condition.",
+      "Correct: 人と人とのつながりの中にある."
+    ],
+    "source": "Manabi Original N2 Reading 内容理解・中文 M4 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R22",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章I1 (A・B 小学生とスマートフォン)】\nA\n小学生にスマートフォンを持たせることに、私は賛成だ。共働きの家庭が増え、子どもが一人で過ごす時間は長くなっている。何かあったときにすぐ連絡が取れることは、親にとって大きな安心になる。もちろん、使いすぎやネット上のトラブルの心配はある。しかし、それは持たせないことで避けるのではなく、使い方のルールを家庭で話し合い、親が見守ることで防ぐべきだろう。\n\nB\n子どもの安全のためにスマートフォンを持たせたいという親の気持ちはよくわかる。だが、小学生のうちは、連絡ができるだけの簡単な携帯電話で十分ではないだろうか。スマートフォンには、ゲームや動画など、子どもの興味を引くものがあまりに多い。大人でさえ使いすぎてしまうのだから、子どもが自分で使い方をコントロールするのは難しい。必要になったときに、段階的に持たせればよい。\n\nAとBのどちらにも述べられていることは何か。",
+    "choices": [
+      "1. 子どもと連絡が取れることは大切だ",
+      "2. 小学生にはスマートフォンが必要だ",
+      "3. 子どもは自分で使い方をコントロールできる",
+      "4. 使い方のルールは学校が決めるべきだ"
+    ],
+    "answer": "1. 子どもと連絡が取れることは大切だ",
+    "explanation": "Both accept the need for contact; they disagree on whether a smartphone is the right device.",
+    "choice_explanations": [
+      "Correct: A (すぐ連絡が取れる…安心) and B (連絡ができるだけの携帯電話で十分).",
+      "Only A says this.",
+      "B says it's difficult; A relies on parents.",
+      "A says families decide; schools aren't mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 統合理解 I1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R23",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章I1 (A・B 小学生とスマートフォン)】\nA\n小学生にスマートフォンを持たせることに、私は賛成だ。共働きの家庭が増え、子どもが一人で過ごす時間は長くなっている。何かあったときにすぐ連絡が取れることは、親にとって大きな安心になる。もちろん、使いすぎやネット上のトラブルの心配はある。しかし、それは持たせないことで避けるのではなく、使い方のルールを家庭で話し合い、親が見守ることで防ぐべきだろう。\n\nB\n子どもの安全のためにスマートフォンを持たせたいという親の気持ちはよくわかる。だが、小学生のうちは、連絡ができるだけの簡単な携帯電話で十分ではないだろうか。スマートフォンには、ゲームや動画など、子どもの興味を引くものがあまりに多い。大人でさえ使いすぎてしまうのだから、子どもが自分で使い方をコントロールするのは難しい。必要になったときに、段階的に持たせればよい。\n\nAとBは、小学生にスマートフォンを持たせることについて、どのように述べているか。",
+    "choices": [
+      "1. AもBも、持たせるべきではないと述べている",
+      "2. Aは使いすぎを心配して反対し、Bは安全のために賛成している",
+      "3. AもBも、持たせてもよいが学校には持って行かせるべきではないと述べている",
+      "4. Aは家庭のルールで問題を防げるとして賛成し、Bは連絡用の簡単な携帯電話で十分だと述べている"
+    ],
+    "answer": "4. Aは家庭のルールで問題を防げるとして賛成し、Bは連絡用の簡単な携帯電話で十分だと述べている",
+    "explanation": "A: 賛成, solve problems via family rules. B: a basic phone is enough for now; smartphone later (段階的に).",
+    "choice_explanations": [
+      "A is in favor.",
+      "Positions reversed.",
+      "School isn't discussed.",
+      "Correct: summarizes both positions."
+    ],
+    "source": "Manabi Original N2 Reading 統合理解 I1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R24",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章L1 (待つということ)】\n現代の社会は、「待たなくてよい」方向へと進み続けている。注文した品物は翌日に届き、知りたいことは検索すればすぐにわかる。動画は好きなときに見られ、メッセージは数秒で相手に届く。こうした便利さによって、私たちの生活は確かに豊かになった。待つ時間が減った分、ほかのことに時間を使えるようになったのだから。\nしかし、その一方で、私たちは①待つことが以前よりずっと苦手になったように思う。数秒でページが開かないだけでいらいらし、送ったメッセージにすぐ返事がないと不安になる。待つことを「無駄な時間」としか考えられなくなっているのではないだろうか。\n私は、待つ時間には、それにしかない価値があると考えている。たとえば、手紙の返事を待っていた時代、人は届いた手紙を何度も読み返し、相手のことを思いながら返事を書いた。すぐに答えが届かないからこそ、相手の言葉をじっくり味わい、自分の考えを深める時間があったのだ。また、植物を育てたことのある人なら、芽が出るのを待つ間の楽しみを知っているだろう。毎日土を見ては、まだかまだかと待つ。そうして待った分だけ、芽が出たときの喜びは大きくなる。\nもちろん、昔のほうがよかったと言いたいのではない。病気の診断や災害の情報のように、少しでも早いほうがいいものはたくさんある。待たなくてよくなったことで救われた人も多いはずだ。問題は、②すべてのことを同じ速さで手に入れようとすることにある。\n大切なのは、速さが必要なものと、時間をかけたほうがいいものとを区別することだろう。人の気持ちを理解すること、技術を身につけること、信頼関係を築くこと。こうしたことは、どれほど社会が便利になっても、急いで済ませることはできない。待つことを恐れず、時間がかかることを受け入れる。そのような余裕を持つことが、便利な時代にこそ求められているのではないだろうか。\n\n①待つことが以前よりずっと苦手になったとあるが、その例として筆者が挙げているものはどれか。",
+    "choices": [
+      "1. 品物が翌日に届かないと、注文をやめてしまう",
+      "2. 届いた手紙を何度も読み返してしまう",
+      "3. 植物の芽が出るのを毎日見に行く",
+      "4. ページがすぐに開かないと、いらいらする"
+    ],
+    "answer": "4. ページがすぐに開かないと、いらいらする",
+    "explanation": "The examples follow immediately: pages not loading, messages not answered.",
+    "choice_explanations": [
+      "Not given as an example.",
+      "That's a positive example of waiting, from the past.",
+      "Also a positive example of waiting.",
+      "Correct: 数秒でページが開かないだけでいらいらし."
+    ],
+    "source": "Manabi Original N2 Reading 主張理解・長文 L1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R25",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章L1 (待つということ)】\n現代の社会は、「待たなくてよい」方向へと進み続けている。注文した品物は翌日に届き、知りたいことは検索すればすぐにわかる。動画は好きなときに見られ、メッセージは数秒で相手に届く。こうした便利さによって、私たちの生活は確かに豊かになった。待つ時間が減った分、ほかのことに時間を使えるようになったのだから。\nしかし、その一方で、私たちは①待つことが以前よりずっと苦手になったように思う。数秒でページが開かないだけでいらいらし、送ったメッセージにすぐ返事がないと不安になる。待つことを「無駄な時間」としか考えられなくなっているのではないだろうか。\n私は、待つ時間には、それにしかない価値があると考えている。たとえば、手紙の返事を待っていた時代、人は届いた手紙を何度も読み返し、相手のことを思いながら返事を書いた。すぐに答えが届かないからこそ、相手の言葉をじっくり味わい、自分の考えを深める時間があったのだ。また、植物を育てたことのある人なら、芽が出るのを待つ間の楽しみを知っているだろう。毎日土を見ては、まだかまだかと待つ。そうして待った分だけ、芽が出たときの喜びは大きくなる。\nもちろん、昔のほうがよかったと言いたいのではない。病気の診断や災害の情報のように、少しでも早いほうがいいものはたくさんある。待たなくてよくなったことで救われた人も多いはずだ。問題は、②すべてのことを同じ速さで手に入れようとすることにある。\n大切なのは、速さが必要なものと、時間をかけたほうがいいものとを区別することだろう。人の気持ちを理解すること、技術を身につけること、信頼関係を築くこと。こうしたことは、どれほど社会が便利になっても、急いで済ませることはできない。待つことを恐れず、時間がかかることを受け入れる。そのような余裕を持つことが、便利な時代にこそ求められているのではないだろうか。\n\n筆者は、手紙の返事を待っていた時代について、どのように述べているか。",
+    "choices": [
+      "1. 返事が遅いので、相手との関係が悪くなりやすかった",
+      "2. 返事を書くのに時間がかかり、無駄が多かった",
+      "3. 手紙より、すぐ届くメッセージのほうが気持ちが伝わる",
+      "4. 待つ時間があったからこそ、相手の言葉を味わい、考えを深められた"
+    ],
+    "answer": "4. 待つ時間があったからこそ、相手の言葉を味わい、考えを深められた",
+    "explanation": "からこそ marks the waiting itself as the source of value.",
+    "choice_explanations": [
+      "Not stated.",
+      "The author argues waiting had value.",
+      "Not stated.",
+      "Correct: すぐに答えが届かないからこそ…考えを深める時間があった."
+    ],
+    "source": "Manabi Original N2 Reading 主張理解・長文 L1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R26",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章L1 (待つということ)】\n現代の社会は、「待たなくてよい」方向へと進み続けている。注文した品物は翌日に届き、知りたいことは検索すればすぐにわかる。動画は好きなときに見られ、メッセージは数秒で相手に届く。こうした便利さによって、私たちの生活は確かに豊かになった。待つ時間が減った分、ほかのことに時間を使えるようになったのだから。\nしかし、その一方で、私たちは①待つことが以前よりずっと苦手になったように思う。数秒でページが開かないだけでいらいらし、送ったメッセージにすぐ返事がないと不安になる。待つことを「無駄な時間」としか考えられなくなっているのではないだろうか。\n私は、待つ時間には、それにしかない価値があると考えている。たとえば、手紙の返事を待っていた時代、人は届いた手紙を何度も読み返し、相手のことを思いながら返事を書いた。すぐに答えが届かないからこそ、相手の言葉をじっくり味わい、自分の考えを深める時間があったのだ。また、植物を育てたことのある人なら、芽が出るのを待つ間の楽しみを知っているだろう。毎日土を見ては、まだかまだかと待つ。そうして待った分だけ、芽が出たときの喜びは大きくなる。\nもちろん、昔のほうがよかったと言いたいのではない。病気の診断や災害の情報のように、少しでも早いほうがいいものはたくさんある。待たなくてよくなったことで救われた人も多いはずだ。問題は、②すべてのことを同じ速さで手に入れようとすることにある。\n大切なのは、速さが必要なものと、時間をかけたほうがいいものとを区別することだろう。人の気持ちを理解すること、技術を身につけること、信頼関係を築くこと。こうしたことは、どれほど社会が便利になっても、急いで済ませることはできない。待つことを恐れず、時間がかかることを受け入れる。そのような余裕を持つことが、便利な時代にこそ求められているのではないだろうか。\n\n②すべてのことを同じ速さで手に入れようとすることとあるが、筆者はなぜこれを問題だと考えているか。",
+    "choices": [
+      "1. 時間をかけなければ得られないものまで、急いで済ませようとしてしまうから",
+      "2. 情報が速く届くと、間違いが多くなるから",
+      "3. 病気や災害の情報が遅れてしまうから",
+      "4. 便利な技術を使える人と使えない人の差が大きくなるから"
+    ],
+    "answer": "1. 時間をかけなければ得られないものまで、急いで済ませようとしてしまうから",
+    "explanation": "The next paragraph explains: some things (understanding people, skills, trust) can't be rushed.",
+    "choice_explanations": [
+      "Correct: 急いで済ませることはできない things like trust and skill.",
+      "Not mentioned.",
+      "Those are things that SHOULD be fast; not the problem.",
+      "Not mentioned."
+    ],
+    "source": "Manabi Original N2 Reading 主張理解・長文 L1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R27",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章L1 (待つということ)】\n現代の社会は、「待たなくてよい」方向へと進み続けている。注文した品物は翌日に届き、知りたいことは検索すればすぐにわかる。動画は好きなときに見られ、メッセージは数秒で相手に届く。こうした便利さによって、私たちの生活は確かに豊かになった。待つ時間が減った分、ほかのことに時間を使えるようになったのだから。\nしかし、その一方で、私たちは①待つことが以前よりずっと苦手になったように思う。数秒でページが開かないだけでいらいらし、送ったメッセージにすぐ返事がないと不安になる。待つことを「無駄な時間」としか考えられなくなっているのではないだろうか。\n私は、待つ時間には、それにしかない価値があると考えている。たとえば、手紙の返事を待っていた時代、人は届いた手紙を何度も読み返し、相手のことを思いながら返事を書いた。すぐに答えが届かないからこそ、相手の言葉をじっくり味わい、自分の考えを深める時間があったのだ。また、植物を育てたことのある人なら、芽が出るのを待つ間の楽しみを知っているだろう。毎日土を見ては、まだかまだかと待つ。そうして待った分だけ、芽が出たときの喜びは大きくなる。\nもちろん、昔のほうがよかったと言いたいのではない。病気の診断や災害の情報のように、少しでも早いほうがいいものはたくさんある。待たなくてよくなったことで救われた人も多いはずだ。問題は、②すべてのことを同じ速さで手に入れようとすることにある。\n大切なのは、速さが必要なものと、時間をかけたほうがいいものとを区別することだろう。人の気持ちを理解すること、技術を身につけること、信頼関係を築くこと。こうしたことは、どれほど社会が便利になっても、急いで済ませることはできない。待つことを恐れず、時間がかかることを受け入れる。そのような余裕を持つことが、便利な時代にこそ求められているのではないだろうか。\n\nこの文章で筆者が最も言いたいことは何か。",
+    "choices": [
+      "1. 便利になる前の時代のほうが、人々は幸せだった",
+      "2. 速さが必要なものと時間をかけるべきものを区別し、待つ余裕を持つことが大切だ",
+      "3. 速さが必要なものは、さらに速くするべきだ",
+      "4. 待つ時間を減らして、ほかのことに時間を使うべきだ"
+    ],
+    "answer": "2. 速さが必要なものと時間をかけるべきものを区別し、待つ余裕を持つことが大切だ",
+    "explanation": "大切なのは…区別すること and そのような余裕を持つことが…求められている.",
+    "choice_explanations": [
+      "昔のほうがよかったと言いたいのではない.",
+      "Correct: the final paragraph.",
+      "Not the main claim.",
+      "The author defends waiting."
+    ],
+    "source": "Manabi Original N2 Reading 主張理解・長文 L1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R28",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章F1 (みどり市 市民センター 秋の講座)】\nみどり市　市民センター　秋の講座のご案内（10月〜12月）\n\nA　初めてのパソコン\n　月曜 10:00〜12:00／全8回／受講料 4,000円／対象：市内在住の60歳以上の方\nB　英会話（初級）\n　水曜 19:00〜20:30／全10回／受講料 8,000円／対象：市内在住・在勤の方\nC　写真教室\n　土曜 13:00〜15:00／全6回／受講料 6,000円（カメラは各自持参）／対象：どなたでも\nD　親子料理教室\n　日曜 10:00〜13:00／全4回／受講料 1組 5,000円（材料費込み）／対象：市内在住の小学生とその保護者\nE　ヨガ\n　金曜 18:30〜19:30／全10回／受講料 5,000円／対象：市内在住・在勤の18歳以上の方\n\n【申し込み方法】\n9月15日（金）までに、市民センター窓口または電話でお申し込みください。ホームページからのお申し込みはできません。\n応募者が多い場合は抽選となります。結果は9月22日（金）までに郵便でお知らせします。\n※市外在住で、市内に勤務していない方は、「どなたでも」の講座のみ受講できます。その場合、受講料は1.5倍となります。\n\nリーさんは、みどり市内の会社で働いているが、住んでいるのは隣の市である。平日の夜に受けられる講座はどれか。",
+    "choices": [
+      "1. AとB",
+      "2. Bだけ",
+      "3. BとE",
+      "4. Eだけ"
+    ],
+    "answer": "3. BとE",
+    "explanation": "Weekday evening = B and E. Both say 市内在住・在勤, and Lee works in the city.",
+    "choice_explanations": [
+      "A is Monday morning and only for residents 60+.",
+      "E also accepts 在勤 and is a weekday evening.",
+      "Correct: B (Wed 19:00) and E (Fri 18:30) accept people who work in the city.",
+      "B also fits."
+    ],
+    "source": "Manabi Original N2 Reading 情報検索 F1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R29",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章F1 (みどり市 市民センター 秋の講座)】\nみどり市　市民センター　秋の講座のご案内（10月〜12月）\n\nA　初めてのパソコン\n　月曜 10:00〜12:00／全8回／受講料 4,000円／対象：市内在住の60歳以上の方\nB　英会話（初級）\n　水曜 19:00〜20:30／全10回／受講料 8,000円／対象：市内在住・在勤の方\nC　写真教室\n　土曜 13:00〜15:00／全6回／受講料 6,000円（カメラは各自持参）／対象：どなたでも\nD　親子料理教室\n　日曜 10:00〜13:00／全4回／受講料 1組 5,000円（材料費込み）／対象：市内在住の小学生とその保護者\nE　ヨガ\n　金曜 18:30〜19:30／全10回／受講料 5,000円／対象：市内在住・在勤の18歳以上の方\n\n【申し込み方法】\n9月15日（金）までに、市民センター窓口または電話でお申し込みください。ホームページからのお申し込みはできません。\n応募者が多い場合は抽選となります。結果は9月22日（金）までに郵便でお知らせします。\n※市外在住で、市内に勤務していない方は、「どなたでも」の講座のみ受講できます。その場合、受講料は1.5倍となります。\n\n市外に住み、市外の会社に勤めている田中さんが写真教室を受講する場合、受講料はいくらか。",
+    "choices": [
+      "1. 4,000円",
+      "2. 6,000円",
+      "3. 8,000円",
+      "4. 9,000円"
+    ],
+    "answer": "4. 9,000円",
+    "explanation": "Photo class is どなたでも; the ※ note adds 1.5× for people who neither live nor work in the city.",
+    "choice_explanations": [
+      "That's course A's fee.",
+      "The listed fee, but non-residents pay 1.5×.",
+      "That's course B's fee.",
+      "Correct: 6,000 × 1.5 = 9,000."
+    ],
+    "source": "Manabi Original N2 Reading 情報検索 F1 (AI draft, unreviewed)"
+  },
+  {
+    "id": "N2-R30",
+    "exam": "N2",
+    "section": "reading",
+    "question": "【文章F1 (みどり市 市民センター 秋の講座)】\nみどり市　市民センター　秋の講座のご案内（10月〜12月）\n\nA　初めてのパソコン\n　月曜 10:00〜12:00／全8回／受講料 4,000円／対象：市内在住の60歳以上の方\nB　英会話（初級）\n　水曜 19:00〜20:30／全10回／受講料 8,000円／対象：市内在住・在勤の方\nC　写真教室\n　土曜 13:00〜15:00／全6回／受講料 6,000円（カメラは各自持参）／対象：どなたでも\nD　親子料理教室\n　日曜 10:00〜13:00／全4回／受講料 1組 5,000円（材料費込み）／対象：市内在住の小学生とその保護者\nE　ヨガ\n　金曜 18:30〜19:30／全10回／受講料 5,000円／対象：市内在住・在勤の18歳以上の方\n\n【申し込み方法】\n9月15日（金）までに、市民センター窓口または電話でお申し込みください。ホームページからのお申し込みはできません。\n応募者が多い場合は抽選となります。結果は9月22日（金）までに郵便でお知らせします。\n※市外在住で、市内に勤務していない方は、「どなたでも」の講座のみ受講できます。その場合、受講料は1.5倍となります。\n\n講座の申し込みについて、正しいものはどれか。",
+    "choices": [
+      "1. ホームページから9月15日までに申し込む",
+      "2. 申し込んだ人は全員受講できる",
+      "3. 抽選の結果は電話で知らされる",
+      "4. 窓口か電話で、9月15日までに申し込む"
+    ],
+    "answer": "4. 窓口か電話で、9月15日までに申し込む",
+    "explanation": "窓口または電話, deadline 9/15; lottery results by post by 9/22.",
+    "choice_explanations": [
+      "Online applications are not accepted.",
+      "If oversubscribed, there's a lottery.",
+      "Results come by mail (郵便).",
+      "Correct."
+    ],
+    "source": "Manabi Original N2 Reading 情報検索 F1 (AI draft, unreviewed)"
   }
 ]

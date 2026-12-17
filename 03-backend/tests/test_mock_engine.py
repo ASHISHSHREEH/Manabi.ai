@@ -63,7 +63,7 @@ def test_public_endpoints_work_for_guest_and_protected_routes_reject_guest(clien
     assert exams.status_code == 200
     data = {e["code"]: e for e in exams.json()}
     assert data["JFT"]["total_available"] == 150
-    assert data["N2"]["total_available"] == 204
+    assert data["N2"]["total_available"] == 234  # 204 workbook + 30 Manabi-original reading
     assert data["N5"]["total_available"] == 0
 
     me = client.get("/api/v1/auth/me")
