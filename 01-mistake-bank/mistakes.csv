@@ -1,4 +1,4 @@
-id,exam,section,question,choices,answer,my_wrong_answer,explanation,choice_explanations,source,times_seen,times_correct,last_seen
+id,exam,section,question,choices,answer,my_wrong_answer,explanation,choice_explanations,source,times_seen,times_correct,last_seen,audio
 N3-001,N3,vocabulary,この【書類】を部長に渡してください。,1. しょりゅう | 2. しょるい | 3. しゅるい | 4. しょうるい,2. しょるい,,書類 (しょるい) means 'documents/papers'. しゅるい is 種類 (kind/type).,"Not a word. 類 is read るい, not りゅう. | Correct: 書類 = documents. | しゅるい is 種類 (kind, type). 書 is しょ, not しゅ. | Not a word. 書 is a short しょ, not しょう.",JLPT N3 Workbook Q1 (Kanji Reading),0,0,
 N3-002,N3,vocabulary,駅の近くで【迷子】になってしまった。,1. まいこ | 2. めいご | 3. まいご | 4. めいし,3. まいご,,迷子 (まいご) means 'lost child'. Note the rendaku (voicing) from こ to ご.,"Missing the voicing: こ becomes ご in 迷子. | めい is the on-reading of 迷 (迷惑 めいわく), but 迷子 uses まい. | Correct: 迷子 = lost child. | めいし is 名刺 (business card).",JLPT N3 Workbook Q2 (Kanji Reading),0,0,
 N3-003,N3,vocabulary,毎日【規則】正しい生活を送っている。,1. きそく | 2. きっそく | 3. きぞく | 4. ぎそく,1. きそく,,規則 (きそく) means 'rule/regulation'. きそくただしい means 'well-regulated/regular'.,"Correct: 規則 = rule. | No small っ in 規則. | きぞく is 貴族 (nobility). 則 is そく, not ぞく. | ぎそく is 義足 (artificial leg). 規 is き, not ぎ.",JLPT N3 Workbook Q3 (Kanji Reading),0,0,
@@ -1371,12 +1371,12 @@ N4-L01,N4,listening,"【N4 聴解 問題1 課題理解｜会議の準備】
 女「いえ、資料はまだ部長がチェックしているので、コピーは午後でいいです。会議室は早く予約しないと、いっぱいになるかもしれません。」
 男「はい。じゃ、すぐにします。」
 
-男の人はこのあとまず何をしますか。",1. 資料をコピーする | 2. 会議室を予約する | 3. 部長に資料を見せる | 4. 会議の資料を作る,2. 会議室を予約する,,"Two tasks are given, but copying is postponed (午後でいい) because 部長 is still checking. Booking the room is urgent (早く予約しないと…), so he does that first.","The copying waits until the afternoon (コピーは午後でいい). | Correct: she says the room may fill up, so he does it right away (すぐにします). | The manager is already checking the documents; he doesn't need to show them. | Nobody asks him to make the documents.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人はこのあとまず何をしますか。",1. 資料をコピーする | 2. 会議室を予約する | 3. 部長に資料を見せる | 4. 会議の資料を作る,2. 会議室を予約する,,"Two tasks are given, but copying is postponed (午後でいい) because 部長 is still checking. Booking the room is urgent (早く予約しないと…), so he does that first.","The copying waits until the afternoon (コピーは午後でいい). | Correct: she says the room may fill up, so he does it right away (すぐにします). | The manager is already checking the documents; he doesn't need to show them. | Nobody asks him to make the documents.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L01.mp3
 N4-L02,N4,listening,"【N4 聴解 問題1 課題理解｜写生の持ち物】
 （ナレーター）学校で先生が学生に話しています。学生はあした何を持ってきますか。
 先生「あしたは、みんなで公園へ絵をかきに行きます。絵をかく紙は学校で準備しますから、持ってこなくていいです。鉛筆と色鉛筆を持ってきてください。それから、お昼は公園で食べますから、お弁当も忘れないでください。飲み物は、公園の近くにお店がありますから、そこで買えますよ。」
 
-学生はあした何を持ってきますか。",1. 紙と鉛筆とお弁当 | 2. 鉛筆と色鉛筆と飲み物 | 3. 鉛筆と色鉛筆とお弁当 | 4. 色鉛筆とお弁当と飲み物,3. 鉛筆と色鉛筆とお弁当,,"Not needed: 紙 (school prepares it) and 飲み物 (buy at the shop). Bring: 鉛筆, 色鉛筆, お弁当.","Paper is prepared by the school (持ってこなくていい). | Drinks can be bought near the park; lunch must be brought. | Correct: pencils, colored pencils, and a lunch box. | Missing pencils, and drinks are bought there.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+学生はあした何を持ってきますか。",1. 紙と鉛筆とお弁当 | 2. 鉛筆と色鉛筆と飲み物 | 3. 鉛筆と色鉛筆とお弁当 | 4. 色鉛筆とお弁当と飲み物,3. 鉛筆と色鉛筆とお弁当,,"Not needed: 紙 (school prepares it) and 飲み物 (buy at the shop). Bring: 鉛筆, 色鉛筆, お弁当.","Paper is prepared by the school (持ってこなくていい). | Drinks can be bought near the park; lunch must be brought. | Correct: pencils, colored pencils, and a lunch box. | Missing pencils, and drinks are bought there.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L02.mp3
 N4-L03,N4,listening,"【N4 聴解 問題1 課題理解｜買い物の電話】
 （ナレーター）女の人と男の人が電話で話しています。女の人は何を買って帰りますか。
 女「もしもし、今、駅の前のスーパーにいるんだけど、何か買って帰るものある？」
@@ -1386,7 +1386,7 @@ N4-L03,N4,listening,"【N4 聴解 問題1 課題理解｜買い物の電話】
 女「じゃ、バナナは？朝ご飯に食べるでしょう？」
 男「そうだね。じゃ、それもお願い。」
 
-女の人は何を買って帰りますか。",1. 牛乳とバナナ | 2. 牛乳と卵 | 3. 牛乳とパン | 4. パンとバナナ,1. 牛乳とバナナ,,"Milk: yes. Eggs: no (bought yesterday). Bread: he starts to ask, then says いや…いいよ. Bananas: それもお願い.","Correct: milk, and he agrees to bananas (それもお願い). | Eggs were bought yesterday (きのう買ったから大丈夫). | He corrects himself: half a loaf is left, so no bread. | Bread is not needed, and milk is missing.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人は何を買って帰りますか。",1. 牛乳とバナナ | 2. 牛乳と卵 | 3. 牛乳とパン | 4. パンとバナナ,1. 牛乳とバナナ,,"Milk: yes. Eggs: no (bought yesterday). Bread: he starts to ask, then says いや…いいよ. Bananas: それもお願い.","Correct: milk, and he agrees to bananas (それもお願い). | Eggs were bought yesterday (きのう買ったから大丈夫). | He corrects himself: half a loaf is left, so no bread. | Bread is not needed, and milk is missing.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L03.mp3
 N4-L04,N4,listening,"【N4 聴解 問題1 課題理解｜何番線】
 （ナレーター）駅で男の人と駅員が話しています。男の人は何番線の電車に乗りますか。
 男「すみません、さくら駅へ行きたいんですが、何番線ですか。」
@@ -1395,7 +1395,7 @@ N4-L04,N4,listening,"【N4 聴解 問題1 課題理解｜何番線】
 駅員「5番線もさくら駅に行きますが、今日は工事で止まっているんです。」
 男「わかりました。ありがとうございます。」
 
-男の人は何番線の電車に乗りますか。",1. 2番線 | 2. 3番線 | 3. 4番線 | 4. 5番線,1. 2番線,,"Track 3 express skips Sakura, track 5 is suspended for construction, so track 2.",Correct: the local train (各駅停車) on track 2 stops at Sakura. | The express on track 3 does not stop at Sakura. | Track 4 is never mentioned. | Track 5 is stopped today for construction (工事).,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人は何番線の電車に乗りますか。",1. 2番線 | 2. 3番線 | 3. 4番線 | 4. 5番線,1. 2番線,,"Track 3 express skips Sakura, track 5 is suspended for construction, so track 2.",Correct: the local train (各駅停車) on track 2 stops at Sakura. | The express on track 3 does not stop at Sakura. | Track 4 is never mentioned. | Track 5 is stopped today for construction (工事).,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L04.mp3
 N4-L05,N4,listening,"【N4 聴解 問題1 課題理解｜病院の受付】
 （ナレーター）病院で受付の人と男の人が話しています。男の人はこのあとまず何をしますか。
 受付「こんにちは。今日はどうしましたか。」
@@ -1405,7 +1405,7 @@ N4-L05,N4,listening,"【N4 聴解 問題1 課題理解｜病院の受付】
 受付「では、保険証を見せてください。…はい、ありがとうございます。お返しします。次に、この紙に名前と住所を書いてください。書いたら、熱を測ってくださいね。体温計はあそこにあります。」
 男「はい、わかりました。」
 
-男の人はこのあとまず何をしますか。",1. 保険証を見せる | 2. 熱を測る | 3. 医者に会う | 4. 紙に名前と住所を書く,4. 紙に名前と住所を書く,,The insurance card was handed over and returned. 次に = write name/address; 書いたら = then take temperature.,Already done during the conversation (はい、ありがとうございます). | Measure temperature after writing the form (書いたら…). | Seeing the doctor is not mentioned yet. | Correct: 次に、この紙に…書いてください comes next.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人はこのあとまず何をしますか。",1. 保険証を見せる | 2. 熱を測る | 3. 医者に会う | 4. 紙に名前と住所を書く,4. 紙に名前と住所を書く,,The insurance card was handed over and returned. 次に = write name/address; 書いたら = then take temperature.,Already done during the conversation (はい、ありがとうございます). | Measure temperature after writing the form (書いたら…). | Seeing the doctor is not mentioned yet. | Correct: 次に、この紙に…書いてください comes next.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L05.mp3
 N4-L06,N4,listening,"【N4 聴解 問題1 課題理解｜レポートの出し方】
 （ナレーター）大学で女の学生と男の学生が話しています。女の学生はレポートをどうしますか。
 男「山田さん、来週のレポート、もう書いた？」
@@ -1413,7 +1413,7 @@ N4-L06,N4,listening,"【N4 聴解 問題1 課題理解｜レポートの出し�
 男「ううん、今回はメールで送るんだって。紙はいらないって先生が言ってたよ。」
 女「え、そうなんだ。じゃ、今晩送るね。」
 
-女の学生はレポートをどうしますか。",1. 先生の部屋に持って行く | 2. 紙に書きなおす | 3. 男の学生にわたす | 4. メールで送る,4. メールで送る,,"〜んだって reports what the teacher said: submit by email, no paper. She replies 今晩送るね.","That was her plan, but he corrects her. | Paper isn't needed (紙はいらない). | She doesn't give it to him. | Correct: this time it's sent by email; she'll send it tonight.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の学生はレポートをどうしますか。",1. 先生の部屋に持って行く | 2. 紙に書きなおす | 3. 男の学生にわたす | 4. メールで送る,4. メールで送る,,"〜んだって reports what the teacher said: submit by email, no paper. She replies 今晩送るね.","That was her plan, but he corrects her. | Paper isn't needed (紙はいらない). | She doesn't give it to him. | Correct: this time it's sent by email; she'll send it tonight.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L06.mp3
 N4-L07,N4,listening,"【N4 聴解 問題1 課題理解｜部屋のそうじ】
 （ナレーター）家で母親と男の子が話しています。男の子はこれから何をしますか。
 母「けんた、宿題は終わったの？」
@@ -1423,7 +1423,7 @@ N4-L07,N4,listening,"【N4 聴解 問題1 課題理解｜部屋のそうじ】
 母「散歩はお父さんが今行ってるから、いいのよ。早くしなさい。」
 子「はーい。」
 
-男の子はこれから何をしますか。",1. 宿題をする | 2. ゲームをする | 3. 部屋のそうじをする | 4. 犬の散歩に行く,3. 部屋のそうじをする,,Homework done; games only after cleaning; the dog walk is being done by father. So he cleans his room.,Homework is already finished. | Mother says cleaning comes first (その前に). | Correct: he must clean his room before games. | Father is already walking the dog.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の子はこれから何をしますか。",1. 宿題をする | 2. ゲームをする | 3. 部屋のそうじをする | 4. 犬の散歩に行く,3. 部屋のそうじをする,,Homework done; games only after cleaning; the dog walk is being done by father. So he cleans his room.,Homework is already finished. | Mother says cleaning comes first (その前に). | Correct: he must clean his room before games. | Father is already walking the dog.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L07.mp3
 N4-L08,N4,listening,"【N4 聴解 問題1 課題理解｜打ち合わせの日】
 （ナレーター）会社で女の人と男の人が話しています。二人はいつ会いますか。
 女「来週、新しい商品について相談したいんですが、いつがいいですか。」
@@ -1432,7 +1432,7 @@ N4-L08,N4,listening,"【N4 聴解 問題1 課題理解｜打ち合わせの日�
 男「木曜日の午前ですね…。はい、大丈夫です。」
 女「じゃ、10時にお願いします。」
 
-二人はいつ会いますか。",1. 月曜日 | 2. 水曜日の午後 | 3. 木曜日の午前 | 4. 木曜日の午後,3. 木曜日の午前,,Mon/Tue: his business trip. Wed PM: her meeting. Thu AM: both OK.,"He is on a business trip Monday and Tuesday. | She has another meeting Wednesday afternoon. | Correct: he agrees (大丈夫です), 10 o'clock. | They settle on Thursday morning at 10.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+二人はいつ会いますか。",1. 月曜日 | 2. 水曜日の午後 | 3. 木曜日の午前 | 4. 木曜日の午後,3. 木曜日の午前,,Mon/Tue: his business trip. Wed PM: her meeting. Thu AM: both OK.,"He is on a business trip Monday and Tuesday. | She has another meeting Wednesday afternoon. | Correct: he agrees (大丈夫です), 10 o'clock. | They settle on Thursday morning at 10.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L08.mp3
 N4-L09,N4,listening,"【N4 聴解 問題1 課題理解｜図書館で本を借りる】
 （ナレーター）図書館で男の人と図書館の人が話しています。男の人は今日、本を何冊借りますか。
 男「すみません、この本を借りたいんですが。」
@@ -1441,7 +1441,7 @@ N4-L09,N4,listening,"【N4 聴解 問題1 課題理解｜図書館で本を借�
 図書館の人「ええ、大丈夫です。でも、この辞書は貸し出しができないんです。」
 男「そうですか。じゃ、それ以外をお願いします。」
 
-男の人は今日、本を何冊借りますか。",1. 一冊 | 2. 二冊 | 3. 三冊 | 4. 五冊,2. 二冊,,He brings 3; the dictionary can't be lent; それ以外をお願いします = the other 2.,"He can borrow all except the dictionary: 3 − 1 = 2. | Correct: three books minus the dictionary that can't be lent. | The dictionary can't be borrowed (貸し出しができない). | Five is the limit, including the two he already has.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人は今日、本を何冊借りますか。",1. 一冊 | 2. 二冊 | 3. 三冊 | 4. 五冊,2. 二冊,,He brings 3; the dictionary can't be lent; それ以外をお願いします = the other 2.,"He can borrow all except the dictionary: 3 − 1 = 2. | Correct: three books minus the dictionary that can't be lent. | The dictionary can't be borrowed (貸し出しができない). | Five is the limit, including the two he already has.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L09.mp3
 N4-L10,N4,listening,"【N4 聴解 問題2 ポイント理解｜パーティーに来なかった理由】
 （ナレーター）男の人と女の人が話しています。女の人はどうしてきのうパーティーに行きませんでしたか。
 男「きのうのパーティー、どうして来なかったの？みんな待ってたよ。」
@@ -1450,7 +1450,7 @@ N4-L10,N4,listening,"【N4 聴解 問題2 ポイント理解｜パーティー�
 女「ううん、元気だったよ。実は、母が急に東京に来ることになって、駅まで迎えに行ったの。」
 男「そうだったんだ。」
 
-女の人はどうしてきのうパーティーに行きませんでしたか。",1. 体の具合が悪かったから | 2. 仕事が忙しかったから | 3. お母さんを迎えに行ったから | 4. パーティーの場所がわからなかったから,3. お母さんを迎えに行ったから,,実は introduces the real reason: 母が急に東京に来ることになって、駅まで迎えに行った.,She says ううん、元気だったよ. | Work is never mentioned. | Correct: her mother suddenly came to Tokyo. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はどうしてきのうパーティーに行きませんでしたか。",1. 体の具合が悪かったから | 2. 仕事が忙しかったから | 3. お母さんを迎えに行ったから | 4. パーティーの場所がわからなかったから,3. お母さんを迎えに行ったから,,実は introduces the real reason: 母が急に東京に来ることになって、駅まで迎えに行った.,She says ううん、元気だったよ. | Work is never mentioned. | Correct: her mother suddenly came to Tokyo. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L10.mp3
 N4-L11,N4,listening,"【N4 聴解 問題2 ポイント理解｜新しいアパート】
 （ナレーター）女の人と男の人が話しています。男の人は新しいアパートのどこがいいと言っていますか。
 女「新しいアパートはどう？」
@@ -1458,7 +1458,7 @@ N4-L11,N4,listening,"【N4 聴解 問題2 ポイント理解｜新しいアパ�
 女「そう。」
 男「でも、まどから山が見えて、とても静かなんだよ。夜はよくねられる。」
 
-男の人は新しいアパートのどこがいいと言っていますか。",1. 部屋が広いところ | 2. 静かなところ | 3. 駅から近いところ | 4. 家賃が安いところ,2. 静かなところ,,"でも flips from negatives (small, far) to positives: mountain view and quiet.","He says it's a bit small (せまい). | Correct: とても静か, he sleeps well. | It's far from the station. | Rent is not mentioned.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人は新しいアパートのどこがいいと言っていますか。",1. 部屋が広いところ | 2. 静かなところ | 3. 駅から近いところ | 4. 家賃が安いところ,2. 静かなところ,,"でも flips from negatives (small, far) to positives: mountain view and quiet.","He says it's a bit small (せまい). | Correct: とても静か, he sleeps well. | It's far from the station. | Rent is not mentioned.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L11.mp3
 N4-L12,N4,listening,"【N4 聴解 問題2 ポイント理解｜かさを買う】
 （ナレーター）店で女の人と店員が話しています。女の人はどのかさを買いますか。
 女「すみません、かさを探しているんですが。」
@@ -1467,7 +1467,7 @@ N4-L12,N4,listening,"【N4 聴解 問題2 ポイント理解｜かさを買う�
 店員「では、こちらの赤いのと青いのはいかがですか。どちらも軽いですよ。」
 女「赤いのもかわいいですけど、私は青いほうが好きです。これにします。」
 
-女の人はどのかさを買いますか。",1. 大きい黒いかさ | 2. 小さい黒いかさ | 3. 小さい赤いかさ | 4. 小さい青いかさ,4. 小さい青いかさ,,"Black = big and heavy. Between the small red and blue ones, she picks blue.",Too heavy for her. | The black one offered is big. | She thinks it's cute but prefers blue. | Correct: 青いほうが好き…これにします.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はどのかさを買いますか。",1. 大きい黒いかさ | 2. 小さい黒いかさ | 3. 小さい赤いかさ | 4. 小さい青いかさ,4. 小さい青いかさ,,"Black = big and heavy. Between the small red and blue ones, she picks blue.",Too heavy for her. | The black one offered is big. | She thinks it's cute but prefers blue. | Correct: 青いほうが好き…これにします.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L12.mp3
 N4-L13,N4,listening,"【N4 聴解 問題2 ポイント理解｜夏休み】
 （ナレーター）男の学生と女の学生が話しています。男の学生は夏休みに何をしましたか。
 女「夏休みはどうだった？国へ帰ったの？」
@@ -1475,7 +1475,7 @@ N4-L13,N4,listening,"【N4 聴解 問題2 ポイント理解｜夏休み】
 女「そう。じゃ、ずっと東京にいたの？」
 男「うん。アルバイトをたくさんしたよ。そのお金で、来月友だちと北海道へ旅行に行くんだ。」
 
-男の学生は夏休みに何をしましたか。",1. アルバイトをした | 2. 国へ帰った | 3. 北海道へ旅行した | 4. 飛行機のチケットを買った,1. アルバイトをした,,つもりだった = intended (but didn't). The trip is 来月 (future). What he did: part-time work.,"Correct: アルバイトをたくさんした. | He planned to but gave up (やめた) because tickets were expensive. | The Hokkaido trip is next month, not in summer break. | Tickets were too expensive; he didn't buy one.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の学生は夏休みに何をしましたか。",1. アルバイトをした | 2. 国へ帰った | 3. 北海道へ旅行した | 4. 飛行機のチケットを買った,1. アルバイトをした,,つもりだった = intended (but didn't). The trip is 来月 (future). What he did: part-time work.,"Correct: アルバイトをたくさんした. | He planned to but gave up (やめた) because tickets were expensive. | The Hokkaido trip is next month, not in summer break. | Tickets were too expensive; he didn't buy one.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L13.mp3
 N4-L14,N4,listening,"【N4 聴解 問題2 ポイント理解｜会社への来かた】
 （ナレーター）会社で男の人と女の人が話しています。女の人はふつう何で会社に来ていますか。
 男「鈴木さん、毎朝早いですね。電車ですか。」
@@ -1483,7 +1483,7 @@ N4-L14,N4,listening,"【N4 聴解 問題2 ポイント理解｜会社への来�
 男「え、家から遠いでしょう。」
 女「三十分ぐらいです。でも、雨の日はバスに乗ります。」
 
-女の人はふつう何で会社に来ていますか。",1. 電車 | 2. バス | 3. 車 | 4. 自転車,4. 自転車,,前は = in the past; 今は = now. Bus is the rainy-day exception.,That was before (前は). | Only on rainy days. | Not mentioned. | Correct: 今は自転車で来ています.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はふつう何で会社に来ていますか。",1. 電車 | 2. バス | 3. 車 | 4. 自転車,4. 自転車,,前は = in the past; 今は = now. Bus is the rainy-day exception.,That was before (前は). | Only on rainy days. | Not mentioned. | Correct: 今は自転車で来ています.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L14.mp3
 N4-L15,N4,listening,"【N4 聴解 問題2 ポイント理解｜料理教室】
 （ナレーター）女の人と男の人が話しています。男の人はどうして料理教室に通っていますか。
 女「田中さん、料理教室に通っているそうですね。料理が好きなんですか。」
@@ -1491,7 +1491,7 @@ N4-L15,N4,listening,"【N4 聴解 問題2 ポイント理解｜料理教室】
 女「ああ、それで。」
 男「ええ。毎日外で食べると、お金がかかりますから。」
 
-男の人はどうして料理教室に通っていますか。",1. 料理が好きだから | 2. 料理の仕事をしたいから | 3. 一人で住むことになったから | 4. 友だちにさそわれたから,3. 一人で住むことになったから,,〜ことになったので gives the reason: starting to live alone; eating out daily is expensive.,He says he didn't really like cooking. | Not mentioned. | Correct: he'll live alone from next month. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人はどうして料理教室に通っていますか。",1. 料理が好きだから | 2. 料理の仕事をしたいから | 3. 一人で住むことになったから | 4. 友だちにさそわれたから,3. 一人で住むことになったから,,〜ことになったので gives the reason: starting to live alone; eating out daily is expensive.,He says he didn't really like cooking. | Not mentioned. | Correct: he'll live alone from next month. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L15.mp3
 N4-L16,N4,listening,"【N4 聴解 問題2 ポイント理解｜コンサートの時間】
 （ナレーター）男の人と女の人が話しています。コンサートは何時に始まりますか。
 男「土曜日のコンサート、6時からだよね。」
@@ -1499,7 +1499,7 @@ N4-L16,N4,listening,"【N4 聴解 問題2 ポイント理解｜コンサート�
 男「そうか。じゃ、5時半に駅で会おうか。」
 女「うん、そうしよう。」
 
-コンサートは何時に始まりますか。",1. 5時半 | 2. 6時 | 3. 6時半 | 4. 7時,3. 6時半,,6時 = doors open (会場に入れる時間). Start = その30分後 = 6:30.,That's when they meet at the station. | 6:00 is when the doors open. | Correct: 30 minutes after doors open. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+コンサートは何時に始まりますか。",1. 5時半 | 2. 6時 | 3. 6時半 | 4. 7時,3. 6時半,,6時 = doors open (会場に入れる時間). Start = その30分後 = 6:30.,That's when they meet at the station. | 6:00 is when the doors open. | Correct: 30 minutes after doors open. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L16.mp3
 N4-L17,N4,listening,"【N4 聴解 問題2 ポイント理解｜日本語でむずかしいこと】
 （ナレーター）留学生と先生が話しています。留学生は日本語の何がむずかしいと言っていますか。
 先生「リンさん、日本に来て半年ですね。日本語はどうですか。」
@@ -1507,68 +1507,68 @@ N4-L17,N4,listening,"【N4 聴解 問題2 ポイント理解｜日本語でむ�
 先生「それはよかったですね。」
 留学生「でも、敬語がまだよくわかりません。アルバイトでお客さんと話すとき、いつもこまります。」
 
-留学生は日本語の何がむずかしいと言っていますか。",1. 敬語 | 2. 話すこと | 3. 漢字 | 4. 聞くこと,1. 敬語,,Speaking and kanji are improving; でも introduces the problem: honorific language (敬語).,Correct: 敬語がまだよくわかりません. | She's gotten a little used to speaking. | She's gradually remembering kanji. | Listening isn't mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+留学生は日本語の何がむずかしいと言っていますか。",1. 敬語 | 2. 話すこと | 3. 漢字 | 4. 聞くこと,1. 敬語,,Speaking and kanji are improving; でも introduces the problem: honorific language (敬語).,Correct: 敬語がまだよくわかりません. | She's gotten a little used to speaking. | She's gradually remembering kanji. | Listening isn't mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L17.mp3
 N4-L18,N4,listening,"【N4 聴解 問題3 発話表現｜友だちの家から帰る】
 ［場面］友だちの家の玄関。やじるしの人がくつをはいて、帰ろうとしている。
-友だちの家から帰ります。何と言いますか。",1. おじゃまします。 | 2. おじゃましました。 | 3. いってきます。,2. おじゃましました。,,"おじゃまします (entering) vs おじゃましました (leaving), past tense because the visit is over.",Said when entering someone's home. | Correct: said when leaving someone's home. | Said when leaving your own home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+友だちの家から帰ります。何と言いますか。",1. おじゃまします。 | 2. おじゃましました。 | 3. いってきます。,2. おじゃましました。,,"おじゃまします (entering) vs おじゃましました (leaving), past tense because the visit is over.",Said when entering someone's home. | Correct: said when leaving someone's home. | Said when leaving your own home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L18.mp3
 N4-L19,N4,listening,"【N4 聴解 問題3 発話表現｜店の人を呼ぶ】
 ［場面］レストランの席。やじるしの人が手をあげて、店の人を呼ぼうとしている。
-レストランで店の人を呼びたいです。何と言いますか。",1. 失礼しました。 | 2. すみません。 | 3. お待たせしました。,2. すみません。,,すみません is the standard way to call a waiter.,An apology after doing something rude. | Correct: used to get a staff member's attention. | What staff say when they bring your order.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+レストランで店の人を呼びたいです。何と言いますか。",1. 失礼しました。 | 2. すみません。 | 3. お待たせしました。,2. すみません。,,すみません is the standard way to call a waiter.,An apology after doing something rude. | Correct: used to get a staff member's attention. | What staff say when they bring your order.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L19.mp3
 N4-L20,N4,listening,"【N4 聴解 問題3 発話表現｜先生の部屋に入る】
 ［場面］先生の部屋のドアの前。やじるしの学生がドアをノックしている。
-先生の部屋に入ります。何と言いますか。",1. 失礼します。 | 2. 失礼しました。 | 3. お大事に。,1. 失礼します。,,"失礼します on entering, 失礼しました on leaving.",Correct: said when entering a superior's room. | Said when leaving the room. | Said to someone who is sick.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+先生の部屋に入ります。何と言いますか。",1. 失礼します。 | 2. 失礼しました。 | 3. お大事に。,1. 失礼します。,,"失礼します on entering, 失礼しました on leaving.",Correct: said when entering a superior's room. | Said when leaving the room. | Said to someone who is sick.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L20.mp3
 N4-L21,N4,listening,"【N4 聴解 問題3 発話表現｜荷物を持つ】
 ［場面］駅の階段。友だちが重そうな荷物を二つ持っている。やじるしの人は何も持っていない。
-友だちが重い荷物を持っています。手伝いたいです。何と言いますか。",1. 持ってもらえる？ | 2. 一つ持とうか。 | 3. 持ってくれない？,2. 一つ持とうか。,,Volitional + か (持とうか) = 'Shall I carry it?' The other two are requests TO the friend.,This asks the friend to carry something for you. | Correct: 〜(よ)うか offers to do it yourself. | This also asks the friend to carry it.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+友だちが重い荷物を持っています。手伝いたいです。何と言いますか。",1. 持ってもらえる？ | 2. 一つ持とうか。 | 3. 持ってくれない？,2. 一つ持とうか。,,Volitional + か (持とうか) = 'Shall I carry it?' The other two are requests TO the friend.,This asks the friend to carry something for you. | Correct: 〜(よ)うか offers to do it yourself. | This also asks the friend to carry it.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L21.mp3
 N4-L22,N4,listening,"【N4 聴解 問題3 発話表現｜会社で先に帰る】
 ［場面］会社。ほかの人はまだ仕事をしている。やじるしの人はかばんを持って立っている。
-会社で、ほかの人より先に帰ります。何と言いますか。",1. お先に失礼します。 | 2. お疲れさまでした。 | 3. ただいま。,1. お先に失礼します。,,The leaver says お先に失礼します; those staying answer お疲れさまでした.,Correct: said when leaving before colleagues. | What the colleagues who stay reply. | Said when coming home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+会社で、ほかの人より先に帰ります。何と言いますか。",1. お先に失礼します。 | 2. お疲れさまでした。 | 3. ただいま。,1. お先に失礼します。,,The leaver says お先に失礼します; those staying answer お疲れさまでした.,Correct: said when leaving before colleagues. | What the colleagues who stay reply. | Said when coming home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L22.mp3
 N4-L23,N4,listening,"【N4 聴解 問題3 発話表現｜服を着てみたい】
 ［場面］服の店。やじるしの人がシャツを持って、店員のほうを見ている。
-店で、服を着てみたいです。店の人に何と言いますか。",1. これ、着てみたらどうですか。 | 2. これ、着てみてください。 | 3. これ、着てみてもいいですか。,3. これ、着てみてもいいですか。,,〜てもいいですか asks permission for yourself.,A suggestion to someone else. | Telling someone else to try it on. | Correct: asking permission to try it on.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+店で、服を着てみたいです。店の人に何と言いますか。",1. これ、着てみたらどうですか。 | 2. これ、着てみてください。 | 3. これ、着てみてもいいですか。,3. これ、着てみてもいいですか。,,〜てもいいですか asks permission for yourself.,A suggestion to someone else. | Telling someone else to try it on. | Correct: asking permission to try it on.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L23.mp3
 N4-L24,N4,listening,"【N4 聴解 問題3 発話表現｜かさを借りたい】
 ［場面］学校の出口。外は雨。やじるしの人はかさを持っていない。友だちはかさを二本持っている。
-友だちにかさを借りたいです。何と言いますか。",1. かさ、借りてあげようか。 | 2. かさ、貸してもいい？ | 3. かさ、貸してくれない？,3. かさ、貸してくれない？,,"貸す = lend, 借りる = borrow. 'Will you lend me?' = 貸してくれない？",Offers to borrow something on the friend's behalf; makes no sense. | Asks permission for YOU to lend something. | Correct: asks the friend to lend you an umbrella.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+友だちにかさを借りたいです。何と言いますか。",1. かさ、借りてあげようか。 | 2. かさ、貸してもいい？ | 3. かさ、貸してくれない？,3. かさ、貸してくれない？,,"貸す = lend, 借りる = borrow. 'Will you lend me?' = 貸してくれない？",Offers to borrow something on the friend's behalf; makes no sense. | Asks permission for YOU to lend something. | Correct: asks the friend to lend you an umbrella.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L24.mp3
 N4-L25,N4,listening,"【N4 聴解 問題4 即時応答｜さそい】
 男「あしたのパーティー、いっしょに行きませんか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. ええ、行きませんでした。 | 2. いいえ、行ってください。 | 3. ええ、行きましょう。,3. ええ、行きましょう。,,〜ませんか is an invitation; 〜ましょう accepts it.,Past negative; doesn't answer an invitation. | Tells him to go; doesn't fit. | Correct: accepts the invitation.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. ええ、行きませんでした。 | 2. いいえ、行ってください。 | 3. ええ、行きましょう。,3. ええ、行きましょう。,,〜ませんか is an invitation; 〜ましょう accepts it.,Past negative; doesn't answer an invitation. | Tells him to go; doesn't fit. | Correct: accepts the invitation.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L25.mp3
 N4-L26,N4,listening,"【N4 聴解 問題4 即時応答｜部屋が暑い】
 女「この部屋、ちょっと暑くないですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. じゃ、ヒーターをつけましょうか。 | 2. ええ、とても寒いですね。 | 3. じゃ、まどを開けましょうか。,3. じゃ、まどを開けましょうか。,,暑くないですか = 'isn't it hot?' The natural reply offers to open a window.,A heater makes it hotter. | Contradicts 暑い. | Correct: offers to fix the heat.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. じゃ、ヒーターをつけましょうか。 | 2. ええ、とても寒いですね。 | 3. じゃ、まどを開けましょうか。,3. じゃ、まどを開けましょうか。,,暑くないですか = 'isn't it hot?' The natural reply offers to open a window.,A heater makes it hotter. | Contradicts 暑い. | Correct: offers to fix the heat.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L26.mp3
 N4-L27,N4,listening,"【N4 聴解 問題4 即時応答｜名前をたずねる】
 男「お名前は何とおっしゃいますか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. 山田とおっしゃいます。 | 2. 山田と申します。 | 3. 山田さんと言います。,2. 山田と申します。,,Answer an honorific question (おっしゃる) with humble 申します.,おっしゃる is honorific; never use it for yourself. | Correct: humble form for your own name. | Never add さん to your own name.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 山田とおっしゃいます。 | 2. 山田と申します。 | 3. 山田さんと言います。,2. 山田と申します。,,Answer an honorific question (おっしゃる) with humble 申します.,おっしゃる is honorific; never use it for yourself. | Correct: humble form for your own name. | Never add さん to your own name.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L27.mp3
 N4-L28,N4,listening,"【N4 聴解 問題4 即時応答｜ペンを借りる】
 女「すみません、このペン、ちょっとお借りしてもいいですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. ええ、どうぞ。 | 2. ええ、借りてください。 | 3. いいえ、どういたしまして。,1. ええ、どうぞ。,,Permission request → ええ、どうぞ.,"Correct: grants permission. | Unnatural; the owner doesn't tell you to borrow. | A reply to thanks, not a request.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. ええ、どうぞ。 | 2. ええ、借りてください。 | 3. いいえ、どういたしまして。,1. ええ、どうぞ。,,Permission request → ええ、どうぞ.,"Correct: grants permission. | Unnatural; the owner doesn't tell you to borrow. | A reply to thanks, not a request.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L28.mp3
 N4-L29,N4,listening,"【N4 聴解 問題4 即時応答｜晩ご飯】
 男「もう晩ご飯、食べた？」
 
-この発言に対する返事として、最もよいものはどれか。",1. うん、まだ食べるよ。 | 2. ううん、もう食べた。 | 3. ううん、まだ。,3. ううん、まだ。,,もう〜た？ is answered with うん、食べた or ううん、まだ.,Mixes yes with 'still going to eat'; doesn't answer. | 'No' + 'already ate' contradict each other. | Correct: not yet.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. うん、まだ食べるよ。 | 2. ううん、もう食べた。 | 3. ううん、まだ。,3. ううん、まだ。,,もう〜た？ is answered with うん、食べた or ううん、まだ.,Mixes yes with 'still going to eat'; doesn't answer. | 'No' + 'already ate' contradict each other. | Correct: not yet.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L29.mp3
 N4-L30,N4,listening,"【N4 聴解 問題4 即時応答｜かぜで休んだ】
 女「先週はかぜで休んでいたんです。」
 
-この発言に対する返事として、最もよいものはどれか。",1. それは大変でしたね。もう大丈夫ですか。 | 2. それはよかったですね。 | 3. じゃ、来週休みましょう。,1. それは大変でしたね。もう大丈夫ですか。,,Respond to bad news with それは大変でしたね.,Correct: sympathy plus concern. | Being sick isn't good news. | Doesn't respond to what she said.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. それは大変でしたね。もう大丈夫ですか。 | 2. それはよかったですね。 | 3. じゃ、来週休みましょう。,1. それは大変でしたね。もう大丈夫ですか。,,Respond to bad news with それは大変でしたね.,Correct: sympathy plus concern. | Being sick isn't good news. | Doesn't respond to what she said.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L30.mp3
 N4-L31,N4,listening,"【N4 聴解 問題4 即時応答｜駅までの時間】
 男「ここから駅まで、どのくらいかかりますか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. 歩いて十分ぐらいです。 | 2. 二百円ぐらいです。 | 3. 三番線です。,1. 歩いて十分ぐらいです。,,どのくらいかかりますか here asks about time; 十分ぐらい answers it.,"Correct: answers how long it takes. | Answers cost, not time. | Answers which track.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 歩いて十分ぐらいです。 | 2. 二百円ぐらいです。 | 3. 三番線です。,1. 歩いて十分ぐらいです。,,どのくらいかかりますか here asks about time; 十分ぐらい answers it.,"Correct: answers how long it takes. | Answers cost, not time. | Answers which track.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L31.mp3
 N4-L32,N4,listening,"【N4 聴解 問題4 即時応答｜ケーキをすすめる】
 女「このケーキ、私が作ったんです。どうぞ。」
 
-この発言に対する返事として、最もよいものはどれか。",1. じゃ、いただきます。 | 2. どうぞ召し上がってください。 | 3. ごちそうさまでした。,1. じゃ、いただきます。,,Offered food → いただきます before eating; ごちそうさま after.,"Correct: said when accepting food. | That is what the host says, not the guest. | Said after eating, not before.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. じゃ、いただきます。 | 2. どうぞ召し上がってください。 | 3. ごちそうさまでした。,1. じゃ、いただきます。,,Offered food → いただきます before eating; ごちそうさま after.,"Correct: said when accepting food. | That is what the host says, not the guest. | Said after eating, not before.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L32.mp3
 N4-L33,N4,listening,"【N4 聴解 問題4 即時応答｜部長が探していた】
 男「田中さん、さっき部長が探していましたよ。」
 
-この発言に対する返事として、最もよいものはどれか。",1. いいえ、探していません。 | 2. あ、そうですか。すぐ行きます。 | 3. 部長はいらっしゃいません。,2. あ、そうですか。すぐ行きます。,,Someone was looking for you → そうですか、すぐ行きます.,He wasn't asked whether he was searching. | Correct: acknowledges and acts. | Doesn't answer the message.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. いいえ、探していません。 | 2. あ、そうですか。すぐ行きます。 | 3. 部長はいらっしゃいません。,2. あ、そうですか。すぐ行きます。,,Someone was looking for you → そうですか、すぐ行きます.,He wasn't asked whether he was searching. | Correct: acknowledges and acts. | Doesn't answer the message.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L33.mp3
 N4-L34,N4,listening,"【N4 聴解 問題4 即時応答｜日曜日の予定】
 女「今度の日曜日、ひま？」
 
-この発言に対する返事として、最もよいものはどれか。",1. うん、ひまだった。 | 2. ううん、日曜日だよ。 | 3. うん、特に予定はないよ。,3. うん、特に予定はないよ。,,今度の = this coming; answer in non-past: 予定はない = free.,Past tense; the question is about next Sunday. | Doesn't answer whether she's free. | Correct: says she's free.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. うん、ひまだった。 | 2. ううん、日曜日だよ。 | 3. うん、特に予定はないよ。,3. うん、特に予定はないよ。,,今度の = this coming; answer in non-past: 予定はない = free.,Past tense; the question is about next Sunday. | Doesn't answer whether she's free. | Correct: says she's free.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L34.mp3
 N4-L35,N4,listening,"【N4 聴解 問題1 課題理解｜パーティーの買い物】
 （ナレーター）家で女の人と男の人が話しています。男の人は何を買いに行きますか。
 女「あしたのパーティー、飲み物はもう買ってあるよね。」
@@ -1578,7 +1578,7 @@ N4-L35,N4,listening,"【N4 聴解 問題1 課題理解｜パーティーの買�
 女「じゃ、それを買ってきて。ケーキは私があした駅前で買うから。」
 男「わかった。」
 
-男の人は何を買いに行きますか。",1. コップ | 2. 飲み物 | 3. お皿 | 4. ケーキ,1. コップ,,それ refers to the cups (コップが少し足りない). Drinks and plates are fine; she handles the cake.,Correct: cups may run short (それを買ってきて). | Drinks are already in the fridge. | They have enough plates. | She will buy the cake tomorrow.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人は何を買いに行きますか。",1. コップ | 2. 飲み物 | 3. お皿 | 4. ケーキ,1. コップ,,それ refers to the cups (コップが少し足りない). Drinks and plates are fine; she handles the cake.,Correct: cups may run short (それを買ってきて). | Drinks are already in the fridge. | They have enough plates. | She will buy the cake tomorrow.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L35.mp3
 N4-L36,N4,listening,"【N4 聴解 問題1 課題理解｜レストランの予約】
 （ナレーター）電話で店の人と女の人が話しています。女の人は何時に何人で予約しましたか。
 女「土曜日の7時に、四人でお願いしたいんですが。」
@@ -1587,12 +1587,12 @@ N4-L36,N4,listening,"【N4 聴解 問題1 課題理解｜レストランの予�
 店の人「では、五人でお取りしておきましょうか。」
 女「はい、お願いします。」
 
-女の人は何時に何人で予約しましたか。",1. 7時に四人 | 2. 7時に五人 | 3. 8時に四人 | 4. 8時に五人,4. 8時に五人,,7時はいっぱい → 8時. 一人増えるかも → 五人でお取りしましょうか → はい.,"7:00 is full. | 7:00 is full. | The booking was changed to five people. | Correct: 8:00, and the shop books five in case one more comes.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人は何時に何人で予約しましたか。",1. 7時に四人 | 2. 7時に五人 | 3. 8時に四人 | 4. 8時に五人,4. 8時に五人,,7時はいっぱい → 8時. 一人増えるかも → 五人でお取りしましょうか → はい.,"7:00 is full. | 7:00 is full. | The booking was changed to five people. | Correct: 8:00, and the shop books five in case one more comes.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L36.mp3
 N4-L37,N4,listening,"【N4 聴解 問題1 課題理解｜来週までの宿題】
 （ナレーター）教室で先生が話しています。学生は来週の授業までに何をしなければなりませんか。
 先生「来週の授業までに、教科書の45ページを読んでおいてください。練習問題は授業でいっしょにやりますから、しなくていいです。それから、作文は再来週までですから、まだ大丈夫ですよ。」
 
-学生は来週の授業までに何をしなければなりませんか。",1. 練習問題をする | 2. 作文を書く | 3. 教科書を読む | 4. 新しい教科書を買う,3. 教科書を読む,,〜ておいてください = do it in advance. Exercises: しなくていい. Essay: 再来週まで.,Done together in class. | Due the week after next (再来週). | Correct: read page 45 before next class. | Not mentioned.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+学生は来週の授業までに何をしなければなりませんか。",1. 練習問題をする | 2. 作文を書く | 3. 教科書を読む | 4. 新しい教科書を買う,3. 教科書を読む,,〜ておいてください = do it in advance. Exercises: しなくていい. Essay: 再来週まで.,Done together in class. | Due the week after next (再来週). | Correct: read page 45 before next class. | Not mentioned.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L37.mp3
 N4-L38,N4,listening,"【N4 聴解 問題1 課題理解｜荷物を送る】
 （ナレーター）郵便局で女の人と局員が話しています。女の人はこのあとまず何をしますか。
 女「すみません、この荷物を大阪に送りたいんですが。」
@@ -1600,12 +1600,12 @@ N4-L38,N4,listening,"【N4 聴解 問題1 課題理解｜荷物を送る】
 女「はい。」
 局員「書いたら、荷物の重さを量りますので、こちらに置いてください。お金はそのあとでお願いします。」
 
-女の人はこのあとまず何をしますか。",1. 荷物の重さを量る | 2. 紙に住所を書く | 3. 荷物を開けて見せる | 4. お金を払う,2. 紙に住所を書く,,Order: 書く → 重さを量る → お金. 書いたら marks writing as step one.,After writing the form. | Correct: writing comes first (書いたら…). | Not asked. | Payment comes last (そのあとで).,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人はこのあとまず何をしますか。",1. 荷物の重さを量る | 2. 紙に住所を書く | 3. 荷物を開けて見せる | 4. お金を払う,2. 紙に住所を書く,,Order: 書く → 重さを量る → お金. 書いたら marks writing as step one.,After writing the form. | Correct: writing comes first (書いたら…). | Not asked. | Payment comes last (そのあとで).,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L38.mp3
 N4-L39,N4,listening,"【N4 聴解 問題1 課題理解｜雨の日の遠足】
 （ナレーター）教室で先生が話しています。雨のとき、学生はあした何をしますか。
 先生「あしたの遠足は、雨だったら中止です。中止のときは、いつもどおり8時半までに学校に来てください。授業はふだんの時間割でします。雨かどうかは、朝6時に学校のホームページでお知らせします。」
 
-雨のとき、学生はあした何をしますか。",1. 朝6時に学校に来る | 2. 家で休む | 3. 8時半までに学校に来る | 4. 公園へ行く,3. 8時半までに学校に来る,,中止のときは、いつもどおり8時半までに学校に来て. 6時 = announcement time.,"6:00 is when the website is updated. | School runs as normal. | Correct: if cancelled, come to school as usual. | The trip is cancelled in rain.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+雨のとき、学生はあした何をしますか。",1. 朝6時に学校に来る | 2. 家で休む | 3. 8時半までに学校に来る | 4. 公園へ行く,3. 8時半までに学校に来る,,中止のときは、いつもどおり8時半までに学校に来て. 6時 = announcement time.,"6:00 is when the website is updated. | School runs as normal. | Correct: if cancelled, come to school as usual. | The trip is cancelled in rain.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L39.mp3
 N4-L40,N4,listening,"【N4 聴解 問題1 課題理解｜会議室の片付け】
 （ナレーター）会社で女の人と男の人が話しています。男の人は会議のあと何をしますか。
 女「会議が終わったら、いすを元の場所に戻して、窓を閉めてください。」
@@ -1614,14 +1614,14 @@ N4-L40,N4,listening,"【N4 聴解 問題1 課題理解｜会議室の片付け�
 男「ホワイトボードはどうしますか。」
 女「次の会議で使うので、消さないでください。」
 
-男の人は会議のあと何をしますか。",1. いすを戻して、電気を消す | 2. 窓を閉めて、ホワイトボードを消す | 3. いすを戻して、窓を閉める | 4. 電気を消して、ホワイトボードを消す,3. いすを戻して、窓を閉める,,Lights: そのままでいい (she does it). Whiteboard: 消さないで.,She will turn off the lights herself. | The whiteboard must not be erased. | Correct: those are his two jobs. | Neither is his job.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人は会議のあと何をしますか。",1. いすを戻して、電気を消す | 2. 窓を閉めて、ホワイトボードを消す | 3. いすを戻して、窓を閉める | 4. 電気を消して、ホワイトボードを消す,3. いすを戻して、窓を閉める,,Lights: そのままでいい (she does it). Whiteboard: 消さないで.,She will turn off the lights herself. | The whiteboard must not be erased. | Correct: those are his two jobs. | Neither is his job.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L40.mp3
 N4-L41,N4,listening,"【N4 聴解 問題1 課題理解｜薬を飲む】
 （ナレーター）病院で医者と女の人が話しています。女の人はいつから薬を飲みますか。
 医者「この薬は一日三回、ご飯を食べたあとに飲んでください。今日は朝ご飯を食べましたか。」
 女「いいえ、食べていません。」
 医者「そうですか。何も食べないで飲むと、おなかが痛くなることがあります。今日は昼ご飯のあとから飲みはじめてください。」
 
-女の人はいつから薬を飲みますか。",1. 今すぐ | 2. 昼ご飯のあと | 3. 晩ご飯のあと | 4. あしたの朝,2. 昼ご飯のあと,,"Medicine after meals; she skipped breakfast, so the first dose is after lunch.",She hasn't eaten; taking it on an empty stomach can hurt. | Correct: 昼ご飯のあとから飲みはじめて. | Earlier: from after lunch. | She starts today.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人はいつから薬を飲みますか。",1. 今すぐ | 2. 昼ご飯のあと | 3. 晩ご飯のあと | 4. あしたの朝,2. 昼ご飯のあと,,"Medicine after meals; she skipped breakfast, so the first dose is after lunch.",She hasn't eaten; taking it on an empty stomach can hurt. | Correct: 昼ご飯のあとから飲みはじめて. | Earlier: from after lunch. | She starts today.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L41.mp3
 N4-L42,N4,listening,"【N4 聴解 問題1 課題理解｜旅行の準備】
 （ナレーター）家で男の人と女の人が話しています。男の人は今晩何をしますか。
 男「ホテルの予約は終わったよ。」
@@ -1631,14 +1631,14 @@ N4-L42,N4,listening,"【N4 聴解 問題1 課題理解｜旅行の準備】
 男「じゃ、今晩買っておくね。」
 女「私はカメラの電池を買ってくる。」
 
-男の人は今晩何をしますか。",1. ホテルを予約する | 2. 駅で新幹線のチケットを買う | 3. カメラの電池を買う | 4. インターネットで新幹線のチケットを買う,4. インターネットで新幹線のチケットを買う,,じゃ、今晩買っておくね follows her online suggestion.,"Already done. | She suggests online instead. | That's her job. | Correct: 今晩買っておく, online.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人は今晩何をしますか。",1. ホテルを予約する | 2. 駅で新幹線のチケットを買う | 3. カメラの電池を買う | 4. インターネットで新幹線のチケットを買う,4. インターネットで新幹線のチケットを買う,,じゃ、今晩買っておくね follows her online suggestion.,"Already done. | She suggests online instead. | That's her job. | Correct: 今晩買っておく, online.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L42.mp3
 N4-L43,N4,listening,"【N4 聴解 問題1 課題理解｜アルバイトの初日】
 （ナレーター）店で店長と男の人が話しています。男の人はこのあとまず何をしますか。
 店長「今日からよろしくお願いします。まず、この制服に着替えてください。それから、レジの使い方を教えますね。」
 男「はい。名札はどうしますか。」
 店長「名札はまだできていないので、来週渡します。」
 
-男の人はこのあとまず何をしますか。",1. レジの使い方を習う | 2. 名札をつける | 3. 店長に名札を渡す | 4. 制服に着替える,4. 制服に着替える,,まず marks the first step.,After changing (それから). | Not ready until next week. | Not mentioned. | Correct: まず、この制服に着替えて.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人はこのあとまず何をしますか。",1. レジの使い方を習う | 2. 名札をつける | 3. 店長に名札を渡す | 4. 制服に着替える,4. 制服に着替える,,まず marks the first step.,After changing (それから). | Not ready until next week. | Not mentioned. | Correct: まず、この制服に着替えて.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L43.mp3
 N4-L44,N4,listening,"【N4 聴解 問題1 課題理解｜図書館のカード】
 （ナレーター）図書館で女の学生と図書館の人が話しています。女の学生は何を見せますか。
 女「すみません、図書館のカードを作りたいんですが。」
@@ -1648,14 +1648,14 @@ N4-L44,N4,listening,"【N4 聴解 問題1 課題理解｜図書館のカード�
 女「パスポートは家にあるんですが…保険証ならあります。」
 図書館の人「じゃ、それを見せてください。」
 
-女の学生は何を見せますか。",1. 保険証 | 2. 学生証 | 3. パスポート | 4. 図書館のカード,1. 保険証,,"〜なら = 'if it's X, then…' She only has her health-insurance card.",Correct: 保険証ならあります → それを見せて. | She didn't bring it. | It's at home. | That's what she's making.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の学生は何を見せますか。",1. 保険証 | 2. 学生証 | 3. パスポート | 4. 図書館のカード,1. 保険証,,"〜なら = 'if it's X, then…' She only has her health-insurance card.",Correct: 保険証ならあります → それを見せて. | She didn't bring it. | It's at home. | That's what she's making.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L44.mp3
 N4-L45,N4,listening,"【N4 聴解 問題1 課題理解｜そうじの場所】
 （ナレーター）学校で先生と学生が話しています。山田さんたちはどこをそうじしますか。
 先生「今日のそうじは、田中さんたちは教室、山田さんたちはろうかをお願いします。」
 山田「先生、ろうかはきのうもしました。」
 先生「そうですか。じゃ、山田さんたちは階段をお願いします。ろうかは鈴木さんたちにしてもらいましょう。」
 
-山田さんたちはどこをそうじしますか。",1. 教室 | 2. 階段 | 3. ろうか | 4. トイレ,2. 階段,,The first assignment changes after 山田's comment: じゃ、山田さんたちは階段.,That's Tanaka's group. | Correct: the teacher reassigns them to the stairs. | Changed; Suzuki's group does it. | Not mentioned.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+山田さんたちはどこをそうじしますか。",1. 教室 | 2. 階段 | 3. ろうか | 4. トイレ,2. 階段,,The first assignment changes after 山田's comment: じゃ、山田さんたちは階段.,That's Tanaka's group. | Correct: the teacher reassigns them to the stairs. | Changed; Suzuki's group does it. | Not mentioned.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L45.mp3
 N4-L46,N4,listening,"【N4 聴解 問題1 課題理解｜市役所へ行くバス】
 （ナレーター）駅前で女の人とバスの運転手が話しています。女の人はどのバスに乗りますか。
 女「すみません、このバスは市役所に行きますか。」
@@ -1663,7 +1663,7 @@ N4-L46,N4,listening,"【N4 聴解 問題1 課題理解｜市役所へ行くバ�
 女「3番乗り場の赤いバスもそうですか。」
 運転手「赤いのは病院行きです。青いのに乗ってください。」
 
-女の人はどのバスに乗りますか。",1. 3番乗り場の青いバス | 2. 3番乗り場の赤いバス | 3. 今、話しているバス | 4. 病院行きのバス,1. 3番乗り場の青いバス,,市役所なら3番乗り場の青いバス; red = 病院行き.,Correct. | Goes to the hospital. | Doesn't go to city hall. | Wrong destination.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人はどのバスに乗りますか。",1. 3番乗り場の青いバス | 2. 3番乗り場の赤いバス | 3. 今、話しているバス | 4. 病院行きのバス,1. 3番乗り場の青いバス,,市役所なら3番乗り場の青いバス; red = 病院行き.,Correct. | Goes to the hospital. | Doesn't go to city hall. | Wrong destination.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L46.mp3
 N4-L47,N4,listening,"【N4 聴解 問題1 課題理解｜母へのプレゼント】
 （ナレーター）兄と妹が話しています。二人は何を買いますか。
 妹「来週、お母さんの誕生日だね。プレゼント、何にする？花はどう？」
@@ -1673,14 +1673,14 @@ N4-L47,N4,listening,"【N4 聴解 問題1 課題理解｜母へのプレゼン�
 妹「そうだね…。じゃ、ハンカチは？お母さん、毎日使ってるし。」
 兄「いいね。そうしよう。」
 
-二人は何を買いますか。",1. 花 | 2. かばん | 3. ケーキ | 4. ハンカチ,4. ハンカチ,,"Flowers rejected (去年も), bag rejected (高すぎる), handkerchief accepted.",They gave flowers last year. | Too expensive. | Not discussed. | Correct: そうしよう.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+二人は何を買いますか。",1. 花 | 2. かばん | 3. ケーキ | 4. ハンカチ,4. ハンカチ,,"Flowers rejected (去年も), bag rejected (高すぎる), handkerchief accepted.",They gave flowers last year. | Too expensive. | Not discussed. | Correct: そうしよう.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L47.mp3
 N4-L48,N4,listening,"【N4 聴解 問題1 課題理解｜レポートを直す】
 （ナレーター）大学で先生と学生が話しています。学生はこのあと何をしますか。
 先生「レポート、読みました。内容はとてもいいですが、字が小さくて読みにくいですね。もう少し大きい字で、もう一度印刷してきてください。」
 学生「はい。漢字の間違いはありませんでしたか。」
 先生「二つありましたが、私が直しておきました。」
 
-学生はこのあと何をしますか。",1. 内容を書き直す | 2. 漢字の間違いを直す | 3. 大きい字で印刷し直す | 4. 先生にもう一度読んでもらう,3. 大きい字で印刷し直す,,Only the font size is a problem; the kanji errors are 直しておきました (done by the teacher).,The content is good. | The teacher already fixed them. | Correct. | Not asked.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+学生はこのあと何をしますか。",1. 内容を書き直す | 2. 漢字の間違いを直す | 3. 大きい字で印刷し直す | 4. 先生にもう一度読んでもらう,3. 大きい字で印刷し直す,,Only the font size is a problem; the kanji errors are 直しておきました (done by the teacher).,The content is good. | The teacher already fixed them. | Correct. | Not asked.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L48.mp3
 N4-L49,N4,listening,"【N4 聴解 問題1 課題理解｜待ち合わせの場所】
 （ナレーター）電話で女の人と男の人が話しています。男の人はどこで待ちますか。
 女「ごめん、電車が遅れていて、10分ぐらい遅くなりそう。」
@@ -1688,7 +1688,7 @@ N4-L49,N4,listening,"【N4 聴解 問題1 課題理解｜待ち合わせの場�
 女「ありがとう。あ、でも改札を出たところの本屋のほうがわかりやすいかも。」
 男「そうだね。じゃ、そこにする。」
 
-男の人はどこで待ちますか。",1. 改札を出たところの本屋 | 2. 改札の前 | 3. 駅の中の喫茶店 | 4. 電車の中,1. 改札を出たところの本屋,,そこ = the bookstore she suggested.,"Correct: じゃ、そこにする. | Not chosen. | His first idea, then changed. | He's not on the train.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+男の人はどこで待ちますか。",1. 改札を出たところの本屋 | 2. 改札の前 | 3. 駅の中の喫茶店 | 4. 電車の中,1. 改札を出たところの本屋,,そこ = the bookstore she suggested.,"Correct: じゃ、そこにする. | Not chosen. | His first idea, then changed. | He's not on the train.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L49.mp3
 N4-L50,N4,listening,"【N4 聴解 問題1 課題理解｜料理の手伝い】
 （ナレーター）台所で母親と娘が話しています。娘は何をしますか。
 母「カレーを作るから、ちょっと手伝って。野菜はもう切ってあるの。」
@@ -1696,7 +1696,7 @@ N4-L50,N4,listening,"【N4 聴解 問題1 課題理解｜料理の手伝い】
 母「お米はさっき洗ったから大丈夫。お皿を出してくれる？」
 娘「うん、わかった。」
 
-娘は何をしますか。",1. 野菜を切る | 2. お皿を出す | 3. お米を洗う | 4. カレーを作る,2. お皿を出す,,〜てある / さっき洗った = already done. The request: お皿を出してくれる？,Already cut (切ってある). | Correct. | Already washed. | The mother is cooking.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+娘は何をしますか。",1. 野菜を切る | 2. お皿を出す | 3. お米を洗う | 4. カレーを作る,2. お皿を出す,,〜てある / さっき洗った = already done. The request: お皿を出してくれる？,Already cut (切ってある). | Correct. | Already washed. | The mother is cooking.,"Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L50.mp3
 N4-L51,N4,listening,"【N4 聴解 問題1 課題理解｜飲み会の人数】
 （ナレーター）会社で男の人と女の人が話しています。女の人はまず何をしますか。
 男「金曜日の飲み会、何人来るか、みんなに聞いてくれる？」
@@ -1704,14 +1704,14 @@ N4-L51,N4,listening,"【N4 聴解 問題1 課題理解｜飲み会の人数】
 男「いや、メールだと返事が遅いから、一人ずつ直接聞いてほしいんだ。人数がわかったら、店に電話して。」
 女「わかりました。」
 
-女の人はまず何をしますか。",1. メールを送る | 2. 店に電話する | 3. みんなに直接聞く | 4. 飲み会の店を探す,3. みんなに直接聞く,,〜てほしい = he wants her to ask in person; the call comes after (人数がわかったら).,"He says email is too slow. | After she knows the number. | Correct: 直接聞いてほしい, first. | The shop is already decided.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,
+女の人はまず何をしますか。",1. メールを送る | 2. 店に電話する | 3. みんなに直接聞く | 4. 飲み会の店を探す,3. みんなに直接聞く,,〜てほしい = he wants her to ask in person; the call comes after (人数がわかったら).,"He says email is too slow. | After she knows the number. | Correct: 直接聞いてほしい, first. | The shop is already decided.","Manabi Original N4 Listening 問題1 課題理解 (AI draft, unreviewed)",0,0,,N4-L51.mp3
 N4-L52,N4,listening,"【N4 聴解 問題2 ポイント理解｜遅れた理由】
 （ナレーター）男の人と女の人が話しています。女の人はどうして遅れましたか。
 男「遅かったね。電車が止まったの？」
 女「ううん、電車は大丈夫だったんだけど、家を出るとき、かぎがなかなか見つからなくて。」
 男「そうか。見つかってよかったね。」
 
-女の人はどうして遅れましたか。",1. 電車が止まったから | 2. かぎを探していたから | 3. 寝坊したから | 4. 道がわからなかったから,2. かぎを探していたから,,〜なくて gives the reason: the key couldn't be found.,She says the train was fine. | Correct. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はどうして遅れましたか。",1. 電車が止まったから | 2. かぎを探していたから | 3. 寝坊したから | 4. 道がわからなかったから,2. かぎを探していたから,,〜なくて gives the reason: the key couldn't be found.,She says the train was fine. | Correct. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L52.mp3
 N4-L53,N4,listening,"【N4 聴解 問題2 ポイント理解｜好きな季節】
 （ナレーター）女の人と男の人が話しています。男の人は今、どの季節がいちばん好きですか。
 女「夏が好きだって言ってたよね。」
@@ -1719,7 +1719,7 @@ N4-L53,N4,listening,"【N4 聴解 問題2 ポイント理解｜好きな季節�
 女「じゃ、冬？」
 男「寒いのは苦手なんだ。今は秋がいちばんかな。涼しいし、食べ物もおいしいし。」
 
-男の人は今、どの季節がいちばん好きですか。",1. 春 | 2. 夏 | 3. 秋 | 4. 冬,3. 秋,,"前は vs 今は; he rejects spring, summer and winter.",Pollen makes him sneeze. | That was before (前はね). | Correct: 今は秋がいちばん. | He dislikes the cold.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人は今、どの季節がいちばん好きですか。",1. 春 | 2. 夏 | 3. 秋 | 4. 冬,3. 秋,,"前は vs 今は; he rejects spring, summer and winter.",Pollen makes him sneeze. | That was before (前はね). | Correct: 今は秋がいちばん. | He dislikes the cold.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L53.mp3
 N4-L54,N4,listening,"【N4 聴解 問題2 ポイント理解｜新しいレストラン】
 （ナレーター）男の人と女の人が話しています。女の人はレストランの何がよかったと言っていますか。
 男「駅前の新しいレストラン、もう行った？」
@@ -1727,222 +1727,222 @@ N4-L54,N4,listening,"【N4 聴解 問題2 ポイント理解｜新しいレス�
 男「値段は？」
 女「ちょっと高かったかな。」
 
-女の人はレストランの何がよかったと言っていますか。",1. 料理がおいしかったこと | 2. 店の人が親切だったこと | 3. 値段が安かったこと | 4. 駅から近いこと,2. 店の人が親切だったこと,,けど contrasts average food with kind staff.,She says the food was average (ふつう). | Correct. | It was a bit expensive. | Location isn't praised.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はレストランの何がよかったと言っていますか。",1. 料理がおいしかったこと | 2. 店の人が親切だったこと | 3. 値段が安かったこと | 4. 駅から近いこと,2. 店の人が親切だったこと,,けど contrasts average food with kind staff.,She says the food was average (ふつう). | Correct. | It was a bit expensive. | Location isn't praised.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L54.mp3
 N4-L55,N4,listening,"【N4 聴解 問題2 ポイント理解｜テニスの日】
 （ナレーター）女の学生と男の学生が話しています。男の学生は今、何曜日にテニスをしていますか。
 女「テニス、毎週しているんでしょう？」
 男「うん。前は土曜日だったけど、土曜日にアルバイトを始めたから、今は水曜日の夜にしてるんだ。」
 
-男の学生は今、何曜日にテニスをしていますか。",1. 月曜日 | 2. 水曜日 | 3. 土曜日 | 4. 日曜日,2. 水曜日,,前は土曜日 → 今は水曜日.,Not mentioned. | Correct: 今は水曜日の夜. | That was before; now he works Saturdays. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の学生は今、何曜日にテニスをしていますか。",1. 月曜日 | 2. 水曜日 | 3. 土曜日 | 4. 日曜日,2. 水曜日,,前は土曜日 → 今は水曜日.,Not mentioned. | Correct: 今は水曜日の夜. | That was before; now he works Saturdays. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L55.mp3
 N4-L56,N4,listening,"【N4 聴解 問題2 ポイント理解｜引っ越しの理由】
 （ナレーター）男の人と女の人が話しています。女の人はどうして引っ越しますか。
 男「引っ越すんだって？今の部屋、せまいの？」
 女「ううん、部屋は広くて気に入ってるの。でも、来月から新しい会社で働くことになって、ここからだと遠いんだ。」
 
-女の人はどうして引っ越しますか。",1. 新しい会社が遠いから | 2. 部屋がせまいから | 3. 家賃が高いから | 4. 家族と住むから,1. 新しい会社が遠いから,,でも introduces the real reason: the new workplace is far.,Correct. | She likes the room; it's spacious. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はどうして引っ越しますか。",1. 新しい会社が遠いから | 2. 部屋がせまいから | 3. 家賃が高いから | 4. 家族と住むから,1. 新しい会社が遠いから,,でも introduces the real reason: the new workplace is far.,Correct. | She likes the room; it's spacious. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L56.mp3
 N4-L57,N4,listening,"【N4 聴解 問題2 ポイント理解｜京都旅行】
 （ナレーター）女の人と男の人が話しています。男の人は旅行で何がいちばんよかったと言っていますか。
 女「京都、どうだった？」
 男「お寺もきれいだったし、料理もおいしかったよ。でも、いちばんよかったのは、旅館で会ったおじいさんと話したことかな。町の昔の話をたくさん聞かせてくれたんだ。」
 
-男の人は旅行で何がいちばんよかったと言っていますか。",1. お寺を見たこと | 2. 旅館で会った人と話したこと | 3. 料理を食べたこと | 4. 町を歩いたこと,2. 旅館で会った人と話したこと,,Listen for いちばん: the conversation with the old man.,"Nice, but not the best. | Correct: いちばんよかったのは…. | Nice, but not the best. | Not mentioned.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人は旅行で何がいちばんよかったと言っていますか。",1. お寺を見たこと | 2. 旅館で会った人と話したこと | 3. 料理を食べたこと | 4. 町を歩いたこと,2. 旅館で会った人と話したこと,,Listen for いちばん: the conversation with the old man.,"Nice, but not the best. | Correct: いちばんよかったのは…. | Nice, but not the best. | Not mentioned.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L57.mp3
 N4-L58,N4,listening,"【N4 聴解 問題2 ポイント理解｜こわれたパソコン】
 （ナレーター）男の人と女の人が話しています。女の人はパソコンをどうしますか。
 男「パソコン、こわれたんだって？直すの？」
 女「店で聞いたら、直すのに二万円かかるって。もう五年も使っているし、新しいのを買うことにしたよ。」
 
-女の人はパソコンをどうしますか。",1. 店で直してもらう | 2. 自分で直す | 3. 友だちに借りる | 4. 新しいのを買う,4. 新しいのを買う,,〜ことにした = decided to.,"Repair costs 20,000 yen; she decides against it. | Not mentioned. | Not mentioned. | Correct: 買うことにした.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人はパソコンをどうしますか。",1. 店で直してもらう | 2. 自分で直す | 3. 友だちに借りる | 4. 新しいのを買う,4. 新しいのを買う,,〜ことにした = decided to.,"Repair costs 20,000 yen; she decides against it. | Not mentioned. | Not mentioned. | Correct: 買うことにした.","Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L58.mp3
 N4-L59,N4,listening,"【N4 聴解 問題2 ポイント理解｜誕生日】
 （ナレーター）男の人と女の人が話しています。女の人の誕生日は何日ですか。
 男「誕生日、来週だよね。12日だっけ？」
 女「12日は妹の誕生日。私はその次の日だよ。」
 
-女の人の誕生日は何日ですか。",1. 11日 | 2. 12日 | 3. 13日 | 4. 14日,3. 13日,,その次の日 after the 12th = the 13th.,Not mentioned. | That's her sister's. | Correct: その次の日 = 13th. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人の誕生日は何日ですか。",1. 11日 | 2. 12日 | 3. 13日 | 4. 14日,3. 13日,,その次の日 after the 12th = the 13th.,Not mentioned. | That's her sister's. | Correct: その次の日 = 13th. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L59.mp3
 N4-L60,N4,listening,"【N4 聴解 問題2 ポイント理解｜犬を飼わない理由】
 （ナレーター）女の人と男の人が話しています。男の人はどうして犬を飼っていませんか。
 女「田中さん、犬が好きなのに、飼わないんですか。」
 男「飼いたいんですけどね。今住んでいるアパートは、ペットがだめなんです。」
 
-男の人はどうして犬を飼っていませんか。",1. 犬がきらいだから | 2. 仕事が忙しいから | 3. お金がかかるから | 4. アパートでペットが飼えないから,4. アパートでペットが飼えないから,,〜んです explains: pets aren't allowed in his apartment.,He wants one. | Not mentioned. | Not mentioned. | Correct.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人はどうして犬を飼っていませんか。",1. 犬がきらいだから | 2. 仕事が忙しいから | 3. お金がかかるから | 4. アパートでペットが飼えないから,4. アパートでペットが飼えないから,,〜んです explains: pets aren't allowed in his apartment.,He wants one. | Not mentioned. | Not mentioned. | Correct.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L60.mp3
 N4-L61,N4,listening,"【N4 聴解 問題2 ポイント理解｜会議の時間】
 （ナレーター）女の人と男の人が話しています。あしたの会議は何時からになりましたか。
 女「あしたの会議、10時からでしたよね。」
 男「それが、部長が午前中出かけることになって、午後1時からになりました。場所は同じ会議室です。」
 
-あしたの会議は何時からになりましたか。",1. 午前10時 | 2. 午前11時 | 3. 午後1時 | 4. 午後2時,3. 午後1時,,それが signals a change: 午後1時からになりました.,The original time. | Not mentioned. | Correct. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+あしたの会議は何時からになりましたか。",1. 午前10時 | 2. 午前11時 | 3. 午後1時 | 4. 午後2時,3. 午後1時,,それが signals a change: 午後1時からになりました.,The original time. | Not mentioned. | Correct. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L61.mp3
 N4-L62,N4,listening,"【N4 聴解 問題2 ポイント理解｜休みの日】
 （ナレーター）男の人と女の人が話しています。女の人は休みの日、たいてい何をしていますか。
 男「休みの日は何をしているんですか。」
 女「前はよく買い物に行っていましたが、最近はたいてい家で料理をしています。たまに友だちと映画を見に行きますけど。」
 
-女の人は休みの日、たいてい何をしていますか。",1. 買い物に行く | 2. 映画を見に行く | 3. 家で料理をする | 4. 友だちの家に行く,3. 家で料理をする,,たいてい = usually; たまに = occasionally.,That was before. | Only sometimes (たまに). | Correct: 最近はたいてい. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人は休みの日、たいてい何をしていますか。",1. 買い物に行く | 2. 映画を見に行く | 3. 家で料理をする | 4. 友だちの家に行く,3. 家で料理をする,,たいてい = usually; たまに = occasionally.,That was before. | Only sometimes (たまに). | Correct: 最近はたいてい. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L62.mp3
 N4-L63,N4,listening,"【N4 聴解 問題2 ポイント理解｜日本語の勉強】
 （ナレーター）女の人と男の留学生が話しています。男の留学生は学校のほかに、どうやって日本語を勉強していますか。
 女「日本語、上手になったね。学校のほかに何かしてるの？」
 男「毎日、日本のドラマを見てるんだ。字幕なしでね。最初はぜんぜんわからなかったけど、だんだんわかるようになったよ。」
 
-男の留学生は学校のほかに、どうやって日本語を勉強していますか。",1. 日本のドラマを見ている | 2. 日本人の友だちと話している | 3. 日記を書いている | 4. 字幕を読んでいる,1. 日本のドラマを見ている,,字幕なしで = without subtitles; choice about reading subtitles is a trap.,Correct. | Not mentioned. | Not mentioned. | He watches without subtitles.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の留学生は学校のほかに、どうやって日本語を勉強していますか。",1. 日本のドラマを見ている | 2. 日本人の友だちと話している | 3. 日記を書いている | 4. 字幕を読んでいる,1. 日本のドラマを見ている,,字幕なしで = without subtitles; choice about reading subtitles is a trap.,Correct. | Not mentioned. | Not mentioned. | He watches without subtitles.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L63.mp3
 N4-L64,N4,listening,"【N4 聴解 問題2 ポイント理解｜本屋が閉まる時間】
 （ナレーター）本屋で男の人と店員が話しています。本屋は今日、何時に閉まりますか。
 男「すみません、今日は何時まで開いていますか。」
 店員「ふだんは9時までですが、今日は日曜日なので、7時までです。」
 
-本屋は今日、何時に閉まりますか。",1. 6時 | 2. 7時 | 3. 8時 | 4. 9時,2. 7時,,ふだん vs 今日: Sunday closes at 7.,Not mentioned. | Correct: Sunday hours. | Not mentioned. | Usual closing time.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+本屋は今日、何時に閉まりますか。",1. 6時 | 2. 7時 | 3. 8時 | 4. 9時,2. 7時,,ふだん vs 今日: Sunday closes at 7.,Not mentioned. | Correct: Sunday hours. | Not mentioned. | Usual closing time.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L64.mp3
 N4-L65,N4,listening,"【N4 聴解 問題2 ポイント理解｜かさを持って行かない】
 （ナレーター）女の人と男の人が話しています。男の人はどうしてかさを持って行きませんか。
 女「かさ、持って行かないの？午後から雨だって。」
 男「うん、大丈夫。会社に一本置いてあるから。」
 
-男の人はどうしてかさを持って行きませんか。",1. 雨がふらないから | 2. かさがこわれたから | 3. 車で行くから | 4. 会社にかさがあるから,4. 会社にかさがあるから,,〜てある = an umbrella has been left at the office.,She says it will rain. | Not mentioned. | Not mentioned. | Correct: 置いてある.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人はどうしてかさを持って行きませんか。",1. 雨がふらないから | 2. かさがこわれたから | 3. 車で行くから | 4. 会社にかさがあるから,4. 会社にかさがあるから,,〜てある = an umbrella has been left at the office.,She says it will rain. | Not mentioned. | Not mentioned. | Correct: 置いてある.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L65.mp3
 N4-L66,N4,listening,"【N4 聴解 問題2 ポイント理解｜美容院】
 （ナレーター）美容院で美容師と女の人が話しています。女の人は髪をどうしますか。
 美容師「今日はどうしますか。」
 女「短くしようと思っていたんですが…やっぱり長さはこのままで、色だけ少し明るくしてください。」
 
-女の人は髪をどうしますか。",1. 短く切る | 2. 色を明るくする | 3. 長さも色も変える | 4. 何もしない,2. 色を明るくする,,やっぱり signals a change of plan; だけ = only the color.,She changes her mind (やっぱり). | Correct: 色だけ. | Length stays the same. | She changes the color.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人は髪をどうしますか。",1. 短く切る | 2. 色を明るくする | 3. 長さも色も変える | 4. 何もしない,2. 色を明るくする,,やっぱり signals a change of plan; だけ = only the color.,She changes her mind (やっぱり). | Correct: 色だけ. | Length stays the same. | She changes the color.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L66.mp3
 N4-L67,N4,listening,"【N4 聴解 問題2 ポイント理解｜わすれもの】
 （ナレーター）駅で男の人と駅員が話しています。男の人は何をわすれましたか。
 駅員「どんなものですか。」
 男「黒いかばんです。中にさいふは入っていませんが、大事な書類が入っているんです。」
 駅員「わかりました。調べてみます。」
 
-男の人は何をわすれましたか。",1. さいふ | 2. 黒いかばん | 3. 白いかばん | 4. かさ,2. 黒いかばん,,The lost item is a black bag containing documents.,The wallet isn't in it. | Correct. | It's black. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+男の人は何をわすれましたか。",1. さいふ | 2. 黒いかばん | 3. 白いかばん | 4. かさ,2. 黒いかばん,,The lost item is a black bag containing documents.,The wallet isn't in it. | Correct. | It's black. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L67.mp3
 N4-L68,N4,listening,"【N4 聴解 問題2 ポイント理解｜健康のために】
 （ナレーター）男の人と女の人が話しています。女の人は健康のために何を始めましたか。
 男「最近、元気そうですね。」
 女「毎朝、一つ前の駅で電車を降りて、会社まで歩いているんです。ジムは高いので。」
 
-女の人は健康のために何を始めましたか。",1. 毎朝、会社まで歩く | 2. ジムに行く | 3. 野菜をたくさん食べる | 4. 早く寝る,1. 毎朝、会社まで歩く,,ジムは高いので explains why she walks instead.,Correct: gets off one stop early and walks. | Too expensive. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,
+女の人は健康のために何を始めましたか。",1. 毎朝、会社まで歩く | 2. ジムに行く | 3. 野菜をたくさん食べる | 4. 早く寝る,1. 毎朝、会社まで歩く,,ジムは高いので explains why she walks instead.,Correct: gets off one stop early and walks. | Too expensive. | Not mentioned. | Not mentioned.,"Manabi Original N4 Listening 問題2 ポイント理解 (AI draft, unreviewed)",0,0,,N4-L68.mp3
 N4-L69,N4,listening,"【N4 聴解 問題3 発話表現｜窓を開けたい】
 ［場面］教室。暑そうな学生が、先生のほうを見ている。
-教室が暑いです。先生に何と言いますか。",1. 窓を開けてもいいですか。 | 2. 窓を開けてください。 | 3. 窓を開けましょう。,1. 窓を開けてもいいですか。,,Ask a teacher for permission with 〜てもいいですか.,Correct: asks permission. | An order to the teacher; rude. | Sounds like you decide for everyone.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+教室が暑いです。先生に何と言いますか。",1. 窓を開けてもいいですか。 | 2. 窓を開けてください。 | 3. 窓を開けましょう。,1. 窓を開けてもいいですか。,,Ask a teacher for permission with 〜てもいいですか.,Correct: asks permission. | An order to the teacher; rude. | Sounds like you decide for everyone.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L69.mp3
 N4-L70,N4,listening,"【N4 聴解 問題3 発話表現｜かばんが落ちた】
 ［場面］駅。前を歩いている人のかばんから、小さいかばんが落ちた。
-前の人がかばんを落としました。何と言いますか。",1. かばんを落としましょうか。 | 2. あの、かばんが落ちましたよ。 | 3. かばんを拾ってください。,2. あの、かばんが落ちましたよ。,,〜ましたよ informs someone of something they didn't notice.,Offers to drop it; nonsense. | Correct: tells them. | Orders them.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+前の人がかばんを落としました。何と言いますか。",1. かばんを落としましょうか。 | 2. あの、かばんが落ちましたよ。 | 3. かばんを拾ってください。,2. あの、かばんが落ちましたよ。,,〜ましたよ informs someone of something they didn't notice.,Offers to drop it; nonsense. | Correct: tells them. | Orders them.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L70.mp3
 N4-L71,N4,listening,"【N4 聴解 問題3 発話表現｜お見舞いから帰る】
 ［場面］病院のへや。友だちがベッドにねている。やじるしの人は帰ろうとしている。
-病気の友だちの部屋から帰ります。何と言いますか。",1. おかげさまで。 | 2. いただきます。 | 3. お大事に。,3. お大事に。,,お大事に = take care (to someone ill).,Said by someone who has recovered. | Said before eating. | Correct: said to a sick person.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+病気の友だちの部屋から帰ります。何と言いますか。",1. おかげさまで。 | 2. いただきます。 | 3. お大事に。,3. お大事に。,,お大事に = take care (to someone ill).,Said by someone who has recovered. | Said before eating. | Correct: said to a sick person.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L71.mp3
 N4-L72,N4,listening,"【N4 聴解 問題3 発話表現｜お会計】
 ［場面］レストラン。食事が終わって、やじるしの人が店の人を呼んでいる。
-レストランでお金を払いたいです。何と言いますか。",1. すみません、お会計お願いします。 | 2. いらっしゃいませ。 | 3. ありがとうございました。,1. すみません、お会計お願いします。,,"お会計お願いします = the bill, please.",Correct: asks for the bill. | What staff say on arrival. | What staff say when you leave.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+レストランでお金を払いたいです。何と言いますか。",1. すみません、お会計お願いします。 | 2. いらっしゃいませ。 | 3. ありがとうございました。,1. すみません、お会計お願いします。,,"お会計お願いします = the bill, please.",Correct: asks for the bill. | What staff say on arrival. | What staff say when you leave.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L72.mp3
 N4-L73,N4,listening,"【N4 聴解 問題3 発話表現｜人にぶつかった】
 ［場面］駅のホーム。やじるしの人がほかの人にぶつかってしまった。
-人にぶつかりました。何と言いますか。",1. どういたしまして。 | 2. あ、すみません。 | 3. おかげさまで。,2. あ、すみません。,,Bumping into someone → すみません.,Reply to thanks. | Correct: apology. | Reply to concern about your health.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+人にぶつかりました。何と言いますか。",1. どういたしまして。 | 2. あ、すみません。 | 3. おかげさまで。,2. あ、すみません。,,Bumping into someone → すみません.,Reply to thanks. | Correct: apology. | Reply to concern about your health.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L73.mp3
 N4-L74,N4,listening,"【N4 聴解 問題3 発話表現｜本を返す】
 ［場面］先生の部屋。学生が本を先生に渡そうとしている。
-先生に借りた本を返します。何と言いますか。",1. 本、ありがとうございました。 | 2. 本を貸してあげます。 | 3. 本を借りてもいいですか。,1. 本、ありがとうございました。,,Returning something → ありがとうございました (past: the favor is done).,Correct: thanks when returning. | Offers to lend; wrong direction and rude. | Asks to borrow.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+先生に借りた本を返します。何と言いますか。",1. 本、ありがとうございました。 | 2. 本を貸してあげます。 | 3. 本を借りてもいいですか。,1. 本、ありがとうございました。,,Returning something → ありがとうございました (past: the favor is done).,Correct: thanks when returning. | Offers to lend; wrong direction and rude. | Asks to borrow.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L74.mp3
 N4-L75,N4,listening,"【N4 聴解 問題3 発話表現｜映画にさそう】
 ［場面］学校。やじるしの人が映画のチケットを二枚持って、友だちに話しかけている。
-友だちを映画にさそいます。何と言いますか。",1. 映画を見に行ってもいい？ | 2. いっしょに映画を見に行かない？ | 3. 映画を見に行ったことある？,2. いっしょに映画を見に行かない？,,〜ない？ (negative question) is a casual invitation.,"Asks permission for yourself. | Correct: casual invitation. | Asks about experience, not an invitation.","Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+友だちを映画にさそいます。何と言いますか。",1. 映画を見に行ってもいい？ | 2. いっしょに映画を見に行かない？ | 3. 映画を見に行ったことある？,2. いっしょに映画を見に行かない？,,〜ない？ (negative question) is a casual invitation.,"Asks permission for yourself. | Correct: casual invitation. | Asks about experience, not an invitation.","Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L75.mp3
 N4-L76,N4,listening,"【N4 聴解 問題3 発話表現｜写真をとってほしい】
 ［場面］観光地。やじるしの人がカメラを持って、近くの人に話しかけている。
-知らない人に写真をとってもらいたいです。何と言いますか。",1. すみません、写真をとっていただけませんか。 | 2. 写真をとりましょうか。 | 3. 写真をとってもいいですか。,1. すみません、写真をとっていただけませんか。,,〜ていただけませんか = polite request for someone to do something for you.,Correct: polite request. | Offers to take their photo. | Asks permission to take a photo.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+知らない人に写真をとってもらいたいです。何と言いますか。",1. すみません、写真をとっていただけませんか。 | 2. 写真をとりましょうか。 | 3. 写真をとってもいいですか。,1. すみません、写真をとっていただけませんか。,,〜ていただけませんか = polite request for someone to do something for you.,Correct: polite request. | Offers to take their photo. | Asks permission to take a photo.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L76.mp3
 N4-L77,N4,listening,"【N4 聴解 問題3 発話表現｜会議に遅れた】
 ［場面］会議室。会議はもう始まっている。やじるしの人がドアを開けて入ってきた。
-会議に遅れて入ります。何と言いますか。",1. お先に失礼します。 | 2. 遅くなって、すみません。 | 3. いってらっしゃい。,2. 遅くなって、すみません。,,遅くなってすみません = sorry I'm late.,Said when leaving early. | Correct: apologizes for being late. | Said to someone leaving.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+会議に遅れて入ります。何と言いますか。",1. お先に失礼します。 | 2. 遅くなって、すみません。 | 3. いってらっしゃい。,2. 遅くなって、すみません。,,遅くなってすみません = sorry I'm late.,Said when leaving early. | Correct: apologizes for being late. | Said to someone leaving.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L77.mp3
 N4-L78,N4,listening,"【N4 聴解 問題3 発話表現｜誕生日】
 ［場面］友だちの家。ケーキにろうそくが立っている。
-友だちの誕生日です。何と言いますか。",1. おつかれさま。 | 2. お誕生日おめでとう。 | 3. おかえりなさい。,2. お誕生日おめでとう。,,おめでとう = congratulations.,Said after work. | Correct. | Said to someone coming home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+友だちの誕生日です。何と言いますか。",1. おつかれさま。 | 2. お誕生日おめでとう。 | 3. おかえりなさい。,2. お誕生日おめでとう。,,おめでとう = congratulations.,Said after work. | Correct. | Said to someone coming home.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L78.mp3
 N4-L79,N4,listening,"【N4 聴解 問題3 発話表現｜席をゆずる】
 ［場面］電車の中。やじるしの人が座っていて、前にお年寄りが立っている。
-お年寄りに席をゆずります。何と言いますか。",1. どうぞ、座ってください。 | 2. 座ってもいいですか。 | 3. 座りたいんです。,1. どうぞ、座ってください。,,Offer → どうぞ、〜てください.,Correct: offers the seat. | Asks permission for yourself. | Says YOU want to sit.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+お年寄りに席をゆずります。何と言いますか。",1. どうぞ、座ってください。 | 2. 座ってもいいですか。 | 3. 座りたいんです。,1. どうぞ、座ってください。,,Offer → どうぞ、〜てください.,Correct: offers the seat. | Asks permission for yourself. | Says YOU want to sit.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L79.mp3
 N4-L80,N4,listening,"【N4 聴解 問題3 発話表現｜仕事が終わった同僚に】
 ［場面］会社。夜。同僚が仕事を終えて、帰る準備をしている。
-仕事を終えて帰る同僚に、何と言いますか。",1. おつかれさまでした。 | 2. いってきます。 | 3. ごちそうさまでした。,1. おつかれさまでした。,,To a colleague finishing work → おつかれさまでした.,Correct. | Said when you leave home. | Said after eating.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+仕事を終えて帰る同僚に、何と言いますか。",1. おつかれさまでした。 | 2. いってきます。 | 3. ごちそうさまでした。,1. おつかれさまでした。,,To a colleague finishing work → おつかれさまでした.,Correct. | Said when you leave home. | Said after eating.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L80.mp3
 N4-L81,N4,listening,"【N4 聴解 問題3 発話表現｜食べ終わった】
 ［場面］友だちの家。食事が終わって、お皿が空になっている。
-ご飯を食べ終わりました。何と言いますか。",1. いただきます。 | 2. おじゃましました。 | 3. ごちそうさまでした。,3. ごちそうさまでした。,,After a meal → ごちそうさまでした.,Before eating. | When leaving a house. | Correct: after eating.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+ご飯を食べ終わりました。何と言いますか。",1. いただきます。 | 2. おじゃましました。 | 3. ごちそうさまでした。,3. ごちそうさまでした。,,After a meal → ごちそうさまでした.,Before eating. | When leaving a house. | Correct: after eating.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L81.mp3
 N4-L82,N4,listening,"【N4 聴解 問題3 発話表現｜電話の声が小さい】
 ［場面］やじるしの人が電話をしている。相手の声がよく聞こえなくて、こまった顔をしている。
-電話の相手の声がよく聞こえません。何と言いますか。",1. すみません、もう少し小さい声でお願いします。 | 2. 静かにしてください。 | 3. すみません、もう少し大きい声でお願いします。,3. すみません、もう少し大きい声でお願いします。,,Ask them to speak louder: 大きい声で.,Opposite. | Asks them to be quiet. | Correct.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,
+電話の相手の声がよく聞こえません。何と言いますか。",1. すみません、もう少し小さい声でお願いします。 | 2. 静かにしてください。 | 3. すみません、もう少し大きい声でお願いします。,3. すみません、もう少し大きい声でお願いします。,,Ask them to speak louder: 大きい声で.,Opposite. | Asks them to be quiet. | Correct.,"Manabi Original N4 Listening 問題3 発話表現 (AI draft, unreviewed)",0,0,,N4-L82.mp3
 N4-L83,N4,listening,"【N4 聴解 問題4 即時応答｜時間をたずねる】
 男「すみません、今、何時ですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. 3時間です。 | 2. 3時半です。 | 3. 3時からです。,2. 3時半です。,,何時 asks the clock time.,"A duration, not the time. | Correct: tells the time. | A start time.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 3時間です。 | 2. 3時半です。 | 3. 3時からです。,2. 3時半です。,,何時 asks the clock time.,"A duration, not the time. | Correct: tells the time. | A start time.","Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L83.mp3
 N4-L84,N4,listening,"【N4 聴解 問題4 即時応答｜本を読み終わった？】
 女「この本、もう読み終わった？」
 
-この発言に対する返事として、最もよいものはどれか。",1. うん、これから読むよ。 | 2. ううん、まだ半分だよ。 | 3. ううん、もう読んだよ。,2. ううん、まだ半分だよ。,,もう〜た？ → うん / ううん、まだ.,'Yes' contradicts 'going to read'. | Correct. | 'No' contradicts 'already read'.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. うん、これから読むよ。 | 2. ううん、まだ半分だよ。 | 3. ううん、もう読んだよ。,2. ううん、まだ半分だよ。,,もう〜た？ → うん / ううん、まだ.,'Yes' contradicts 'going to read'. | Correct. | 'No' contradicts 'already read'.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L84.mp3
 N4-L85,N4,listening,"【N4 聴解 問題4 即時応答｜窓を閉める】
 男「窓を閉めましょうか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. ええ、閉めましょうか。 | 2. いいえ、閉めてください。 | 3. ええ、お願いします。,3. ええ、お願いします。,,〜ましょうか (offer) → お願いします.,Repeats the offer back. | 'No' + 'please close' contradict. | Correct: accepts the offer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. ええ、閉めましょうか。 | 2. いいえ、閉めてください。 | 3. ええ、お願いします。,3. ええ、お願いします。,,〜ましょうか (offer) → お願いします.,Repeats the offer back. | 'No' + 'please close' contradict. | Correct: accepts the offer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L85.mp3
 N4-L86,N4,listening,"【N4 聴解 問題4 即時応答｜飲み物をえらぶ】
 女「お茶とコーヒー、どちらがいいですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、そうです。 | 2. どちらもありません。 | 3. じゃ、お茶をお願いします。,3. じゃ、お茶をお願いします。,,どちら → choose one.,Doesn't choose. | Says none exist; she is offering. | Correct: picks one.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、そうです。 | 2. どちらもありません。 | 3. じゃ、お茶をお願いします。,3. じゃ、お茶をお願いします。,,どちら → choose one.,Doesn't choose. | Says none exist; she is offering. | Correct: picks one.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L86.mp3
 N4-L87,N4,listening,"【N4 聴解 問題4 即時応答｜休みをたのむ】
 男「すみません、あした、休ませていただけませんか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. ええ、いいですよ。どうしたんですか。 | 2. ええ、休んでいただきます。 | 3. いいえ、休みません。,1. ええ、いいですよ。どうしたんですか。,,〜させていただけませんか = may I…? → いいですよ.,Correct: allows and asks why. | Wrong honorific direction. | Talks about oneself.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. ええ、いいですよ。どうしたんですか。 | 2. ええ、休んでいただきます。 | 3. いいえ、休みません。,1. ええ、いいですよ。どうしたんですか。,,〜させていただけませんか = may I…? → いいですよ.,Correct: allows and asks why. | Wrong honorific direction. | Talks about oneself.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L87.mp3
 N4-L88,N4,listening,"【N4 聴解 問題4 即時応答｜先に帰る同僚】
 女「お先に失礼します。」
 
-この発言に対する返事として、最もよいものはどれか。",1. いただきます。 | 2. おつかれさまでした。 | 3. おかえりなさい。,2. おつかれさまでした。,,お先に失礼します → おつかれさまでした.,Before eating. | Correct. | To someone arriving home.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. いただきます。 | 2. おつかれさまでした。 | 3. おかえりなさい。,2. おつかれさまでした。,,お先に失礼します → おつかれさまでした.,Before eating. | Correct. | To someone arriving home.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L88.mp3
 N4-L89,N4,listening,"【N4 聴解 問題4 即時応答｜荷物をどこに】
 男「この荷物、どこに置けばいいですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. その机の上にお願いします。 | 2. はい、置きました。 | 3. いいえ、置いてください。,1. その机の上にお願いします。,,どこ needs a place.,Correct: gives a place. | Doesn't say where. | Doesn't answer where.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. その机の上にお願いします。 | 2. はい、置きました。 | 3. いいえ、置いてください。,1. その机の上にお願いします。,,どこ needs a place.,Correct: gives a place. | Doesn't say where. | Doesn't answer where.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L89.mp3
 N4-L90,N4,listening,"【N4 聴解 問題4 即時応答｜週末】
 女「週末、どこか行った？」
 
-この発言に対する返事として、最もよいものはどれか。",1. うん、海に行ったよ。 | 2. うん、海に行くよ。 | 3. ううん、行きたい。,1. うん、海に行ったよ。,,行った？ asks about the past.,Correct: past tense answer. | Future; question is past. | Doesn't fit.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. うん、海に行ったよ。 | 2. うん、海に行くよ。 | 3. ううん、行きたい。,1. うん、海に行ったよ。,,行った？ asks about the past.,Correct: past tense answer. | Future; question is past. | Doesn't fit.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L90.mp3
 N4-L91,N4,listening,"【N4 聴解 問題4 即時応答｜たばこ】
 男「ここでたばこを吸ってもいいですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、吸いましょう。 | 2. どうぞ、吸わないでください。 | 3. すみません、ここは禁煙なんです。,3. すみません、ここは禁煙なんです。,,Permission request → refuse with reason.,Invites to smoke together; odd. | どうぞ contradicts 'don't'. | Correct: politely refuses.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、吸いましょう。 | 2. どうぞ、吸わないでください。 | 3. すみません、ここは禁煙なんです。,3. すみません、ここは禁煙なんです。,,Permission request → refuse with reason.,Invites to smoke together; odd. | どうぞ contradicts 'don't'. | Correct: politely refuses.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L91.mp3
 N4-L92,N4,listening,"【N4 聴解 問題4 即時応答｜電話で田中さん】
 女「もしもし、田中さんはいらっしゃいますか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. 申し訳ありません。田中は今、席をはずしております。 | 2. はい、田中さんはいらっしゃいます。 | 3. 田中さんは元気です。,1. 申し訳ありません。田中は今、席をはずしております。,,"To outsiders, refer to your colleague without さん, humbly.",Correct: business phone reply (no さん for own colleague). | Uses honorifics for own colleague. | Doesn't answer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 申し訳ありません。田中は今、席をはずしております。 | 2. はい、田中さんはいらっしゃいます。 | 3. 田中さんは元気です。,1. 申し訳ありません。田中は今、席をはずしております。,,"To outsiders, refer to your colleague without さん, humbly.",Correct: business phone reply (no さん for own colleague). | Uses honorifics for own colleague. | Doesn't answer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L92.mp3
 N4-L93,N4,listening,"【N4 聴解 問題4 即時応答｜大きいサイズ】
 男「このシャツ、もう少し大きいサイズはありますか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、小さいですね。 | 2. はい、少々お待ちください。 | 3. いいえ、大きいです。,2. はい、少々お待ちください。,,A shop request → 少々お待ちください.,Doesn't answer. | Correct: goes to check. | Contradictory.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、小さいですね。 | 2. はい、少々お待ちください。 | 3. いいえ、大きいです。,2. はい、少々お待ちください。,,A shop request → 少々お待ちください.,Doesn't answer. | Correct: goes to check. | Contradictory.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L93.mp3
 N4-L94,N4,listening,"【N4 聴解 問題4 即時応答｜顔色が悪い】
 女「あれ、顔色が悪いですね。」
 
-この発言に対する返事として、最もよいものはどれか。",1. ええ、ちょっと頭が痛いんです。 | 2. ええ、とても元気です。 | 3. いいえ、赤くないです。,1. ええ、ちょっと頭が痛いんです。,,顔色が悪い = you look pale/unwell.,Correct: explains. | Contradicts. | Misunderstands 顔色.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. ええ、ちょっと頭が痛いんです。 | 2. ええ、とても元気です。 | 3. いいえ、赤くないです。,1. ええ、ちょっと頭が痛いんです。,,顔色が悪い = you look pale/unwell.,Correct: explains. | Contradicts. | Misunderstands 顔色.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L94.mp3
 N4-L95,N4,listening,"【N4 聴解 問題4 即時応答｜資料はできた？】
 男「来週の会議の資料、もうできましたか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、これから作ります。 | 2. いいえ、もうできました。 | 3. すみません、あと少しです。,3. すみません、あと少しです。,,もう〜ましたか → はい / いいえ、まだ.,'Yes' but not started. | 'No' contradicts 'done'. | Correct: not yet.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、これから作ります。 | 2. いいえ、もうできました。 | 3. すみません、あと少しです。,3. すみません、あと少しです。,,もう〜ましたか → はい / いいえ、まだ.,'Yes' but not started. | 'No' contradicts 'done'. | Correct: not yet.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L95.mp3
 N4-L96,N4,listening,"【N4 聴解 問題4 即時応答｜車で送る】
 女「駅まで車で送りましょうか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、送ってあげます。 | 2. いいえ、送ってください。 | 3. ありがとうございます。助かります。,3. ありがとうございます。助かります。,,Accept an offer → ありがとうございます、助かります.,Wrong direction. | Contradictory. | Correct: accepts with thanks.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、送ってあげます。 | 2. いいえ、送ってください。 | 3. ありがとうございます。助かります。,3. ありがとうございます。助かります。,,Accept an offer → ありがとうございます、助かります.,Wrong direction. | Contradictory. | Correct: accepts with thanks.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L96.mp3
 N4-L97,N4,listening,"【N4 聴解 問題4 即時応答｜おかわり】
 女「ご飯のおかわりはいかがですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. じゃ、少しだけお願いします。 | 2. はい、いかがです。 | 3. いただきました。,1. じゃ、少しだけお願いします。,,いかがですか (offer) → お願いします / けっこうです.,Correct. | Repeats the question word. | Doesn't answer the offer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. じゃ、少しだけお願いします。 | 2. はい、いかがです。 | 3. いただきました。,1. じゃ、少しだけお願いします。,,いかがですか (offer) → お願いします / けっこうです.,Correct. | Repeats the question word. | Doesn't answer the offer.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L97.mp3
 N4-L98,N4,listening,"【N4 聴解 問題4 即時応答｜友だちの家に電話】
 男「もしもし、山田です。けんたくんはいますか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、山田です。 | 2. はい、ちょっと待ってくださいね。 | 3. けんたくんは山田です。,2. はい、ちょっと待ってくださいね。,,Phone request for someone → ちょっと待ってください.,The caller is 山田. | Correct: goes to get him. | Nonsense.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、山田です。 | 2. はい、ちょっと待ってくださいね。 | 3. けんたくんは山田です。,2. はい、ちょっと待ってくださいね。,,Phone request for someone → ちょっと待ってください.,The caller is 山田. | Correct: goes to get him. | Nonsense.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L98.mp3
 N4-L99,N4,listening,"【N4 聴解 問題4 即時応答｜漢字の読み方】
 女「この漢字、何と読むんですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. 漢字で書きます。 | 2. はい、読みます。 | 3. 「みずうみ」と読みます。,3. 「みずうみ」と読みます。,,何と読む → 〜と読みます.,Doesn't answer. | Doesn't answer 'how'. | Correct: gives the reading.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 漢字で書きます。 | 2. はい、読みます。 | 3. 「みずうみ」と読みます。,3. 「みずうみ」と読みます。,,何と読む → 〜と読みます.,Doesn't answer. | Doesn't answer 'how'. | Correct: gives the reading.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L99.mp3
 N4-L100,N4,listening,"【N4 聴解 問題4 即時応答｜道をたずねる】
 男「すみません、ちょっと道を教えていただけませんか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、教えていただきます。 | 2. ええ、どちらまでですか。 | 3. いいえ、知っています。,2. ええ、どちらまでですか。,,A request for directions → どちらまで？,Wrong honorific direction. | Correct: agrees and asks where. | Doesn't fit.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、教えていただきます。 | 2. ええ、どちらまでですか。 | 3. いいえ、知っています。,2. ええ、どちらまでですか。,,A request for directions → どちらまで？,Wrong honorific direction. | Correct: agrees and asks where. | Doesn't fit.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L100.mp3
 N4-L101,N4,listening,"【N4 聴解 問題4 即時応答｜遊びに来て】
 女「今度、うちに遊びに来てください。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、来てください。 | 2. いいえ、遊びません。 | 3. ありがとうございます。ぜひ。,3. ありがとうございます。ぜひ。,,Invitation → ぜひ.,Echoes the invitation. | Rude and odd. | Correct.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、来てください。 | 2. いいえ、遊びません。 | 3. ありがとうございます。ぜひ。,3. ありがとうございます。ぜひ。,,Invitation → ぜひ.,Echoes the invitation. | Rude and odd. | Correct.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L101.mp3
 N4-L102,N4,listening,"【N4 聴解 問題4 即時応答｜手伝おうか】
 男「宿題、手伝ってあげようか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. うん、手伝ってあげる。 | 2. ほんと？ありがとう。 | 3. ううん、手伝ってもらう。,2. ほんと？ありがとう。,,〜てあげようか = offer to help you.,Wrong person. | Correct: accepts. | Contradictory.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. うん、手伝ってあげる。 | 2. ほんと？ありがとう。 | 3. ううん、手伝ってもらう。,2. ほんと？ありがとう。,,〜てあげようか = offer to help you.,Wrong person. | Correct: accepts. | Contradictory.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L102.mp3
 N4-L103,N4,listening,"【N4 聴解 問題4 即時応答｜道の確認】
 女「すみません、駅へ行きたいんですが、この道でいいですか。」
 
-この発言に対する返事として、最もよいものはどれか。",1. はい、駅へ行きました。 | 2. いいえ、道はいいです。 | 3. ええ、まっすぐ行くと、右にありますよ。,3. ええ、まっすぐ行くと、右にありますよ。,,この道でいいですか asks for confirmation of the route.,Past tense; doesn't answer. | Nonsense. | Correct: confirms and gives directions.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. はい、駅へ行きました。 | 2. いいえ、道はいいです。 | 3. ええ、まっすぐ行くと、右にありますよ。,3. ええ、まっすぐ行くと、右にありますよ。,,この道でいいですか asks for confirmation of the route.,Past tense; doesn't answer. | Nonsense. | Correct: confirms and gives directions.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L103.mp3
 N4-L104,N4,listening,"【N4 聴解 問題4 即時応答｜試験の感想】
 男「きのうの試験、どうだった？」
 
-この発言に対する返事として、最もよいものはどれか。",1. 来週あるよ。 | 2. 思ったより簡単だったよ。 | 3. 試験を受けるよ。,2. 思ったより簡単だったよ。,,どうだった？ asks for an impression.,It was yesterday. | Correct: gives an impression in the past. | Future tense.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,
+この発言に対する返事として、最もよいものはどれか。",1. 来週あるよ。 | 2. 思ったより簡単だったよ。 | 3. 試験を受けるよ。,2. 思ったより簡単だったよ。,,どうだった？ asks for an impression.,It was yesterday. | Correct: gives an impression in the past. | Future tense.,"Manabi Original N4 Listening 問題4 即時応答 (AI draft, unreviewed)",0,0,,N4-L104.mp3
 N2-R01,N2,reading,"【文章S1 (社内メール)】
 件名：会議室の予約方法の変更について
 

@@ -12,6 +12,7 @@
     "start:public": "node scripts/public-server.mjs --mode=start",
     "lint": "next lint",
     "sync": "node scripts/sync-mistakes.mjs",
+    "check:audio": "node scripts/check-audio.mjs",
     "test": "node --test scripts/sync-mistakes.test.mjs && node --experimental-strip-types --test src/lib/quiz.test.ts src/lib/analytics.test.ts src/lib/calendar.test.ts src/lib/countdown.test.ts src/lib/flashcards.test.ts"
   },
   "dependencies": {

@@ -32,6 +32,11 @@ services:
       # Cross-site cookie flags: the Vercel frontend and this API are different origins,
       # so the httponly session cookie needs Secure + SameSite=None to be sent at all.
       # (Login also returns a Bearer token the frontend stores, so auth works regardless.)
+      # Where listening MP3s live. The frontend serves them from 02-web-app/public/audio/n4,
+      # so this is https://<your Vercel domain>/audio/n4 (no trailing slash). Unset = the
+      # listening questions stay text-only.
+      - key: AUDIO_BASE_URL
+        sync: false
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE
