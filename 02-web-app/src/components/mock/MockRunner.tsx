@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import type { MockAttemptState } from "@/types/question";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface MockRunnerProps {
   attempt: MockAttemptState;
@@ -287,9 +288,12 @@ export function MockRunner({
           </div>
 
           <QuestionAudio src={currentQ.audio_url} />
-          <p className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
-            {currentQ.prompt}
-          </p>
+          <ListeningPrompt
+            prompt={currentQ.prompt}
+            audioUrl={currentQ.audio_url}
+            revealTranscript={false}
+            className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl"
+          />
 
           <div className="flex flex-col gap-2.5">
             {currentQ.options.map((opt, idx) => {
