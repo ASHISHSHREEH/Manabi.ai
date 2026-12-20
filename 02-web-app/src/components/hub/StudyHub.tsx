@@ -58,7 +58,11 @@ interface StudyHubProps {
   lastSession?: LastPracticeSession;
   onOpenAuth: (tab: "login" | "signup") => void;
   onContinueAsGuest: () => void;
-  onRecordFlashcardAnswer: (questionId: string, isCorrect: boolean) => void;
+  onRecordFlashcardAnswer: (
+    questionId: string,
+    isCorrect: boolean,
+    selectedOptionId?: string | null
+  ) => void;
   onUpdateProfileName: (name: string) => void;
   onUpdateExamDate: (exam: string, dateIso: string) => void;
   onExportBackup: () => void;
@@ -424,7 +428,7 @@ export function StudyHub({
     try {
       const grade = await gradePracticeAnswer(activeFlashcard.id, optionId);
       setFlashcardGrade(grade);
-      onRecordFlashcardAnswer(activeFlashcard.id, grade.is_correct);
+      onRecordFlashcardAnswer(activeFlashcard.id, grade.is_correct, optionId);
     } catch {
       // Leave the card flipped; the learner can retry or skip on transient failures.
     }

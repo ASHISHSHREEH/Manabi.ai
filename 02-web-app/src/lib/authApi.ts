@@ -142,6 +142,9 @@ export async function fetchStudentProgress(): Promise<StudentProgressSnapshot> {
 
 export async function recordStudentAnswerApi(params: {
   question_id: string;
+  /** The option picked; when sent, the server grades it and ignores is_correct. */
+  selected_option_id?: string | null;
+  /** Only trusted for self-rated reviews (no option picked). */
   is_correct: boolean;
   date_key: string;
 }): Promise<StudentProgressSnapshot> {
