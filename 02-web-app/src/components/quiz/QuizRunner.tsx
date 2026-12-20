@@ -11,6 +11,7 @@ import { gradePracticeAnswer } from "@/lib/practiceApi";
 import type { PracticeGrade, ProgressMap, Question } from "@/types/question";
 import { Card } from "@/components/ui/Card";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface QuizRunnerProps {
   sourceQuestions: Question[];
@@ -188,9 +189,12 @@ export function QuizRunner({
         <div className="flex flex-col gap-4">
           <Card className="p-5">
             <QuestionAudio src={currentQuestion.audio_url} />
-            <p className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl">
-              {currentQuestion.question}
-            </p>
+            <ListeningPrompt
+              prompt={currentQuestion.question}
+              audioUrl={currentQuestion.audio_url}
+              revealTranscript={hasAnswered}
+              className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl"
+            />
             {progress[currentQuestion.id] && (
               <p className="mt-3 text-xs text-slate-400">
                 Seen {progress[currentQuestion.id].times_seen}x · Right{" "}

@@ -4,6 +4,7 @@ import {
   filterQuestions,
   optionIdFor,
   prepareSessionQuestions,
+  splitListeningPrompt,
   stripChoiceLabel,
 } from "./quiz.ts";
 import type { Question } from "../types/question.ts";
@@ -59,4 +60,16 @@ test("prepareSessionQuestions shuffles choice order while keeping stable, answer
   // Every original choice is present exactly once after shuffling.
   const indices = prepared.choices.map((c) => c.originalIndex).sort();
   assert.deepEqual(indices, [0, 1, 2, 3]);
+});
+
+test("splitListeningPrompt hides the spoken dialogue but keeps title, scene and question", () => {
+  const prompt =
+    "【N4 聴解 問題2｜理由】\n（ナレーター）女の人と男の人が話しています。\n女「飼わないんですか。」\n男「アパートがだめなんです。」\n\n男の人はどうして犬を飼っていませんか。";
+  const { visible, transcript } = splitListeningPrompt(prompt);
+  assert.equal(visible, "【N4 聴解 問題2｜理由】\n\n男の人はどうして犬を飼っていませんか。");
+  assert.ok(transcript.startsWith("（ナレーター）"));
+  assert.ok(transcript.includes("男「アパートがだめなんです。」"));
+
+  const scene = "【問題3】\n［場面］駅。\n前の人がかばんを落としました。何と言いますか。";
+  assert.deepEqual(splitListeningPrompt(scene), { visible: scene, transcript: "" });
 });

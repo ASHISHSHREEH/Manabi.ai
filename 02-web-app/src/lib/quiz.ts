@@ -70,3 +70,26 @@ export function prepareSessionQuestions(
 ): SessionQuestion[] {
   return questions.map((q) => shuffleQuestionChoices(q, randomFn));
 }
+
+// A spoken line in a listening transcript: （ナレーター）… or a short speaker label then 「.
+const SPOKEN_LINE_RE = /^(（ナレーター）|[^\s「」【】［］]{1,8}「)/;
+
+/**
+ * Split a listening prompt into what the student may read while listening (`visible`:
+ * the title, any ［場面］ scene line, and the final question) and the spoken dialogue
+ * (`transcript`). Used only when audio exists: showing the dialogue as text would turn
+ * a listening question into a reading one.
+ */
+export function splitListeningPrompt(prompt: string): {
+  visible: string;
+  transcript: string;
+} {
+  const lines = prompt.split("\n");
+  const spoken = lines.filter((l) => SPOKEN_LINE_RE.test(l.trim()));
+  const visible = lines
+    .filter((l) => !SPOKEN_LINE_RE.test(l.trim()))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return { visible, transcript: spoken.join("\n") };
+}
