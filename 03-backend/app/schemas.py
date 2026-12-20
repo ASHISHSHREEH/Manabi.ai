@@ -278,8 +278,12 @@ class AuthMeResponse(BaseModel):
 
 
 class RecordAnswerRequest(BaseModel):
-    question_id: str
-    is_correct: bool
+    question_id: str = Field(..., max_length=64)
+    # The option the student picked. When present the SERVER grades it and `is_correct`
+    # is ignored. Omit it only for self-rated reviews (flashcard "I knew it / I didn't"),
+    # where the student's own rating is the whole point.
+    selected_option_id: str | None = Field(default=None, max_length=64)
+    is_correct: bool = False
     date_key: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 

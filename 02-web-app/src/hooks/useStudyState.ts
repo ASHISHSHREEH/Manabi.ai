@@ -181,7 +181,11 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     setGuestConfirmed(true);
   }
 
-  function recordAnswer(questionId: string, isCorrect: boolean) {
+  function recordAnswer(
+    questionId: string,
+    isCorrect: boolean,
+    selectedOptionId: string | null = null
+  ) {
     const dateKey = getLocalDateKey();
 
     // Update immediate React memory for both Guest & Registered modes
@@ -217,6 +221,7 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
       const seq = ++mutationSeqRef.current;
       void recordStudentAnswerApi({
         question_id: questionId,
+        ...(selectedOptionId ? { selected_option_id: selectedOptionId } : {}),
         is_correct: isCorrect,
         date_key: dateKey,
       })

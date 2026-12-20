@@ -18,7 +18,11 @@ interface QuizRunnerProps {
   progress: ProgressMap;
   backLabel: string;
   onBack: () => void;
-  onRecordAnswer: (questionId: string, isCorrect: boolean) => void;
+  onRecordAnswer: (
+    questionId: string,
+    isCorrect: boolean,
+    selectedOptionId?: string | null
+  ) => void;
 }
 
 export function QuizRunner({
@@ -86,7 +90,7 @@ export function QuizRunner({
       const grade = await gradePracticeAnswer(qid, optionId);
       setPickedOptionId((prev) => ({ ...prev, [currentIndex]: optionId }));
       setGrades((prev) => ({ ...prev, [currentIndex]: grade }));
-      onRecordAnswer(qid, grade.is_correct);
+      onRecordAnswer(qid, grade.is_correct, optionId);
     } catch (err) {
       setGradeError(
         err instanceof Error ? err.message : "Could not check your answer. Try again."

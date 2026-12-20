@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from app.database import get_db
 from app.models import (
@@ -81,11 +81,33 @@ def record_student_answer(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentProgressSnapshotResponse:
-    question = db.get(Question, payload.question_id)
+    question = db.scalar(
+        select(Question)
+        .options(selectinload(Question.options))
+        .where(Question.id == payload.question_id)
+    )
     if question is None:
         raise HTTPException(status_code=404, detail="Question not found")
 
     now = utcnow()
+    # date_key is the student's local calendar day. Allow the timezone spread (+/- 1 day
+    # around server UTC, plus a day of slack) but refuse dates that would fake streaks.
+    try:
+        answered_on = date.fromisoformat(payload.date_key)
+    except ValueError:
+        raise HTTPException(status_code=422, detail="date_key is not a real date")
+    if abs((answered_on - now.date()).days) > 2:
+        raise HTTPException(status_code=422, detail="date_key must be today's date")
+
+    # The server, not the browser, decides correctness whenever a choice was made.
+    if payload.selected_option_id is not None:
+        picked = next((o for o in question.options if o.id == payload.selected_option_id), None)
+        if picked is None:
+            raise HTTPException(status_code=400, detail="Selected option does not belong to this question")
+        is_correct = bool(picked.is_correct)
+    else:
+        # Self-rated review (flashcards): the student's own rating, same power the UI gives.
+        is_correct = payload.is_correct
     qp = db.scalar(
         select(StudentQuestionProgress).where(
             StudentQuestionProgress.user_id == current_user.id,
@@ -98,17 +120,17 @@ def record_student_answer(
                 user_id=current_user.id,
                 question_id=question.id,
                 times_seen=1,
-                times_correct=1 if payload.is_correct else 0,
+                times_correct=1 if is_correct else 0,
                 last_seen=payload.date_key,
-                last_correct=payload.is_correct,
+                last_correct=is_correct,
                 updated_at=now,
             )
         )
     else:
         qp.times_seen += 1
-        qp.times_correct += 1 if payload.is_correct else 0
+        qp.times_correct += 1 if is_correct else 0
         qp.last_seen = payload.date_key
-        qp.last_correct = payload.is_correct
+        qp.last_correct = is_correct
         qp.updated_at = now
 
     da = db.scalar(
@@ -123,13 +145,13 @@ def record_student_answer(
                 user_id=current_user.id,
                 date_key=payload.date_key,
                 answered=1,
-                correct=1 if payload.is_correct else 0,
+                correct=1 if is_correct else 0,
                 updated_at=now,
             )
         )
     else:
         da.answered += 1
-        da.correct += 1 if payload.is_correct else 0
+        da.correct += 1 if is_correct else 0
         da.updated_at = now
 
     # Keep MistakeBank & LearningProgress updated for AI Tutor & analytics
@@ -139,7 +161,7 @@ def record_student_answer(
             MistakeBank.question_id == question.id,
         )
     )
-    if not payload.is_correct:
+    if not is_correct:
         if mistake is None:
             db.add(
                 MistakeBank(
@@ -176,14 +198,14 @@ def record_student_answer(
                 exam_code=question.exam_code,
                 section=question.section,
                 attempts_count=1,
-                correct_count=1 if payload.is_correct else 0,
-                accuracy_pct=100.0 if payload.is_correct else 0.0,
+                correct_count=1 if is_correct else 0,
+                accuracy_pct=100.0 if is_correct else 0.0,
                 updated_at=now,
             )
         )
     else:
         lp.attempts_count += 1
-        lp.correct_count += 1 if payload.is_correct else 0
+        lp.correct_count += 1 if is_correct else 0
         lp.accuracy_pct = round((lp.correct_count / lp.attempts_count) * 100, 1)
         lp.updated_at = now
 

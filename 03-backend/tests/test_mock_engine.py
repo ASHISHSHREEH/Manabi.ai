@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -14,6 +15,8 @@ sys.path.insert(0, str(BACKEND_ROOT))
 from app.database import Base, get_db
 from app.main import app
 from app.services.seeder import bootstrap_database
+
+TODAY = datetime.now(timezone.utc).date().isoformat()
 
 
 @pytest.fixture()
@@ -71,7 +74,7 @@ def test_public_endpoints_work_for_guest_and_protected_routes_reject_guest(clien
     assert me.json() == {"authenticated": False, "user": None}
 
     # Guests cannot persist answers, create DB mock attempts, or read student data
-    assert client.post("/api/v1/progress/answer", json={"question_id": "JFT-001", "is_correct": True, "date_key": "2026-12-02"}).status_code == 401
+    assert client.post("/api/v1/progress/answer", json={"question_id": "JFT-001", "is_correct": True, "date_key": TODAY}).status_code == 401
     assert client.post("/api/v1/attempts", json={"exam_code": "JFT", "mode": "section", "section": "grammar"}).status_code == 401
     assert client.get("/api/v1/mistakes").status_code == 401
     assert client.get("/api/v1/progress/me").status_code == 401
@@ -84,13 +87,13 @@ def test_auth_persistence_and_cross_student_isolation(client: TestClient):
     ans = client.post(
         "/api/v1/progress/answer",
         headers=headers_a,
-        json={"question_id": "N2-001", "is_correct": False, "date_key": "2026-12-02"},
+        json={"question_id": "N2-001", "is_correct": False, "date_key": TODAY},
     )
     assert ans.status_code == 200
     snap_a = ans.json()
     assert snap_a["progress"]["N2-001"]["times_seen"] == 1
     assert snap_a["progress"]["N2-001"]["last_correct"] is False
-    assert snap_a["daily_activity"]["2026-12-02"]["answered"] == 1
+    assert snap_a["daily_activity"][TODAY]["answered"] == 1
 
     # Logout revokes session token immediately
     assert client.post("/api/v1/auth/logout", headers=headers_a).status_code == 200
