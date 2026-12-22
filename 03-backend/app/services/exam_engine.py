@@ -226,7 +226,9 @@ def start_attempt(
     snapshot: list[dict] = []
     for q in selected:
         opt_ids = [o.id for o in q.options]
-        rand.shuffle(opt_ids)
+        # Listening audio reads the choices out by number, so their order is fixed.
+        if q.section != "listening":
+            rand.shuffle(opt_ids)
         snapshot.append({"question_id": q.id, "option_order": opt_ids})
 
     now = datetime.now(timezone.utc)

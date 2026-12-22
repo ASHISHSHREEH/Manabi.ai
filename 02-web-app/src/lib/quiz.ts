@@ -41,6 +41,7 @@ export function filterQuestions(
 
 /**
  * Shuffle a question's choices (Fisher-Yates) so positions vary every session.
+ * Listening choices keep their original order: the audio reads them out by number.
  * Correctness is intentionally NOT computed here — it is resolved per answer by the
  * backend grade endpoint, keyed by `optionId`.
  */
@@ -55,15 +56,17 @@ export function shuffleQuestionChoices(
     originalIndex: idx,
   }));
 
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(randomFn() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
+  if (question.section.toLowerCase() !== "listening") {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(randomFn() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
   }
 
   return { question, choices: items };
 }
 
-/** Prepare a quiz session with freshly shuffled choices for every question. */
+/** Prepare a quiz session with freshly shuffled choices (listening keeps its order). */
 export function prepareSessionQuestions(
   questions: Question[],
   randomFn: () => number = Math.random
