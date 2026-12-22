@@ -280,3 +280,24 @@ def test_jlpt_full_mock_checks_sectional_cutoff(client: TestClient):
     assert res["scoring_model"] == "jlpt_180"
     assert res["passed"] is False
     assert all(sec["section_passed"] is False for sec in res["section_scores"])
+
+
+def test_mock_keeps_listening_choice_order_but_shuffles_other_sections(client: TestClient):
+    headers = _register_and_headers(client, "listener@manabi.jp", "Listener")
+
+    def orders(section: str) -> list[list[int]]:
+        resp = client.post(
+            "/api/v1/attempts",
+            headers=headers,
+            json={"exam_code": "N4", "mode": "section", "section": section},
+        )
+        assert resp.status_code == 201
+        return [
+            [int(o["id"].rsplit("::opt-", 1)[1]) for o in q["options"]]
+            for q in resp.json()["questions"]
+        ]
+
+    # The audio reads listening choices out by number, so the screen must match it.
+    listening = orders("listening")
+    assert listening and all(order == sorted(order) for order in listening)
+    assert any(order != sorted(order) for order in orders("grammar"))

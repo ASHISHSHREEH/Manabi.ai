@@ -62,6 +62,14 @@ test("prepareSessionQuestions shuffles choice order while keeping stable, answer
   assert.deepEqual(indices, [0, 1, 2, 3]);
 });
 
+test("prepareSessionQuestions keeps listening choices in the order the audio reads them", () => {
+  const listening: Question = { ...sampleQuestion, id: "L01", section: "listening" };
+  // randomFn 0 always moves choices, so an unshuffled result is not luck.
+  const [heard, read] = prepareSessionQuestions([listening, sampleQuestion], () => 0);
+  assert.deepEqual(heard.choices.map((c) => c.originalIndex), [0, 1, 2, 3]);
+  assert.notDeepEqual(read.choices.map((c) => c.originalIndex), [0, 1, 2, 3]);
+});
+
 test("splitListeningPrompt hides the spoken dialogue but keeps title, scene and question", () => {
   const prompt =
     "【N4 聴解 問題2｜理由】\n（ナレーター）女の人と男の人が話しています。\n女「飼わないんですか。」\n男「アパートがだめなんです。」\n\n男の人はどうして犬を飼っていませんか。";
