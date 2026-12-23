@@ -97,10 +97,24 @@ export function splitListeningPrompt(prompt: string): {
   return { visible, transcript: spoken.join("\n") };
 }
 
+/**
+ * The part of an unanswered N1/N2 listening prompt that would give the answer away in the
+ * real exam. The topic after ｜ is never printed there, and in 概要理解 and 統合理解 the
+ * question is only heard after the talk, so before answering just the task label remains. Other levels, and
+ * other tasks' questions, are returned unchanged.
+ */
+export function hideListeningSpoilers(visible: string): string {
+  const [title, ...rest] = visible.split("\n");
+  if (!/N[12] 聴解/.test(title)) return visible;
+  const label = title.replace(/｜[^】]*/, "");
+  return /概要理解|統合理解/.test(title) ? label : [label, ...rest].join("\n");
+}
+
 // JLPT listening tasks whose choices are only read aloud, never printed in the booklet.
 // Matched by task name because the 問題 number differs by level: N4 has 発話表現 as 問題3 and
-// 即時応答 as 問題4, while N2 has 概要理解 as 問題3.
-const SPOKEN_CHOICES_RE = /聴解.*(発話表現|概要理解|即時応答)/;
+// 即時応答 as 問題4, while N2 has 概要理解 as 問題3. 統合理解 prints its choices only for the last
+// item, whose two questions are labelled 質問1 and 質問2.
+const SPOKEN_CHOICES_RE = /聴解.*(発話表現|概要理解|即時応答|統合理解(?! 質問))/;
 
 /**
  * True when a question's choices are heard in its audio and must stay hidden (numbers
