@@ -641,7 +641,7 @@
    },
    {
     "old": "天気の情報を交換する役割",
-    "new": "天気や週末の予定などの情報を交換する役割",
+    "new": "天気や週末の予定を、仕事の前に確認する役割",
     "old_explanation": "Just a topic example.",
     "new_explanation": "Just a topic example."
    },
