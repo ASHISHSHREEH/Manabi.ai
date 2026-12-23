@@ -40,6 +40,10 @@ def test_resolve_audio_url(monkeypatch):
     assert resolve_audio_url("https://cdn.example.com/a.mp3") == "https://cdn.example.com/a.mp3"
     monkeypatch.setenv("AUDIO_BASE_URL", "https://audio.example.com/n4/")
     assert resolve_audio_url("N4-L01.mp3") == "https://audio.example.com/n4/N4-L01.mp3"
+    # One base URL serves every level: the level folder follows the file name.
+    assert resolve_audio_url("N2-L01.mp3") == "https://audio.example.com/n2/N2-L01.mp3"
+    monkeypatch.setenv("AUDIO_BASE_URL", "https://audio.example.com/files")
+    assert resolve_audio_url("N2-L01.mp3") == "https://audio.example.com/files/N2-L01.mp3"
 
 
 def test_seeder_stores_audio_and_backfills_existing(tmp_path):

@@ -27,6 +27,7 @@ import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/anal
 import { useI18n } from "@/lib/i18n";
 import {
   hasSpokenOnlyChoices,
+  hideListeningSpoilers,
   optionIdFor,
   splitListeningPrompt,
   stripChoiceLabel,
@@ -1163,7 +1164,7 @@ export function StudyHub({
             <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
               {renderFormattedPrompt(
                 hideFlashcardText
-                  ? splitListeningPrompt(flashcardPrompt).visible
+                  ? hideListeningSpoilers(splitListeningPrompt(flashcardPrompt).visible)
                   : flashcardPrompt
               )}
             </p>
