@@ -96,3 +96,17 @@ export function splitListeningPrompt(prompt: string): {
     .trim();
   return { visible, transcript: spoken.join("\n") };
 }
+
+// JLPT listening tasks whose choices are only read aloud, never printed in the booklet.
+// Matched by task name because the 問題 number differs by level: N4 has 発話表現 as 問題3 and
+// 即時応答 as 問題4, while N2 has 概要理解 as 問題3.
+const SPOKEN_CHOICES_RE = /聴解.*(発話表現|概要理解|即時応答)/;
+
+/**
+ * True when a question's choices are heard in its audio and must stay hidden (numbers
+ * only) until the student answers. Without audio the text is the only way to know the
+ * choices, so they are always shown.
+ */
+export function hasSpokenOnlyChoices(prompt: string, audioUrl?: string | null): boolean {
+  return Boolean(audioUrl) && SPOKEN_CHOICES_RE.test(prompt.split("\n")[0]);
+}
