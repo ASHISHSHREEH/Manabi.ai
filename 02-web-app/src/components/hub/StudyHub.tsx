@@ -31,7 +31,9 @@ import {
   splitListeningPrompt,
   stripChoiceLabel,
 } from "@/lib/quiz";
+import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ScenePicture } from "@/components/ui/ScenePicture";
 import { getFlashcardTaskKey } from "@/lib/flashcards";
 import { fetchPracticeSession, gradePracticeAnswer } from "@/lib/practiceApi";
 import type {
@@ -365,6 +367,11 @@ export function StudyHub({
   const flashcardIsSpoken =
     activeFlashcard !== undefined &&
     hasSpokenOnlyChoices(activeFlashcard.question, activeFlashcard.audio_url);
+  const flashcardPicture = activeFlashcard
+    ? getScenePicture(activeFlashcard.id, activeFlashcard.question)
+    : null;
+  const flashcardPrompt =
+    flashcardPicture?.promptWithoutScene ?? activeFlashcard?.question ?? "";
   const hideFlashcardText =
     flashcardIsSpoken && !flashcardFlipped && flashcardPickedIdx === null;
 
@@ -1151,12 +1158,13 @@ export function StudyHub({
             </p>
 
             {flashcardIsSpoken && <QuestionAudio src={activeFlashcard.audio_url} />}
+            <ScenePicture picture={flashcardPicture} />
 
             <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
               {renderFormattedPrompt(
                 hideFlashcardText
-                  ? splitListeningPrompt(activeFlashcard.question).visible
-                  : activeFlashcard.question
+                  ? splitListeningPrompt(flashcardPrompt).visible
+                  : flashcardPrompt
               )}
             </p>
 
