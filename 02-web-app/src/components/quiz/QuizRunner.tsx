@@ -11,7 +11,9 @@ import {
 import { gradePracticeAnswer } from "@/lib/practiceApi";
 import type { PracticeGrade, ProgressMap, Question } from "@/types/question";
 import { Card } from "@/components/ui/Card";
+import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ScenePicture } from "@/components/ui/ScenePicture";
 import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface QuizRunnerProps {
@@ -67,6 +69,9 @@ export function QuizRunner({
     !hasAnswered &&
     currentQuestion !== undefined &&
     hasSpokenOnlyChoices(currentQuestion.question, currentQuestion.audio_url);
+  const scenePicture = currentQuestion
+    ? getScenePicture(currentQuestion.id, currentQuestion.question)
+    : null;
 
   const gradeByOptionId = useMemo(() => {
     const map = new Map<string, PracticeGrade["options"][number]>();
@@ -194,8 +199,9 @@ export function QuizRunner({
         <div className="flex flex-col gap-4">
           <Card className="p-5">
             <QuestionAudio src={currentQuestion.audio_url} />
+            <ScenePicture picture={scenePicture} />
             <ListeningPrompt
-              prompt={currentQuestion.question}
+              prompt={scenePicture?.promptWithoutScene ?? currentQuestion.question}
               audioUrl={currentQuestion.audio_url}
               revealTranscript={hasAnswered}
               className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl"

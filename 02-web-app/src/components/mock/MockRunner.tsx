@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import type { MockAttemptState } from "@/types/question";
 import { hasSpokenOnlyChoices } from "@/lib/quiz";
+import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ScenePicture } from "@/components/ui/ScenePicture";
 import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface MockRunnerProps {
@@ -186,6 +188,7 @@ export function MockRunner({
   // Hidden for the whole exam, even after a pick: the student can still change the answer.
   // The results review shows the text.
   const hideChoiceText = hasSpokenOnlyChoices(currentQ.prompt, currentQ.audio_url);
+  const scenePicture = getScenePicture(currentQ.question_id, currentQ.prompt);
 
   const timerUrgent = remainingSec <= 60;
   const timerWarning = remainingSec <= 300 && !timerUrgent;
@@ -293,8 +296,9 @@ export function MockRunner({
           </div>
 
           <QuestionAudio src={currentQ.audio_url} />
+          <ScenePicture picture={scenePicture} />
           <ListeningPrompt
-            prompt={currentQ.prompt}
+            prompt={scenePicture?.promptWithoutScene ?? currentQ.prompt}
             audioUrl={currentQ.audio_url}
             revealTranscript={false}
             className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl"
