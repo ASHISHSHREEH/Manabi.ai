@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, RotateCcw } from "lucide-react";
 import {
+  hasSpokenOnlyChoices,
   prepareSessionQuestions,
   shuffleQuestionChoices,
   type SessionQuestion,
@@ -62,6 +63,10 @@ export function QuizRunner({
   const currentGrade = grades[currentIndex];
   const hasAnswered = currentGrade !== undefined;
   const pickedId = pickedOptionId[currentIndex];
+  const hideChoiceText =
+    !hasAnswered &&
+    currentQuestion !== undefined &&
+    hasSpokenOnlyChoices(currentQuestion.question, currentQuestion.audio_url);
 
   const gradeByOptionId = useMemo(() => {
     const map = new Map<string, PracticeGrade["options"][number]>();
@@ -226,13 +231,16 @@ export function QuizRunner({
                   key={choice.optionId}
                   type="button"
                   disabled={hasAnswered || grading}
+                  aria-label={hideChoiceText ? `Choice ${idx + 1}` : undefined}
                   onClick={() => handleSelectChoice(choice.optionId)}
                   className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition disabled:cursor-not-allowed sm:text-base ${style}`}
                 >
                   <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
                     {idx + 1}
                   </span>
-                  <span className="jp-text">{choice.displayText}</span>
+                  {!hideChoiceText && (
+                    <span className="jp-text">{choice.displayText}</span>
+                  )}
                 </button>
               );
             })}

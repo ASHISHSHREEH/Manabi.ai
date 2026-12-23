@@ -13,6 +13,7 @@ import {
   X,
 } from "lucide-react";
 import type { MockAttemptState } from "@/types/question";
+import { hasSpokenOnlyChoices } from "@/lib/quiz";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
 import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
@@ -182,6 +183,10 @@ export function MockRunner({
 
   if (!currentQ) return null;
 
+  // Hidden for the whole exam, even after a pick: the student can still change the answer.
+  // The results review shows the text.
+  const hideChoiceText = hasSpokenOnlyChoices(currentQ.prompt, currentQ.audio_url);
+
   const timerUrgent = remainingSec <= 60;
   const timerWarning = remainingSec <= 300 && !timerUrgent;
 
@@ -302,6 +307,8 @@ export function MockRunner({
                 <button
                   key={opt.id}
                   type="button"
+                  aria-label={hideChoiceText ? `Choice ${idx + 1}` : undefined}
+                  aria-pressed={selected}
                   onClick={() =>
                     void persistCurrentChange(opt.id, currentQ.marked_for_review)
                   }
@@ -320,9 +327,11 @@ export function MockRunner({
                   >
                     {idx + 1}
                   </span>
-                  <span className="jp-text text-[15px] font-medium text-slate-900">
-                    {opt.text}
-                  </span>
+                  {!hideChoiceText && (
+                    <span className="jp-text text-[15px] font-medium text-slate-900">
+                      {opt.text}
+                    </span>
+                  )}
                 </button>
               );
             })}

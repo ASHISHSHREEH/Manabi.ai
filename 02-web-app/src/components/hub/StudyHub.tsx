@@ -25,7 +25,13 @@ import { useCollapsed } from "@/lib/useCollapsed";
 import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
-import { optionIdFor, stripChoiceLabel } from "@/lib/quiz";
+import {
+  hasSpokenOnlyChoices,
+  optionIdFor,
+  splitListeningPrompt,
+  stripChoiceLabel,
+} from "@/lib/quiz";
+import { QuestionAudio } from "@/components/ui/QuestionAudio";
 import { getFlashcardTaskKey } from "@/lib/flashcards";
 import { fetchPracticeSession, gradePracticeAnswer } from "@/lib/practiceApi";
 import type {
@@ -353,6 +359,14 @@ export function StudyHub({
     flashcardDeck.length > 0
       ? flashcardDeck[flashcardIdx % flashcardDeck.length]
       : undefined;
+
+  // Listening cards whose choices are only read aloud: play the audio, and keep the
+  // dialogue and choice text hidden until the card is answered or flipped.
+  const flashcardIsSpoken =
+    activeFlashcard !== undefined &&
+    hasSpokenOnlyChoices(activeFlashcard.question, activeFlashcard.audio_url);
+  const hideFlashcardText =
+    flashcardIsSpoken && !flashcardFlipped && flashcardPickedIdx === null;
 
   // Reset the fetched answer key whenever the active flashcard changes.
   useEffect(() => {
@@ -1136,8 +1150,14 @@ export function StudyHub({
               {t(getFlashcardTaskKey(activeFlashcard))}
             </p>
 
+            {flashcardIsSpoken && <QuestionAudio src={activeFlashcard.audio_url} />}
+
             <p className="jp-text m-0 whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl">
-              {renderFormattedPrompt(activeFlashcard.question)}
+              {renderFormattedPrompt(
+                hideFlashcardText
+                  ? splitListeningPrompt(activeFlashcard.question).visible
+                  : activeFlashcard.question
+              )}
             </p>
 
             {/* Quick self-check options directly on the flashcard */}
@@ -1167,13 +1187,14 @@ export function StudyHub({
                     key={`${activeFlashcard.id}-opt-${cIdx}`}
                     type="button"
                     disabled={flashcardPickedIdx !== null}
+                    aria-label={hideFlashcardText ? `Choice ${cIdx + 1}` : undefined}
                     onClick={() => handleSelectFlashcardOption(cIdx)}
                     className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition-colors disabled:cursor-default ${btnStyle}`}
                   >
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-semibold opacity-75">
                       {cIdx + 1}
                     </span>
-                    <span className="jp-text">{label}</span>
+                    {!hideFlashcardText && <span className="jp-text">{label}</span>}
                   </button>
                 );
               })}

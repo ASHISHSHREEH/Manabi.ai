@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   filterQuestions,
+  hasSpokenOnlyChoices,
   optionIdFor,
   prepareSessionQuestions,
   splitListeningPrompt,
@@ -80,4 +81,15 @@ test("splitListeningPrompt hides the spoken dialogue but keeps title, scene and 
 
   const scene = "【問題3】\n［場面］駅。\n前の人がかばんを落としました。何と言いますか。";
   assert.deepEqual(splitListeningPrompt(scene), { visible: scene, transcript: "" });
+});
+
+test("hasSpokenOnlyChoices hides choices only for tasks whose choices are read aloud", () => {
+  const audio = "https://example.com/a.mp3";
+  assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題3 発話表現｜お会計】\n［場面］店。", audio), true);
+  assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題4 即時応答｜さそい】\n男「…」", audio), true);
+  assert.equal(hasSpokenOnlyChoices("【N2 聴解 問題3 概要理解｜眠れない人へ】", audio), true);
+  assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題1 課題理解｜会議の準備】", audio), false);
+  assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題2 ポイント理解｜夏休み】", audio), false);
+  // No audio: the printed text is the only source of the choices.
+  assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題4 即時応答｜さそい】", null), false);
 });
