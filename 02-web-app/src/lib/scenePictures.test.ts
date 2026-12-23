@@ -32,6 +32,8 @@ test("every registered picture has a file, and every file is registered", () => 
     .map((p) => p.src);
   assert.ok(shown.length > 0);
   for (const src of shown) assert.ok(existsSync(new URL(`.${src}`, `${PUBLIC}/`)), src);
-  const files = readdirSync(new URL("./images/n4", `${PUBLIC}/`)).map((f) => `/images/n4/${f}`);
+  const files = readdirSync(new URL("./images", `${PUBLIC}/`)).flatMap((level) =>
+    readdirSync(new URL(`./images/${level}`, `${PUBLIC}/`)).map((f) => `/images/${level}/${f}`)
+  );
   assert.deepEqual(files.sort(), [...shown].sort());
 });

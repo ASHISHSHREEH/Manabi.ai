@@ -98,14 +98,14 @@ export function splitListeningPrompt(prompt: string): {
 }
 
 /**
- * The part of an unanswered N1/N2 listening prompt that would give the answer away in the
+ * The part of an unanswered N1/N2/N3 listening prompt that would give the answer away in the
  * real exam. The topic after ｜ is never printed there, and in 概要理解 and 統合理解 the
  * question is only heard after the talk, so before answering just the task label remains. Other levels, and
  * other tasks' questions, are returned unchanged.
  */
 export function hideListeningSpoilers(visible: string): string {
   const [title, ...rest] = visible.split("\n");
-  if (!/N[12] 聴解/.test(title)) return visible;
+  if (!/N[123] 聴解/.test(title)) return visible;
   const label = title.replace(/｜[^】]*/, "");
   return /概要理解|統合理解/.test(title) ? label : [label, ...rest].join("\n");
 }
