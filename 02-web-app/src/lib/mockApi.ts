@@ -1,4 +1,5 @@
 import { API_BASE } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
 import { loadAuthToken } from "@/lib/storage";
 import type {
   ExamCatalogItem,
@@ -28,11 +29,8 @@ interface InMemoryAttemptBundle {
 const guestAttemptStore = new Map<string, InMemoryAttemptBundle>();
 
 
-// A read that is allowed to fail fast and fall back to a guest/empty view can use a
-// short timeout. Anything that creates or grades an attempt must tolerate a cold-
-// starting backend (Render free tiers can take tens of seconds to wake), so it gets a
-// much longer budget — timing those out at 3s is what surfaced as the opaque
-// "signal is aborted without reason" DOMException when starting a mock.
+// Counted from when the request is sent: waiting for a sleeping backend happens first, in
+// backendFetch. Calls that create or grade an attempt do more work and get longer.
 const DEFAULT_TIMEOUT_MS = 20_000;
 
 async function apiFetch<T>(
@@ -41,14 +39,9 @@ async function apiFetch<T>(
   opts?: { timeoutMs?: number }
 ): Promise<T> {
   const token = loadAuthToken();
-  const controller = new AbortController();
-  let timedOut = false;
-  const timeout = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS);
-  try {
-    const res = await fetch(`${API_BASE}${path}`, {
+  const res = await backendFetch(
+    path,
+    {
       ...init,
       credentials: "include",
       headers: {
@@ -56,24 +49,14 @@ async function apiFetch<T>(
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(init?.headers ?? {}),
       },
-      signal: controller.signal,
-    });
-    if (!res.ok) {
-      const msg = await res.text();
-      throw new Error(msg || `API error ${res.status}`);
-    }
-    return (await res.json()) as T;
-  } catch (err) {
-    // Turn the raw abort into something a student can act on.
-    if (timedOut || (err instanceof DOMException && err.name === "AbortError")) {
-      throw new Error(
-        "The server took too long to respond — it may be waking up from sleep. Please try again in a moment."
-      );
-    }
-    throw err;
-  } finally {
-    clearTimeout(timeout);
+    },
+    opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS
+  );
+  if (!res.ok) {
+    const msg = await res.text();
+    throw new Error(msg || `API error ${res.status}`);
   }
+  return (await res.json()) as T;
 }
 
 export async function fetchExamCatalog(): Promise<{
@@ -86,8 +69,7 @@ export async function fetchExamCatalog(): Promise<{
     const exams = await apiFetch<ExamCatalogItem[]>(
       "/api/v1/exams",
       undefined,
-      // Patient enough to survive a cold start, but still bounded so the lobby isn't
-      // stuck indefinitely before falling back.
+      // Bounded so the lobby isn't stuck indefinitely before falling back.
       { timeoutMs: 12_000 }
     );
     return { mode: "fastapi", exams };
@@ -128,8 +110,8 @@ export async function startMockAttempt(
       method: "POST",
       body: JSON.stringify(params),
     },
-    // Creating an attempt builds the question set server-side and may hit a sleeping
-    // backend — give it room so it doesn't abort mid-start.
+    // Creating an attempt builds the question set server-side — give it room so it
+    // doesn't abort mid-start.
     { timeoutMs: 45_000 }
   );
   return { backend: "fastapi", attempt };

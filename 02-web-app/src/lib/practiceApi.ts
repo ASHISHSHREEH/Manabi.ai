@@ -1,4 +1,4 @@
-import { API_BASE } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
 import { loadAuthToken } from "@/lib/storage";
 import type { PracticeGrade, Question, QuestionMeta } from "@/types/question";
 
@@ -25,7 +25,7 @@ async function practiceFetch<T>(
   extraHeaders: Record<string, string> = {}
 ): Promise<T> {
   const token = loadAuthToken();
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await backendFetch(path, {
     method,
     credentials: "include",
     headers: {

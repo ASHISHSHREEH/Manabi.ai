@@ -1,4 +1,4 @@
-import { API_BASE } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
 import { loadAuthToken } from "@/lib/storage";
 
 // Student-facing announcement shape — mirrors the backend PublicAnnouncement (answer-free:
@@ -38,7 +38,7 @@ export function featureEnabled(cfg: PublicConfig, key: string): boolean {
 
 export async function fetchPublicConfig(): Promise<PublicConfig> {
   try {
-    const res = await fetch(`${API_BASE}/api/v1/content/config`, {
+    const res = await backendFetch("/api/v1/content/config", {
       credentials: "include",
     });
     if (!res.ok) return DEFAULT_PUBLIC_CONFIG;
@@ -51,7 +51,7 @@ export async function fetchPublicConfig(): Promise<PublicConfig> {
 export async function fetchActiveAnnouncements(): Promise<PublicAnnouncement[]> {
   const token = loadAuthToken();
   try {
-    const res = await fetch(`${API_BASE}/api/v1/content/announcements`, {
+    const res = await backendFetch("/api/v1/content/announcements", {
       credentials: "include",
       headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });

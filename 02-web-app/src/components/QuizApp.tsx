@@ -9,6 +9,7 @@ import { MobileBottomNav, TopNav } from "@/components/layout/TopNav";
 import { MockExamView } from "@/components/mock/MockExamView";
 import { QuizRunner } from "@/components/quiz/QuizRunner";
 import { StatsView } from "@/components/stats/StatsView";
+import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 import { useStudyState } from "@/hooks/useStudyState";
 import { I18nProvider } from "@/lib/i18n";
 import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
@@ -340,6 +341,11 @@ export default function QuizApp() {
           />
         )}
       </main>
+
+      {/* The sign-in window covers the page, so it shows its own copy. */}
+      {!authModalOpen && (
+        <ServerWakeNotice className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md shadow-lg md:bottom-6" />
+      )}
 
       {authModalOpen && (
         <AuthModal

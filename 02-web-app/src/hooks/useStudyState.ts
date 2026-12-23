@@ -25,7 +25,6 @@ import {
   DEFAULT_GUEST_NAME,
   DEFAULT_STUDY_STATE,
   getLocalDateKey,
-  saveAuthToken,
 } from "@/lib/storage";
 import type {
   AuthMode,
@@ -90,7 +89,6 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
       const me = await fetchCurrentUser();
       if (cancelled || gen !== sessionGenRef.current) return;
       if (!me.authenticated || !me.user) {
-        saveAuthToken(null);
         setUser(null);
         setAuthMode("guest");
         setProgress({});

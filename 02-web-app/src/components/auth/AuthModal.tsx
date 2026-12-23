@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { BookOpenCheck, ShieldCheck, UserCheck, X } from "lucide-react";
+import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 
 export type AuthModalTab = "login" | "signup";
 
@@ -179,6 +180,8 @@ export function AuthModal({
                 className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 focus:border-brand focus:outline-none"
               />
             </div>
+
+            <ServerWakeNotice />
 
             {errorMsg && (
               <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">

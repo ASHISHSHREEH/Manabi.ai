@@ -1,4 +1,4 @@
-import { API_BASE, API_BASE_HINT } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
 import { loadAuthToken, saveAuthToken } from "@/lib/storage";
 import type {
   AuthUser,
@@ -29,24 +29,15 @@ async function authFetch<T>(
   tokenOverride?: string | null
 ): Promise<T> {
   const token = tokenOverride !== undefined ? tokenOverride : loadAuthToken();
-  let res: Response;
-  try {
-    res = await fetch(`${API_BASE}${path}`, {
-      ...init,
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(init.headers ?? {}),
-      },
-    });
-  } catch {
-    // fetch only rejects on network-level failure (server down, DNS, CORS block).
-    // Surface an actionable message instead of the browser's opaque "Failed to fetch".
-    throw new Error(
-      `Can't reach the account server (${API_BASE_HINT}). Make sure the backend is running (npm run dev:all).`
-    );
-  }
+  const res = await backendFetch(path, {
+    ...init,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers ?? {}),
+    },
+  });
 
   if (!res.ok) {
     let message = `Request failed (${res.status})`;
@@ -102,14 +93,19 @@ export async function fetchCurrentUser(): Promise<{
   // The httponly session cookie (sent via credentials: "include") is the source of
   // truth, so always ask the server — a valid cookie keeps the session alive even if
   // the localStorage Bearer token is absent (cleared storage, cross-tab, etc.).
+  const sentToken = loadAuthToken();
   try {
     const res = await authFetch<{ authenticated: boolean; user: AuthUser | null }>(
       "/api/v1/auth/me",
-      { method: "GET" }
+      { method: "GET" },
+      sentToken
     );
-    if (!res.authenticated) saveAuthToken(null);
+    // Only drop the token the server rejected: the student may have logged in (and saved
+    // a new one) while this check was waiting for the server.
+    if (!res.authenticated && loadAuthToken() === sentToken) saveAuthToken(null);
     return res;
   } catch {
+    // No answer is not a "no": keep the token so a reload signs the student back in.
     return { authenticated: false, user: null };
   }
 }
