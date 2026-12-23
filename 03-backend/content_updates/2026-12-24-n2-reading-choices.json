@@ -1,0 +1,1802 @@
+[
+ {
+  "id": "N2-R05",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "子どもの興味に気づき、それを学びにつなげる手伝いをすること",
+    "new": "子どもの興味を、学ぶことにつなげる手伝いをすること",
+    "old_explanation": "Correct: the last sentence states the parent's role.",
+    "new_explanation": "Correct: the last sentence states the parent's role."
+   },
+   {
+    "old": "子どもに勉強するよう、何度も言うこと",
+    "new": "子どもに勉強するよう、何度も言うこと",
+    "old_explanation": "Commanding makes kids study less.",
+    "new_explanation": "Commanding makes kids study less."
+   },
+   {
+    "old": "子どもの勉強に、まったく口を出さないこと",
+    "new": "子どもの勉強に、まったく口を出さないこと",
+    "old_explanation": "では、何も言わなければいいのか…そうでもない rejects this.",
+    "new_explanation": "では、何も言わなければいいのか…そうでもない rejects this."
+   },
+   {
+    "old": "子どもが自分で勉強の計画を立てるまで待つこと",
+    "new": "子どもが自分で勉強の計画を立てられるようになるまで待つこと",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   }
+  ]
+ },
+ {
+  "id": "N2-R09",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "値段が同じなら、量が減っても問題はない",
+    "new": "値段が同じなら、量が少し減っていても客にとって問題はない",
+    "old_explanation": "The author objects to silent shrinking.",
+    "new_explanation": "The author objects to silent shrinking."
+   },
+   {
+    "old": "企業は値段を上げるべきではない",
+    "new": "企業は、事情が苦しくても商品の値段を上げるべきではない",
+    "old_explanation": "The author doesn't argue about raising prices.",
+    "new_explanation": "The author doesn't argue about raising prices."
+   },
+   {
+    "old": "商品の量を減らしたときは、客にはっきり知らせるべきだ",
+    "new": "商品の量を減らしたときは、客にはっきり知らせるべきだ",
+    "old_explanation": "Correct: the closing 〜べきではないか.",
+    "new_explanation": "Correct: the closing 〜べきではないか."
+   },
+   {
+    "old": "客はラベルの内容量を見る必要はない",
+    "new": "客はラベルの内容量を見る必要はない",
+    "old_explanation": "The author does check labels.",
+    "new_explanation": "The author does check labels."
+   }
+  ]
+ },
+ {
+  "id": "N2-R10",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "上司が職場のルールを作ること",
+    "new": "上司が社員の意見を聞かずに、ルールを作ること",
+    "old_explanation": "The rule's content is what's 'obvious', not making rules.",
+    "new_explanation": "The rule's content is what's 'obvious', not making rules."
+   },
+   {
+    "old": "小さな仕事を人に頼まないこと",
+    "new": "小さな仕事を人に頼まないこと",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "忙しいときに、ほかの人を助けること",
+    "new": "忙しいときに、ほかの部署の人の仕事を手伝うこと",
+    "old_explanation": "The rule is about saying thanks, not helping.",
+    "new_explanation": "The rule is about saying thanks, not helping."
+   },
+   {
+    "old": "仕事を手伝ってもらったら、感謝の言葉を言うこと",
+    "new": "仕事を手伝ってもらったら、感謝の言葉を言うこと",
+    "old_explanation": "Correct: the rule described in the previous sentence.",
+    "new_explanation": "Correct: the rule described in the previous sentence."
+   }
+  ]
+ },
+ {
+  "id": "N2-R11",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "上司が手伝うように命令したから",
+    "new": "上司が、ほかの部署の仕事も手伝うように社員に命令したから",
+    "old_explanation": "The rule was about thanks, not ordering help.",
+    "new_explanation": "The rule was about thanks, not ordering help."
+   },
+   {
+    "old": "感謝されたことで、また手伝おうと思う人が増えたから",
+    "new": "感謝されたことで、また手伝おうと思う人が増えたから",
+    "old_explanation": "Correct: 言われた側は…次も手伝おうという気持ちになる.",
+    "new_explanation": "Correct: 言われた側は…次も手伝おうという気持ちになる."
+   },
+   {
+    "old": "仕事の量が減って、時間に余裕ができたから",
+    "new": "仕事の量が減って、ほかの人を手伝う余裕ができたから",
+    "old_explanation": "Workload is mentioned only as a limit, not as reduced.",
+    "new_explanation": "Workload is mentioned only as a limit, not as reduced."
+   },
+   {
+    "old": "手伝わない社員が、ルールで注意されたから",
+    "new": "手伝わない社員が、ルールで注意されたから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   }
+  ]
+ },
+ {
+  "id": "N2-R13",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "図書館の利用者が減ってしまうこと",
+    "new": "改装のあと、図書館の利用者が減ってしまうこと",
+    "old_explanation": "Users actually increased.",
+    "new_explanation": "Users actually increased."
+   },
+   {
+    "old": "教室の講師が見つからないこと",
+    "new": "教室の講師が見つからないこと",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "子どもが図書館に来なくなること",
+    "new": "教室が増えて、子どもが図書館に来なくなること",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "図書館が静かでなくなったり、本が汚れたりすること",
+    "new": "図書館が静かでなくなったり、本が汚れたりすること",
+    "old_explanation": "Correct: the objections in the previous sentence.",
+    "new_explanation": "Correct: the objections in the previous sentence."
+   }
+  ]
+ },
+ {
+  "id": "N2-R15",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "図書館の建物が古くて暗かったから",
+    "new": "図書館の建物が古くて暗かったから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "図書館を利用するのに、お金がかかったから",
+    "new": "本を借りたり教室に参加したりするのに、お金がかかったから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "本を読む習慣がない人には、図書館に行く理由がなかったから",
+    "new": "本を読む習慣がない人には、図書館に行く理由がなかったから",
+    "old_explanation": "Correct: once there were non-book reasons to go, they started borrowing.",
+    "new_explanation": "Correct: once there were non-book reasons to go, they started borrowing."
+   },
+   {
+    "old": "学生やお年寄りが多くて、席がなかったから",
+    "new": "学生やお年寄りがいつも多くて、ゆっくり座れる席がなかったから",
+    "old_explanation": "Not stated as the reason.",
+    "new_explanation": "Not stated as the reason."
+   }
+  ]
+ },
+ {
+  "id": "N2-R16",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "話をそのまま書き写した人のほうが、内容をよく覚えていたこと",
+    "new": "話をそのまま書き写した人のほうが、内容をよく覚えていたこと",
+    "old_explanation": "The opposite of the finding.",
+    "new_explanation": "The opposite of the finding."
+   },
+   {
+    "old": "メモを取らなかった人のほうが、内容をよく覚えていたこと",
+    "new": "メモを取らなかった人のほうが、内容をよく覚えていたこと",
+    "old_explanation": "No such group in the passage.",
+    "new_explanation": "No such group in the passage."
+   },
+   {
+    "old": "多くの人が、聞いたことを全部書こうとすること",
+    "new": "多くの人が、聞いたことを全部書こうとすること",
+    "old_explanation": "That's background, not the finding explained next.",
+    "new_explanation": "That's background, not the finding explained next."
+   },
+   {
+    "old": "要点を自分の言葉でまとめた人のほうが、内容をよく覚えていたこと",
+    "new": "要点を自分の言葉でまとめた人のほうが、よく覚えていたこと",
+    "old_explanation": "Correct: the research result just stated.",
+    "new_explanation": "Correct: the research result just stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R17",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "キーボードで打つと、間違いが多くなるから",
+    "new": "キーボードで速く打つと、間違いが多くなって読みにくいから",
+    "old_explanation": "Typing errors aren't mentioned.",
+    "new_explanation": "Typing errors aren't mentioned."
+   },
+   {
+    "old": "速く書けると、考えずにすべて書き写してしまいやすいから",
+    "new": "速く書けると、考えずにすべて書き写してしまいやすいから",
+    "old_explanation": "Correct: typing everything = no time to judge what matters.",
+    "new_explanation": "Correct: typing everything = no time to judge what matters."
+   },
+   {
+    "old": "パソコンのメモは、後で読み返さないから",
+    "new": "パソコンのメモは、後で読み返さないから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "手で書くほうが、漢字を覚えられるから",
+    "new": "手で書いたほうが、漢字や言葉の使い方まで一緒に覚えられるから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   }
+  ]
+ },
+ {
+  "id": "N2-R18",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "メモはパソコンではなく手で書くべきだ",
+    "new": "メモはパソコンではなく手で書くべきだ",
+    "old_explanation": "道具が何であっても — the tool doesn't matter.",
+    "new_explanation": "道具が何であっても — the tool doesn't matter."
+   },
+   {
+    "old": "話はできるだけ全部メモしたほうがいい",
+    "new": "後で困らないように、話はできるだけ全部メモしたほうがいい",
+    "old_explanation": "The author argues against this.",
+    "new_explanation": "The author argues against this."
+   },
+   {
+    "old": "メモを取るときは、内容を考えながら要点をまとめることが大切だ",
+    "new": "メモは、内容を考えながらまとめることが大切だ",
+    "old_explanation": "Correct: 聞きながら考えるという姿勢.",
+    "new_explanation": "Correct: 聞きながら考えるという姿勢."
+   },
+   {
+    "old": "会議や授業ではメモを取らないほうがよい",
+    "new": "会議や授業ではメモを取らないほうがよい",
+    "old_explanation": "Not suggested.",
+    "new_explanation": "Not suggested."
+   }
+  ]
+ },
+ {
+  "id": "N2-R19",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "安い野菜だけを勧めていた",
+    "new": "値段の安い野菜を選んで、どの客にも同じように勧めていた",
+    "old_explanation": "Price isn't mentioned.",
+    "new_explanation": "Price isn't mentioned."
+   },
+   {
+    "old": "客の話を聞いて、その人に合った野菜を勧めていた",
+    "new": "客の話を聞いて、その人に合った野菜を勧めていた",
+    "old_explanation": "Correct: それを聞きながら…その人に合った野菜を勧めていた.",
+    "new_explanation": "Correct: それを聞きながら…その人に合った野菜を勧めていた."
+   },
+   {
+    "old": "町の出来事を客に教えていた",
+    "new": "町の出来事を、買い物に来た客に教えていた",
+    "old_explanation": "The customers talked about town events, not grandfather.",
+    "new_explanation": "The customers talked about town events, not grandfather."
+   },
+   {
+    "old": "子どもに店の仕事をさせていた",
+    "new": "子どもに店の仕事をさせていた",
+    "old_explanation": "The author helped, but that's not what he did for customers.",
+    "new_explanation": "The author helped, but that's not what he did for customers."
+   }
+  ]
+ },
+ {
+  "id": "N2-R20",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "大きな店は品物が多く安く、一度に何でもそろうから",
+    "new": "大きな店は品物が多く安く、一度に何でもそろうから",
+    "old_explanation": "Correct: the reasons in the same sentence.",
+    "new_explanation": "Correct: the reasons in the same sentence."
+   },
+   {
+    "old": "商店街の店の人が親切ではなくなったから",
+    "new": "商店街の店の人が、以前ほど客に親切ではなくなったから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "駅前の商店街に行くのが不便だから",
+    "new": "駅前の商店街に行くのが不便だから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "祖父の店が閉店したから",
+    "new": "祖父の店が閉店したから",
+    "old_explanation": "A result, not why people went to the big store.",
+    "new_explanation": "A result, not why people went to the big store."
+   }
+  ]
+ },
+ {
+  "id": "N2-R21",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "店の人と客との会話やつながりを大切にすることだ",
+    "new": "店の人と客との会話やつながりを大切にすることだ",
+    "old_explanation": "Correct: 人と人とのつながりの中にある.",
+    "new_explanation": "Correct: 人と人とのつながりの中にある."
+   },
+   {
+    "old": "大きな店よりも安い値段で売ることだ",
+    "new": "大きな店に負けないように、もっと安い値段で品物を売ることだ",
+    "old_explanation": "品物を売るだけなら、大きな店にはかなわない.",
+    "new_explanation": "品物を売るだけなら、大きな店にはかなわない."
+   },
+   {
+    "old": "品物の種類を増やすことだ",
+    "new": "品物の種類を増やすことだ",
+    "old_explanation": "The new shops focus on conversation, not quantity.",
+    "new_explanation": "The new shops focus on conversation, not quantity."
+   },
+   {
+    "old": "若い人だけが店を開くことだ",
+    "new": "若い人だけが店を開くことだ",
+    "old_explanation": "Young owners are an example, not the condition.",
+    "new_explanation": "Young owners are an example, not the condition."
+   }
+  ]
+ },
+ {
+  "id": "N2-R23",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "AもBも、持たせるべきではないと述べている",
+    "new": "AもBも、持たせるべきではないと述べている",
+    "old_explanation": "A is in favor.",
+    "new_explanation": "A is in favor."
+   },
+   {
+    "old": "Aは使いすぎを心配して反対し、Bは安全のために賛成している",
+    "new": "Aは使いすぎやトラブルを心配して反対し、Bは子どもの安全のために持たせることに賛成している",
+    "old_explanation": "Positions reversed.",
+    "new_explanation": "Positions reversed."
+   },
+   {
+    "old": "AもBも、持たせてもよいが学校には持って行かせるべきではないと述べている",
+    "new": "AもBも、持たせてもよいが学校には持って行かせるべきではないと述べている",
+    "old_explanation": "School isn't discussed.",
+    "new_explanation": "School isn't discussed."
+   },
+   {
+    "old": "Aは家庭のルールで問題を防げるとして賛成し、Bは連絡用の簡単な携帯電話で十分だと述べている",
+    "new": "Aは家庭でルールを決めればよいと賛成し、Bは簡単な携帯電話で十分だと述べている",
+    "old_explanation": "Correct: summarizes both positions.",
+    "new_explanation": "Correct: summarizes both positions."
+   }
+  ]
+ },
+ {
+  "id": "N2-R25",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "返事が遅いので、相手との関係が悪くなりやすかった",
+    "new": "返事が遅いので、相手との関係が悪くなりやすかった",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "待つ時間があったからこそ、相手の言葉を味わい、考えを深められた",
+    "new": "待つ時間があったから、考えを深めることができた",
+    "old_explanation": "Correct: すぐに答えが届かないからこそ…考えを深める時間があった.",
+    "new_explanation": "Correct: すぐに答えが届かないからこそ…考えを深める時間があった."
+   },
+   {
+    "old": "返事を書くのに時間がかかり、無駄が多かった",
+    "new": "返事を書くのに時間がかかり、無駄が多かった",
+    "old_explanation": "The author argues waiting had value.",
+    "new_explanation": "The author argues waiting had value."
+   },
+   {
+    "old": "手紙より、すぐ届くメッセージのほうが気持ちが伝わる",
+    "new": "手紙より、すぐ届くメッセージのほうが気持ちが伝わる",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R26",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "情報が速く届くと、間違いが多くなるから",
+    "new": "情報が速く届くと、間違いが多くなるから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "病気や災害の情報が遅れてしまうから",
+    "new": "病気や災害の情報が遅れてしまうから",
+    "old_explanation": "Those are things that SHOULD be fast; not the problem.",
+    "new_explanation": "Those are things that SHOULD be fast; not the problem."
+   },
+   {
+    "old": "便利な技術を使える人と使えない人の差が大きくなるから",
+    "new": "便利な技術を使える人と使えない人の差が大きくなるから",
+    "old_explanation": "Not mentioned.",
+    "new_explanation": "Not mentioned."
+   },
+   {
+    "old": "時間をかけなければ得られないものまで、急いで済ませようとしてしまうから",
+    "new": "時間をかけるべきことまで、急いで済ませようとするから",
+    "old_explanation": "Correct: 急いで済ませることはできない things like trust and skill.",
+    "new_explanation": "Correct: 急いで済ませることはできない things like trust and skill."
+   }
+  ]
+ },
+ {
+  "id": "N2-R27",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "便利になる前の時代のほうが、人々は幸せだった",
+    "new": "便利になる前の時代のほうが、人々は幸せだった",
+    "old_explanation": "昔のほうがよかったと言いたいのではない.",
+    "new_explanation": "昔のほうがよかったと言いたいのではない."
+   },
+   {
+    "old": "速さが必要なものは、さらに速くするべきだ",
+    "new": "速さが必要なものは、さらに速くするべきだ",
+    "old_explanation": "Not the main claim.",
+    "new_explanation": "Not the main claim."
+   },
+   {
+    "old": "待つ時間を減らして、ほかのことに時間を使うべきだ",
+    "new": "待つ時間をできるだけ減らして、その分をほかの大切なことに使うべきだ",
+    "old_explanation": "The author defends waiting.",
+    "new_explanation": "The author defends waiting."
+   },
+   {
+    "old": "速さが必要なものと時間をかけるべきものを区別し、待つ余裕を持つことが大切だ",
+    "new": "速さが必要なものと、時間をかけるべきものを区別することが大切だ",
+    "old_explanation": "Correct: the final paragraph.",
+    "new_explanation": "Correct: the final paragraph."
+   }
+  ]
+ },
+ {
+  "id": "N2-R36",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "否定する前に、生まれた理由を考えてみるとよい",
+    "new": "否定する前に、生まれた理由を考えてみるとよい",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "すべて受け入れるべきだ",
+    "new": "時代の変化なので、すべて受け入れるべきだ",
+    "old_explanation": "受け入れる必要はない is stated.",
+    "new_explanation": "受け入れる必要はない is stated."
+   },
+   {
+    "old": "乱れているので、使うべきではない",
+    "new": "日本語が乱れる原因になるので、できるだけ使うべきではない",
+    "old_explanation": "The author argues against simply rejecting them.",
+    "new_explanation": "The author argues against simply rejecting them."
+   },
+   {
+    "old": "昔の言葉のほうが正しい",
+    "new": "昔の言葉のほうが正しい",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R38",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "当日の朝に所属長に申請すればよい",
+    "new": "在宅勤務をしたい日の朝までに、所属長に申請すればよい",
+    "old_explanation": "Must apply by the previous Friday.",
+    "new_explanation": "Must apply by the previous Friday."
+   },
+   {
+    "old": "一週間に三日まで在宅勤務ができる",
+    "new": "一週間に三日まで在宅勤務ができる",
+    "old_explanation": "Max two days a week.",
+    "new_explanation": "Max two days a week."
+   },
+   {
+    "old": "入社して三か月の社員は、原則として在宅勤務ができない",
+    "new": "入社三か月の社員は、原則として対象にならない",
+    "old_explanation": "Correct: under six months are excluded.",
+    "new_explanation": "Correct: under six months are excluded."
+   },
+   {
+    "old": "申請はメールで人事部に送る",
+    "new": "申請はメールで人事部に送る",
+    "old_explanation": "Via the internal system to the manager.",
+    "new_explanation": "Via the internal system to the manager."
+   }
+  ]
+ },
+ {
+  "id": "N2-R40",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "計画を立てるのが苦手だから",
+    "new": "計画を立てるのが苦手だから",
+    "old_explanation": "The author enjoys planning.",
+    "new_explanation": "The author enjoys planning."
+   },
+   {
+    "old": "思いがけない出会いは、予定のない時間に起こるから",
+    "new": "思いがけない出会いは、予定のない時間に起こるから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "予定どおりに進めるのが大切だから",
+    "new": "予定どおりに旅を進めるのが大切だから",
+    "old_explanation": "Too much planning makes you fixate on that.",
+    "new_explanation": "Too much planning makes you fixate on that."
+   },
+   {
+    "old": "旅の前の時間が楽しいから",
+    "new": "旅行の前に計画を立てる時間のほうが楽しいから",
+    "old_explanation": "True, but not the reason for unplanned time.",
+    "new_explanation": "Planning is as much fun as the trip itself, but that isn't why time is left open."
+   }
+  ]
+ },
+ {
+  "id": "N2-R41",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "当日は、水も飲まずに行く",
+    "new": "当日は、水も飲まずに行く",
+    "old_explanation": "Water is allowed.",
+    "new_explanation": "Water is allowed."
+   },
+   {
+    "old": "6月14日と15日の両方に受診する",
+    "new": "6月14日と15日の両方に受診する",
+    "old_explanation": "Choose one day.",
+    "new_explanation": "Choose one day."
+   },
+   {
+    "old": "自分で病院を探して受診する",
+    "new": "どちらの日も都合が悪い場合は、自分で病院を探して受診する",
+    "old_explanation": "Only if neither day works, and the company guides you.",
+    "new_explanation": "If neither day works, 総務課 will tell you which hospital to go to (個別に病院を案内します)."
+   },
+   {
+    "old": "6月7日までに、受診する日を総務課にメールで知らせる",
+    "new": "受診する日を、6月7日までに総務課に知らせる",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R42",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "一年に百冊以上読むべきだ",
+    "new": "一年に百冊以上読むべきだ",
+    "old_explanation": "The author doesn't value quantity.",
+    "new_explanation": "The author doesn't value quantity."
+   },
+   {
+    "old": "同じ本は何度も読まないほうがいい",
+    "new": "知識を増やすには、同じ本を読み返さないほうがいい",
+    "old_explanation": "The opposite.",
+    "new_explanation": "The opposite."
+   },
+   {
+    "old": "読書で大切なのは、量より読んだあとに何が残るかだ",
+    "new": "読書で大切なのは、量より読んだあとに何が残るかだ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "本を読む人は、ほかの人と競うべきだ",
+    "new": "本を読む人は、ほかの人と競うべきだ",
+    "old_explanation": "読書は量を競うものではない.",
+    "new_explanation": "読書は量を競うものではない."
+   }
+  ]
+ },
+ {
+  "id": "N2-R44",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "仕事の時間を減らす役割",
+    "new": "仕事の時間を減らす役割",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "天気の情報を交換する役割",
+    "new": "天気や週末の予定などの情報を交換する役割",
+    "old_explanation": "Just a topic example.",
+    "new_explanation": "Just a topic example."
+   },
+   {
+    "old": "相手の仕事の評価をする役割",
+    "new": "相手の仕事ぶりを、正しく評価できるようにする役割",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "困ったときに助け合える関係を作る役割",
+    "new": "困ったときに助け合える関係を作る役割",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R49",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "公園の数が減っているから",
+    "new": "町の中で、子どもが遊べる公園の数が減っているから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "公園に大人が多くいるから",
+    "new": "公園に大人が多くいるから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "公園が家から遠いから",
+    "new": "公園が、子どもたちの家から遠いところにあるから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "ボール遊びや大声を禁止する公園が増えたから",
+    "new": "ボール遊びや大声を禁止する公園が増えたから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R50",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "体力をつけることだけが大切だ",
+    "new": "体力をつけることだけが大切だ",
+    "old_explanation": "体を動かすこと以外にも.",
+    "new_explanation": "体を動かすこと以外にも."
+   },
+   {
+    "old": "大人から遊びのルールを教えてもらえる",
+    "new": "大人と一緒に遊ぶことで、正しい遊びのルールを教えてもらえる",
+    "old_explanation": "大人が教えようとしても教えられない.",
+    "new_explanation": "大人が教えようとしても教えられない."
+   },
+   {
+    "old": "同じ年の友だちとだけ遊ぶことができる",
+    "new": "同じ年の友だちとだけ遊ぶことができる",
+    "old_explanation": "It's about mixed ages.",
+    "new_explanation": "It's about mixed ages."
+   },
+   {
+    "old": "子ども同士で、ルールを決めたり仲直りしたりする経験ができる",
+    "new": "子ども同士で問題を解決する経験ができる",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R51",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "禁止ばかり増やすと、子どもが外遊びから学ぶ機会がなくなるおそれがある",
+    "new": "禁止を増やすと、子どもが学ぶ機会が減ってしまう",
+    "old_explanation": "Correct: 〜かねない = there's a risk.",
+    "new_explanation": "Correct: 〜かねない = there's a risk."
+   },
+   {
+    "old": "近所の迷惑になる遊びは、すべて禁止すべきだ",
+    "new": "近所の迷惑になる遊びは、すべて禁止すべきだ",
+    "old_explanation": "The author says consideration is needed, but warns against bans.",
+    "new_explanation": "The author says consideration is needed, but warns against bans."
+   },
+   {
+    "old": "子どもは、公園より学校で学ぶべきだ",
+    "new": "子どもは、公園より学校で学ぶべきだ",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "外遊びは勉強の時間を奪うので、減らしたほうがいい",
+    "new": "外遊びは勉強の時間を奪うので、減らしたほうがいい",
+    "old_explanation": "Opposite view.",
+    "new_explanation": "Opposite view."
+   }
+  ]
+ },
+ {
+  "id": "N2-R52",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "授業の内容が難しくなったから",
+    "new": "授業の内容が難しくなったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "教室で手を挙げるより、文字のほうが質問しやすいから",
+    "new": "教室で手を挙げるより、文字のほうが質問しやすいから",
+    "old_explanation": "Correct: 文字でなら聞きやすい.",
+    "new_explanation": "Correct: 文字でなら聞きやすい."
+   },
+   {
+    "old": "先生がメールで質問するように言ったから",
+    "new": "先生がメールで質問するように言ったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "録画を見ても、わからなかったから",
+    "new": "録画を何度見直しても、授業の内容がよくわからなかったから",
+    "old_explanation": "Not the stated reason.",
+    "new_explanation": "Not the stated reason."
+   }
+  ]
+ },
+ {
+  "id": "N2-R53",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "録画を何度も見る学生が少ないこと",
+    "new": "録画を何度も見て復習する学生が、思ったより少ないこと",
+    "old_explanation": "Rewatching is a benefit.",
+    "new_explanation": "Rewatching is a benefit."
+   },
+   {
+    "old": "通学の時間がかかること",
+    "new": "通学の時間がかかること",
+    "old_explanation": "That's eliminated online.",
+    "new_explanation": "That's eliminated online."
+   },
+   {
+    "old": "質問のメールが多すぎること",
+    "new": "学生からの質問のメールが多すぎること",
+    "old_explanation": "Presented positively.",
+    "new_explanation": "Presented positively."
+   },
+   {
+    "old": "学生の表情からつまずきが読み取りにくく、学生同士が知り合う機会も減ったこと",
+    "new": "学生同士が知り合う機会が減ったこと",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R54",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "すべての授業をオンラインにする",
+    "new": "すべての授業をオンラインにする",
+    "old_explanation": "Not the conclusion.",
+    "new_explanation": "Not the conclusion."
+   },
+   {
+    "old": "知識を伝える部分はオンライン、話し合いは教室で行う",
+    "new": "知識を伝える部分はオンライン、話し合いは教室で行う",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "すべての授業を教室で行う",
+    "new": "すべての授業を教室で行う",
+    "old_explanation": "Not the conclusion.",
+    "new_explanation": "Not the conclusion."
+   },
+   {
+    "old": "学生が好きなほうを選べるようにする",
+    "new": "オンラインか教室か、学生が授業ごとに好きなほうを選べるようにする",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R55",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "家具職人の仕事は、今の時代に合わないということ",
+    "new": "家具職人という仕事そのものが、今の時代にはもう合わないということ",
+    "old_explanation": "Too broad.",
+    "new_explanation": "Too broad."
+   },
+   {
+    "old": "親方の教え方が上手だということ",
+    "new": "親方の教え方が上手だということ",
+    "old_explanation": "That came later.",
+    "new_explanation": "That came later."
+   },
+   {
+    "old": "弟子に道具の手入れと掃除ばかりさせるのは、効率が悪いということ",
+    "new": "道具の手入れと掃除ばかりさせるのは、効率が悪いということ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "弟子がすぐにやめてしまうということ",
+    "new": "弟子がすぐにやめてしまうということ",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R57",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "マニュアルで効率よく学ぶのがいちばんだ",
+    "new": "マニュアルで効率よく学ぶのがいちばんだ",
+    "old_explanation": "That fits other jobs, not these.",
+    "new_explanation": "That fits other jobs, not these."
+   },
+   {
+    "old": "言葉で詳しく説明すれば、すぐに覚えられる",
+    "new": "先輩が言葉で詳しく説明してくれれば、若い人でもすぐに覚えられる",
+    "old_explanation": "The skill is hard to put into words.",
+    "new_explanation": "The skill is hard to put into words."
+   },
+   {
+    "old": "どんな仕事も、同じ方法で学ぶべきだ",
+    "new": "どんな仕事も、同じ方法で学ぶべきだ",
+    "old_explanation": "すべての仕事で同じやり方がよいわけではない.",
+    "new_explanation": "すべての仕事で同じやり方がよいわけではない."
+   },
+   {
+    "old": "時間をかけて自分で気づくことが、結局は早道かもしれない",
+    "new": "時間をかけて自分で気づくことが、結局は早道かもしれない",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R58",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "方言がはずかしく、友人の前では使いたくなかった",
+    "new": "方言がはずかしく、友人の前では使いたくなかった",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "標準語がうまく話せず、困っていた",
+    "new": "標準語がなかなかうまく話せず、友人との会話に困っていた",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "家族と話すのがいやだった",
+    "new": "家族と話すのがいやだった",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "方言のほうが便利だと思っていた",
+    "new": "方言のほうが便利だと思っていた",
+    "old_explanation": "He hid it.",
+    "new_explanation": "He hid it."
+   }
+  ]
+ },
+ {
+  "id": "N2-R59",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "方言を話すと、仕事がうまくいかない",
+    "new": "方言を話すと、仕事がうまくいかない",
+    "old_explanation": "The opposite: customers warmed up.",
+    "new_explanation": "The opposite: customers warmed up."
+   },
+   {
+    "old": "標準語のほうが、気持ちを伝えやすい",
+    "new": "標準語で話したほうが、細かい気持ちまで客に伝えやすい",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "その土地の方言は、すぐに覚えられる",
+    "new": "その土地の方言は、すぐに覚えられる",
+    "old_explanation": "He says it took time.",
+    "new_explanation": "He says it took time."
+   },
+   {
+    "old": "方言には、話す人同士の近さや細かい気持ちが込められている",
+    "new": "方言には、話す人同士の近さが込められている",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R60",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "場面によって方言と標準語を使い分けられることは、豊かなことだ",
+    "new": "場面によって使い分けられるのは、豊かなことだ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "標準語だけを使うべきだ",
+    "new": "全国の誰とでも話せるように、標準語だけを使うべきだ",
+    "old_explanation": "Not his view.",
+    "new_explanation": "Not his view."
+   },
+   {
+    "old": "方言だけを使うべきだ",
+    "new": "方言だけを使うべきだ",
+    "old_explanation": "Not his view.",
+    "new_explanation": "Not his view."
+   },
+   {
+    "old": "方言は、いずれなくなってしまう",
+    "new": "方言は、いずれなくなってしまう",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R62",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "賞味期限を過ぎたら、すぐに食べられなくなる",
+    "new": "賞味期限を過ぎたら、すぐに食べられなくなる",
+    "old_explanation": "Explicitly denied.",
+    "new_explanation": "Explicitly denied."
+   },
+   {
+    "old": "消費期限は守らなくてもよい",
+    "new": "消費期限は守らなくてもよい",
+    "old_explanation": "こちらは守る必要がある.",
+    "new_explanation": "こちらは守る必要がある."
+   },
+   {
+    "old": "賞味期限と消費期限は、同じ意味である",
+    "new": "賞味期限と消費期限は、言い方が違うだけで同じ意味である",
+    "old_explanation": "They differ.",
+    "new_explanation": "They differ."
+   },
+   {
+    "old": "賞味期限はおいしく食べられる期限で、消費期限は安全に食べられる期限だ",
+    "new": "安全のために守らなければならないのは、消費期限だ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R64",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "朝起きるのがつらくなった",
+    "new": "朝早く起きるのが、前よりつらくなった",
+    "old_explanation": "That was the first week.",
+    "new_explanation": "That was the first week."
+   },
+   {
+    "old": "朝は集中できて、仕事が早く終わるようになった",
+    "new": "朝は集中できて、仕事が早く終わるようになった",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "夜の仕事が増えた",
+    "new": "夜の仕事が増えた",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "誰からも連絡が来なくなった",
+    "new": "朝も夜も、誰からも連絡が来なくなった",
+    "old_explanation": "Only in the early-morning hour.",
+    "new_explanation": "Only in the early-morning hour."
+   }
+  ]
+ },
+ {
+  "id": "N2-R66",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "誰でも朝型の生活にするべきだ",
+    "new": "ミスを減らすために、誰でも朝型の生活に変えるべきだ",
+    "old_explanation": "朝型が誰にでも合うとは限らない.",
+    "new_explanation": "朝型が誰にでも合うとは限らない."
+   },
+   {
+    "old": "朝型か夜型かより、自分の集中できる時間に大事な仕事をすることが大切だ",
+    "new": "集中できる時間に、大事な仕事をするとよい",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "夜型の人は、仕事でミスが多い",
+    "new": "夜型の人は、仕事でミスが多い",
+    "old_explanation": "Not generalized.",
+    "new_explanation": "Not generalized."
+   },
+   {
+    "old": "大事な仕事は、夜にしたほうがいい",
+    "new": "大事な仕事は、夜にしたほうがいい",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R67",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "行きたい店が見つからなかったから",
+    "new": "行きたい店が見つからなかったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "SNSをやめたから",
+    "new": "SNSをやめたから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "友人と出かける時間がなくなったから",
+    "new": "写真の投稿に時間がかかって、友人と出かける時間がなくなったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "「いいね」のために、行きたくない店に行くようになったから",
+    "new": "「いいね」のために、行きたくない店に行くようになったから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R68",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "遠くの友人の近況がわかりすぎること",
+    "new": "遠くに住む友人の近況まで、知りたくなくてもわかってしまうこと",
+    "old_explanation": "That's a positive.",
+    "new_explanation": "That's a positive."
+   },
+   {
+    "old": "同じ趣味の人とつながれないこと",
+    "new": "同じ趣味の人とつながれないこと",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "他人の評価が、自分の楽しみより大切になってしまうこと",
+    "new": "他人の評価が、自分の楽しみより大切になってしまうこと",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "写真が上手に撮れないこと",
+    "new": "写真が上手に撮れないこと",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R69",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "SNSはやめたほうがいい",
+    "new": "SNSはやめたほうがいい",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "「いいね」が多いほど、生活が豊かになる",
+    "new": "「いいね」が多いほど、生活が豊かになる",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "写真はできるだけたくさん投稿したほうがいい",
+    "new": "写真はできるだけたくさん投稿したほうがいい",
+    "old_explanation": "The author posts less now.",
+    "new_explanation": "The author posts less now."
+   },
+   {
+    "old": "SNSは人を縛ることもあれば、生活を豊かにすることもある",
+    "new": "人を縛ることも、生活を豊かにすることもある",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R70",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "母がスマートフォンを買わなかったから",
+    "new": "母がスマートフォンを買わなかったから",
+    "old_explanation": "She did start using one.",
+    "new_explanation": "She did start using one."
+   },
+   {
+    "old": "母が説明書を読まなかったから",
+    "new": "母が説明書を読まなかったから",
+    "old_explanation": "Later she did.",
+    "new_explanation": "Later she did."
+   },
+   {
+    "old": "教えても、母が次の日には忘れてしまったから",
+    "new": "教えても、母が次の日には忘れてしまったから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "孫とビデオ通話ができなかったから",
+    "new": "孫とのビデオ通話が、うまくできなかったから",
+    "old_explanation": "That came later and worked.",
+    "new_explanation": "That came later and worked."
+   }
+  ]
+ },
+ {
+  "id": "N2-R72",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "使い方より、使いたいという気持ちを持つことが先に必要だ",
+    "new": "まず、使いたいという気持ちを持つことが必要だ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "使い方を何度も教えることが大切だ",
+    "new": "使い方を何度も教えることが大切だ",
+    "old_explanation": "That was the author's mistake.",
+    "new_explanation": "That was the author's mistake."
+   },
+   {
+    "old": "高齢者にはスマートフォンは難しすぎる",
+    "new": "高齢者にはスマートフォンは難しすぎる",
+    "old_explanation": "The mother succeeded.",
+    "new_explanation": "The mother succeeded."
+   },
+   {
+    "old": "便利さを説明すれば、すぐに使いたくなる",
+    "new": "便利さをていねいに説明すれば、すぐに使いたくなる",
+    "old_explanation": "He explained convenience and it failed.",
+    "new_explanation": "He explained convenience and it failed."
+   }
+  ]
+ },
+ {
+  "id": "N2-R74",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "間違いがあっても、相手の言葉で話そうとすることで気持ちが伝わる",
+    "new": "間違いがあっても、相手の言葉で話せば気持ちが伝わる",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "正確な文章でなければ、気持ちは伝わらない",
+    "new": "間違いのない正確な文章でなければ、相手に気持ちは伝わらない",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "アプリを使えば、相手の文化がわかる",
+    "new": "アプリを使えば、相手の文化がわかる",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "相手の文化を学ぶには、旅行が必要だ",
+    "new": "相手の文化を学ぶには、旅行が必要だ",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R75",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "翻訳アプリが便利だという発見",
+    "new": "翻訳アプリが、思っていたよりずっと便利だという発見",
+    "old_explanation": "Not it.",
+    "new_explanation": "Not it."
+   },
+   {
+    "old": "外国語を学ぶ中で、日本語やほかの言語の表現について気づくこと",
+    "new": "学ぶ中で、言葉の表現や考え方について気づくこと",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "相手の表情が明るくなること",
+    "new": "相手の表情が明るくなること",
+    "old_explanation": "That's from the previous paragraph.",
+    "new_explanation": "That's from the previous paragraph."
+   },
+   {
+    "old": "学生がよい質問をすること",
+    "new": "学生がよい質問をすること",
+    "old_explanation": "Not it.",
+    "new_explanation": "Not it."
+   }
+  ]
+ },
+ {
+  "id": "N2-R76",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "制服をなくすべきだ",
+    "new": "制服をなくすべきだ",
+    "old_explanation": "Only B leans this way.",
+    "new_explanation": "Only B leans this way."
+   },
+   {
+    "old": "制服は安いので、家庭の負担が少ない",
+    "new": "制服は私服より安いので、家庭の負担を減らすことができる",
+    "old_explanation": "B says uniforms aren't cheap.",
+    "new_explanation": "B says uniforms aren't cheap."
+   },
+   {
+    "old": "制服は、季節や体質に合わせて選べないという問題がある",
+    "new": "制服は、季節や体質に合わせにくいという問題がある",
+    "old_explanation": "Correct: A (季節や体質) and B (暑さ寒さや体の悩み).",
+    "new_explanation": "Correct: A (季節や体質) and B (暑さ寒さや体の悩み)."
+   },
+   {
+    "old": "服装を選ぶことは、自分を表現する練習になる",
+    "new": "服装を選ぶことは、自分を表現する練習になる",
+    "old_explanation": "Only B.",
+    "new_explanation": "Only B."
+   }
+  ]
+ },
+ {
+  "id": "N2-R77",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "AもBも、制服をすぐになくすべきだと考えている",
+    "new": "AもBも、制服をすぐになくすべきだと考えている",
+    "old_explanation": "A wants to keep them.",
+    "new_explanation": "A wants to keep them."
+   },
+   {
+    "old": "Aは制服を残しつつ見直すべきだと考え、Bは私服を基本にすることを提案している",
+    "new": "Aは制服を残して見直すべきだと考え、Bは私服を基本にする方法もあると考えている",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "Aは私服を基本にすべきだと考え、Bは制服を残すべきだと考えている",
+    "new": "Aは私服を基本にするべきだと考え、Bは制服を残しながら少しずつ見直すべきだと考えている",
+    "old_explanation": "Reversed.",
+    "new_explanation": "Reversed."
+   },
+   {
+    "old": "AもBも、今の制服のままでよいと考えている",
+    "new": "AもBも、今の制服のままでよいと考えている",
+    "old_explanation": "Both want change.",
+    "new_explanation": "Both want change."
+   }
+  ]
+ },
+ {
+  "id": "N2-R79",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "給料を上げること",
+    "new": "給料を上げること",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "働く日を増やすこと",
+    "new": "人を増やして、一人の負担を減らすこと",
+    "old_explanation": "Contradicts the idea.",
+    "new_explanation": "Extra staff isn't mentioned; B says the way of working itself must change."
+   },
+   {
+    "old": "家族との時間を増やすこと",
+    "new": "社員が家族と過ごす時間を増やすこと",
+    "old_explanation": "A's benefit, not B's condition.",
+    "new_explanation": "A's benefit, not B's condition."
+   },
+   {
+    "old": "仕事の進め方そのものを見直すこと",
+    "new": "仕事の進め方そのものを見直すこと",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R80",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "AもBも、宿題をなくすべきだと考えている",
+    "new": "AもBも、宿題をなくすべきだと考えている",
+    "old_explanation": "A wants to keep homework.",
+    "new_explanation": "A wants to keep homework."
+   },
+   {
+    "old": "Aは宿題の量を増やすべきだと考え、Bは家庭で手伝うべきだと考えている",
+    "new": "Aは習慣をつけるために宿題の量を増やすべきだと考え、Bは家庭でもっと手伝うべきだと考えている",
+    "old_explanation": "Neither says this.",
+    "new_explanation": "Neither says this."
+   },
+   {
+    "old": "Aは量や内容を調整して続けるべきだと考え、Bは授業の中での理解を優先すべきだと考えている",
+    "new": "Aは量や内容を調整して続ければよいと考え、Bは授業での理解を優先すべきだと考えている",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "AもBも、宿題は大人になってから役に立つと考えている",
+    "new": "AもBも、宿題は大人になってから役に立つと考えている",
+    "old_explanation": "Only A mentions habits.",
+    "new_explanation": "Only A mentions habits."
+   }
+  ]
+ },
+ {
+  "id": "N2-R81",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "宿題が少なすぎるから",
+    "new": "宿題が少なすぎるから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "机に向かう習慣がつかないから",
+    "new": "決まった時間に机に向かう習慣が、なかなか身につかないから",
+    "old_explanation": "Not stated by B.",
+    "new_explanation": "Not stated by B."
+   },
+   {
+    "old": "子どもによっては、ただの作業や一人で悩む時間になってしまうから",
+    "new": "ただの作業や、一人で悩む時間になる子がいるから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "先生の負担が大きいから",
+    "new": "先生の負担が大きいから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R84",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "わかりやすい説明は時間がかかる",
+    "new": "わかりやすい説明をするには、長い時間がかかる",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "わかりやすい説明は、すべて間違っている",
+    "new": "わかりやすい説明は、すべて間違っている",
+    "old_explanation": "Too strong.",
+    "new_explanation": "Too strong."
+   },
+   {
+    "old": "図や表を使うと、かえってわかりにくくなる",
+    "new": "図や表を使うと、かえって内容がわかりにくくなる",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "簡単な説明で「わかった」と思うと、それ以上考えなくなる",
+    "new": "簡単な説明で「わかった」と思うと、それ以上考えなくなる",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   }
+  ]
+ },
+ {
+  "id": "N2-R86",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "理解のじゃまになるので、避けるべきだ",
+    "new": "正しい理解のじゃまになるので、できるだけ避けたほうがいいものだ",
+    "old_explanation": "わかりやすい説明が悪いと言いたいのではない.",
+    "new_explanation": "わかりやすい説明が悪いと言いたいのではない."
+   },
+   {
+    "old": "理解の入り口としては必要だが、出口だと思ってはいけない",
+    "new": "理解の入り口としては必要だが、出口だと思ってはいけない",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "忙しい人だけが使えばよい",
+    "new": "忙しい人だけが使えばよい",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "それだけで本当の理解につながる",
+    "new": "それだけで本当の理解につながる",
+    "old_explanation": "The opposite.",
+    "new_explanation": "The opposite."
+   }
+  ]
+ },
+ {
+  "id": "N2-R87",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "ニュースはもっと長い時間をかけて伝えるべきだ",
+    "new": "ニュースは複雑な問題を、もっと長い時間をかけて詳しく伝えるべきだ",
+    "old_explanation": "Not the main claim.",
+    "new_explanation": "Not the main claim."
+   },
+   {
+    "old": "先生は質問にすぐに答えるべきではない",
+    "new": "先生は質問にすぐに答えるべきではない",
+    "old_explanation": "Just an example.",
+    "new_explanation": "Just an example."
+   },
+   {
+    "old": "わかりやすいと感じたときこそ立ち止まり、わからない状態に耐えて考えることが大切だ",
+    "new": "わかりやすいと感じたときこそ、立ち止まって考えることが大切だ",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "社会問題の原因は一つに絞るべきだ",
+    "new": "社会問題の原因は一つに絞るべきだ",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   }
+  ]
+ },
+ {
+  "id": "N2-R88",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "絵を描くのが下手だと言われたから",
+    "new": "絵を描くのが下手だと言われたから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "締め切りや依頼主の注文に追われ、描きたいものを描けなくなったから",
+    "new": "注文に追われ、描きたいものを描けなくなったから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "収入が多すぎたから",
+    "new": "収入が多すぎたから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "イラストレーターの仕事がなかったから",
+    "new": "イラストレーターになっても、絵を描く仕事がなかなか来なかったから",
+    "old_explanation": "She had a lot of work.",
+    "new_explanation": "She had a lot of work."
+   }
+  ]
+ },
+ {
+  "id": "N2-R89",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "最初から希望していた部署だったから",
+    "new": "入社したときから、ずっと希望していた部署だったから",
+    "old_explanation": "It wasn't.",
+    "new_explanation": "It wasn't."
+   },
+   {
+    "old": "仕事を覚え、任されることが増えるにつれて、面白さがわかってきたから",
+    "new": "仕事を覚えるうちに、面白さがわかってきたから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "給料が上がったから",
+    "new": "給料が上がったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "趣味と同じ仕事だったから",
+    "new": "趣味と同じ仕事だったから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R91",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "好きなことを必ず仕事にするべきだ",
+    "new": "好きなことを必ず仕事にするべきだ",
+    "old_explanation": "Only 'one path'.",
+    "new_explanation": "Only 'one path'."
+   },
+   {
+    "old": "嫌いな仕事でも、我慢して続けるべきだ",
+    "new": "嫌いな仕事でも、好きになれるまで我慢して続けるべきだ",
+    "old_explanation": "Not his point.",
+    "new_explanation": "Not his point."
+   },
+   {
+    "old": "好きなことが見つからなくても焦らず、最初から好き嫌いを決めつけないことが大切だ",
+    "new": "好きなことが見つからなくても、焦る必要はない",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "趣味は仕事にしないほうがいい",
+    "new": "趣味は仕事にしないほうがいい",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R92",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "何から学べばよいかわからず、自分の間違いにも気づきにくいこと",
+    "new": "自分の間違いに気づきにくいこと",
+    "old_explanation": "Correct: the two difficulties.",
+    "new_explanation": "Correct: the second difficulty (もう一つは…)."
+   },
+   {
+    "old": "お金がかかること",
+    "new": "お金がかかること",
+    "old_explanation": "Learning online is free.",
+    "new_explanation": "Learning online is free."
+   },
+   {
+    "old": "学べる情報が少ないこと",
+    "new": "学びたいことについての情報が少ないこと",
+    "old_explanation": "There is too much information.",
+    "new_explanation": "There is too much information."
+   },
+   {
+    "old": "動画の内容が古いこと",
+    "new": "公開されている動画の内容が古いこと",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R93",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "一人で教材を進めたから",
+    "new": "一人で教材を最後まで進めたから",
+    "old_explanation": "He quit after three months that way.",
+    "new_explanation": "He quit after three months that way."
+   },
+   {
+    "old": "先生が特別なことを教えてくれたから",
+    "new": "先生が、特別な勉強の方法を教えてくれたから",
+    "old_explanation": "特別なことを教えてくれたわけではない.",
+    "new_explanation": "特別なことを教えてくれたわけではない."
+   },
+   {
+    "old": "週に一度先生と話し、小さな進歩に気づいてもらえたから",
+    "new": "週に一度先生と話し、小さな進歩に気づいてもらえたから",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "無料の講義を見たから",
+    "new": "無料の講義を見たから",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R94",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "先生が自分の小さな進歩に気づき、言葉にしてくれたこと",
+    "new": "先生が小さな進歩を言葉にしてくれたこと",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "先生から宿題を出されたこと",
+    "new": "先生から宿題を出されたこと",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   },
+   {
+    "old": "三か月で教材を終えたこと",
+    "new": "一人で進めていた教材を、三か月で終えたこと",
+    "old_explanation": "He quit at three months.",
+    "new_explanation": "He quit at three months."
+   },
+   {
+    "old": "インターネットで講義を見たこと",
+    "new": "インターネットで講義を見たこと",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R95",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "学ぶ人の道案内をし、つまずきに気づき、意欲を支える役割に変わっていく",
+    "new": "学ぶ人を導き、続ける意欲を支えるものに変わる",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "知識を一方的に伝えることが、ますます重要になる",
+    "new": "知識を一方的に伝えることが、ますます重要になる",
+    "old_explanation": "Opposite.",
+    "new_explanation": "Opposite."
+   },
+   {
+    "old": "インターネットがあるので、先生はいらなくなる",
+    "new": "インターネットがあるので、先生はいらなくなる",
+    "old_explanation": "なくなるのではなく変わっていく.",
+    "new_explanation": "なくなるのではなく変わっていく."
+   },
+   {
+    "old": "動画を作って公開することが求められる",
+    "new": "動画を作って公開することが求められる",
+    "old_explanation": "Not stated.",
+    "new_explanation": "Not stated."
+   }
+  ]
+ },
+ {
+  "id": "N2-R100",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "履歴書を郵送する",
+    "new": "写真つきの履歴書を、先に店へ郵送する",
+    "old_explanation": "Bring it to the interview.",
+    "new_explanation": "Bring it to the interview."
+   },
+   {
+    "old": "14時から17時の間に電話する",
+    "new": "14時から17時の間に電話する",
+    "old_explanation": "Correct.",
+    "new_explanation": "Correct."
+   },
+   {
+    "old": "店に行って面接を受ける",
+    "new": "店に行って面接を受ける",
+    "old_explanation": "After calling.",
+    "new_explanation": "After calling."
+   },
+   {
+    "old": "メールで申し込む",
+    "new": "メールで申し込む",
+    "old_explanation": "Not listed.",
+    "new_explanation": "Not listed."
+   }
+  ]
+ },
+ {
+  "id": "N2-R101",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "経験がないと応募できない",
+    "new": "働いた経験がない人は、応募できない",
+    "old_explanation": "経験不問.",
+    "new_explanation": "経験不問."
+   },
+   {
+    "old": "交通費は一部だけ支給される",
+    "new": "交通費は一部だけ支給される",
+    "old_explanation": "全額支給.",
+    "new_explanation": "全額支給."
+   },
+   {
+    "old": "制服は自分で用意する",
+    "new": "制服は、自分で用意しなければならない",
+    "old_explanation": "制服貸与 (lent).",
+    "new_explanation": "制服貸与 (lent)."
+   },
+   {
+    "old": "早朝スタッフは、ほかの仕事より時給が高い",
+    "new": "早朝スタッフは、ほかの仕事より時給が高い",
+    "old_explanation": "Correct: 1,300 yen.",
+    "new_explanation": "Correct: 1,300 yen."
+   }
+  ]
+ }
+]
