@@ -1,5 +1,5 @@
 // N4 問題3 (発話表現) questions that have a scene picture in public/images/n4/<id>.webp.
-// Add an id here when its picture is added; the others keep showing the written ［場面］.
+// Add an id here when its picture is added; others show the written ［場面］ instead.
 const SCENE_PICTURE_IDS: ReadonlySet<string> = new Set([
   "N4-L18",
   "N4-L19",
@@ -7,6 +7,7 @@ const SCENE_PICTURE_IDS: ReadonlySet<string> = new Set([
   "N4-L21",
   "N4-L22",
   "N4-L23",
+  "N4-L24",
   "N4-L69",
   "N4-L70",
   "N4-L71",
