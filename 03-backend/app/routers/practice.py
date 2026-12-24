@@ -20,8 +20,8 @@ from app.schemas import (
 from app.services.audio import resolve_audio_url
 from app.services.auth import get_optional_user
 from app.services.blueprints import get_blueprint
-from app.services.exam_engine import _distribute_limit
 from app.services.gating import platform_gate
+from app.services.mock_paper import distribute_limit
 from app.services.practice_tokens import issue_grade_token, verify_grade_token
 from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit
 
@@ -129,7 +129,7 @@ def create_practice_session(
             targets = [(s.section, s.target_count) for s in bp.sections]
         except KeyError:
             targets = [(sec, len(p)) for sec, p in by_section.items()]
-        quotas = _distribute_limit(
+        quotas = distribute_limit(
             limit, targets, {sec: len(p) for sec, p in by_section.items()}
         )
         selected: list[Question] = []

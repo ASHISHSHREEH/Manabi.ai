@@ -214,11 +214,14 @@ def submit_mock_attempt(
     db: Session = Depends(get_db),
 ) -> AttemptResultResponse:
     attempt = _get_owned_attempt_or_error(db, attempt_id, current_user.id)
-    return submit_attempt(
-        db,
-        attempt=attempt,
-        total_time_sec=payload.total_time_sec if payload else None,
-    )
+    try:
+        return submit_attempt(
+            db,
+            attempt=attempt,
+            total_time_sec=payload.total_time_sec if payload else None,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
 @router.get("/{attempt_id}/results", response_model=AttemptResultResponse)

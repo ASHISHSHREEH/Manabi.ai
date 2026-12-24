@@ -25,10 +25,12 @@ from app.schemas import (
     GradedOptionReview,
     GradedQuestionReview,
     PublicOptionSchema,
+    ScoreGroupResult,
     SectionScoreResult,
 )
 from app.services.audio import resolve_audio_url
-from app.services.blueprints import SECTION_DISPLAY_NAMES, get_blueprint
+from app.services.blueprints import SECTION_DISPLAY_NAMES, ExamBlueprint, ScoreGroup, get_blueprint
+from app.services.mock_paper import Candidate, Seen, distribute_limit, pick_section
 
 
 def _ensure_utc(dt: datetime) -> datetime:
@@ -105,47 +107,22 @@ def abandon_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
     return attempt
 
 
-def _distribute_limit(
-    limit: int,
-    section_targets: list[tuple[str, int]],
-    available: dict[str, int],
-) -> dict[str, int]:
-    """Spread ``limit`` questions across sections in proportion to each section's
-    blueprint target_count, capped by how many questions are actually available.
-
-    Uses largest-remainder rounding, then fills any leftover slots into sections
-    that still have capacity. This keeps a shortened full mock (e.g. a 20-question
-    sprint) representative of every section instead of taking the first N from the
-    earliest sections only.
-    """
-    total_target = sum(t for _, t in section_targets)
-    if total_target <= 0:
-        return {}
-
-    ideal = {sec: limit * target / total_target for sec, target in section_targets}
-    alloc = {sec: min(int(ideal[sec]), available.get(sec, 0)) for sec, _ in section_targets}
-
-    total_available = sum(available.get(sec, 0) for sec, _ in section_targets)
-    remaining = min(limit, total_available) - sum(alloc.values())
-
-    # Prefer sections with the largest fractional remainder, breaking ties by quota.
-    order = sorted(
-        section_targets,
-        key=lambda st: (ideal[st[0]] - int(ideal[st[0]]), st[1]),
-        reverse=True,
+def _questions_seen(db: Session, user_id: str, exam_code: str) -> Seen:
+    """Which questions this student already met, so a new paper can prefer fresh ones."""
+    snapshots = db.scalars(
+        select(ExamAttempt.question_snapshot_json).where(
+            ExamAttempt.user_id == user_id, ExamAttempt.exam_code == exam_code
+        )
+    ).all()
+    practised = db.scalars(
+        select(StudentQuestionProgress.question_id).where(
+            StudentQuestionProgress.user_id == user_id
+        )
+    ).all()
+    return Seen(
+        mock_counts=Counter(item["question_id"] for snap in snapshots for item in snap),
+        practised=frozenset(practised),
     )
-    while remaining > 0:
-        progressed = False
-        for sec, _ in order:
-            if remaining <= 0:
-                break
-            if alloc[sec] < available.get(sec, 0):
-                alloc[sec] += 1
-                remaining -= 1
-                progressed = True
-        if not progressed:
-            break
-    return alloc
 
 
 def start_attempt(
@@ -178,50 +155,57 @@ def start_attempt(
     if not pool:
         raise ValueError(f"No questions available for {bp.code}" + (f" ({section})" if section else ""))
 
-    selected: list[Question] = []
-    duration_sec = bp.duration_sec
+    by_section: dict[str, list[Candidate]] = {}
+    for q in pool:
+        by_section.setdefault(q.section, []).append(
+            Candidate(q.id, q.section, q.prompt, tuple(o.text for o in q.options))
+        )
+    available = {sec: len(items) for sec, items in by_section.items()}
+    seen = _questions_seen(db, user_id, bp.code)
 
     if mode == "section":
         sec_norm = (section or "").strip().lower()
         sec_bp = next((s for s in bp.sections if s.section == sec_norm), None)
         target = question_limit or (sec_bp.target_count if sec_bp else 20)
-        rand.shuffle(pool)
-        selected = pool[: min(target, len(pool))]
-        base_dur = sec_bp.duration_sec if sec_bp else 20 * 60
-        if sec_bp and sec_bp.target_count > 0 and len(selected) < sec_bp.target_count:
-            duration_sec = max(180, round(base_dur * (len(selected) / sec_bp.target_count)))
-        else:
-            duration_sec = base_dur
+        selected_ids = pick_section(by_section[sec_norm], sec_bp, target, seen, rand)
+        base_count = sec_bp.target_count if sec_bp else 20
+        base_sec = sec_bp.duration_sec if sec_bp else 20 * 60
+        duration_sec = max(180, round(base_sec * len(selected_ids) / max(1, base_count)))
     else:
-        by_section: dict[str, list[Question]] = {}
-        for q in pool:
-            by_section.setdefault(q.section, []).append(q)
-        for sec_pool in by_section.values():
-            rand.shuffle(sec_pool)
-
-        if question_limit is None:
-            # Full blueprint: take each section's quota, capped by availability.
-            for sec_bp in bp.sections:
-                sec_pool = by_section.get(sec_bp.section, [])
-                selected.extend(sec_pool[: min(sec_bp.target_count, len(sec_pool))])
-        else:
-            # Shortened full mock: distribute the limit across sections in
-            # proportion to the blueprint so every section stays represented.
-            quotas = _distribute_limit(
-                question_limit,
-                [(sec_bp.section, sec_bp.target_count) for sec_bp in bp.sections],
-                {sec: len(sec_pool) for sec, sec_pool in by_section.items()},
+        # A full paper takes each section's quota, capped by what the bank has. A shortened
+        # one spreads the limit so that every section stays represented.
+        full = {
+            s.section: min(s.target_count, available.get(s.section, 0)) for s in bp.sections
+        }
+        quotas = (
+            full
+            if question_limit is None
+            else distribute_limit(
+                question_limit, [(s.section, s.target_count) for s in bp.sections], available
             )
-            for sec_bp in bp.sections:
-                sec_pool = by_section.get(sec_bp.section, [])
-                selected.extend(sec_pool[: quotas.get(sec_bp.section, 0)])
+        )
+        selected_ids = []
+        for sec_bp in bp.sections:
+            count = quotas.get(sec_bp.section, 0)
+            if count:
+                selected_ids.extend(
+                    pick_section(by_section[sec_bp.section], sec_bp, count, seen, rand)
+                )
 
-        target_total = sum(s.target_count for s in bp.sections)
-        if target_total > 0 and len(selected) < target_total:
-            duration_sec = max(300, round(bp.duration_sec * (len(selected) / target_total)))
+        # Sections the bank cannot fill give up their own minutes, not an average share:
+        # an N1 paper without listening keeps the full 110 minutes for the rest.
+        full_sec = sum(
+            s.duration_sec * full[s.section] / s.target_count for s in bp.sections
+        )
+        duration_sec = max(
+            300, round(full_sec * len(selected_ids) / max(1, sum(full.values())))
+        )
 
-    if not selected:
+    if not selected_ids:
         raise ValueError(f"Unable to sample mock questions for {bp.code}")
+
+    question_by_id = {q.id: q for q in pool}
+    selected = [question_by_id[qid] for qid in selected_ids]
 
     snapshot: list[dict] = []
     for q in selected:
@@ -267,7 +251,9 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
 
     items: list[AttemptQuestionSchema] = []
     for idx, entry in enumerate(attempt.question_snapshot_json):
-        q = q_map[entry["question_id"]]
+        q = q_map.get(entry["question_id"])
+        if q is None:  # deleted by an admin after this mock started
+            continue
         opt_by_id = {o.id: o for o in q.options}
         ordered_opts = [
             PublicOptionSchema(id=opt_by_id[oid].id, text=opt_by_id[oid].text)
@@ -362,6 +348,38 @@ def save_student_answer(
     return existing
 
 
+def _pass_mark(bp: ExamBlueprint, max_score: int) -> int:
+    """The exam's pass mark, scaled down when only part of the exam was tested."""
+    return round(bp.pass_total * max_score / bp.max_score)
+
+
+def _tested_groups(bp: ExamBlueprint, section_stats: dict[str, dict]) -> list[ScoreGroup]:
+    return [g for g in bp.score_groups if any(sec in section_stats for sec in g.sections)]
+
+
+def _score_groups(bp: ExamBlueprint, section_stats: dict[str, dict]) -> list[dict]:
+    """Scaled score for each part of the exam that is scored on its own."""
+    groups = []
+    for spec in _tested_groups(bp, section_stats):
+        buckets = [section_stats[sec] for sec in spec.sections if sec in section_stats]
+        correct = sum(b["correct"] for b in buckets)
+        total = sum(b["total"] for b in buckets)
+        scaled = round(correct / total * spec.max_scaled_score)
+        groups.append(
+            {
+                "key": spec.key,
+                "label": spec.label,
+                "correct": correct,
+                "total": total,
+                "scaled_score": scaled,
+                "max_scaled_score": spec.max_scaled_score,
+                "min_scaled_score": spec.min_scaled_score,
+                "passed": scaled >= spec.min_scaled_score,
+            }
+        )
+    return groups
+
+
 def submit_attempt(
     db: Session,
     *,
@@ -371,6 +389,8 @@ def submit_attempt(
     # Idempotent return if already graded
     if attempt.status != "in_progress" and attempt.result is not None:
         return build_result_response(db, attempt)
+    if attempt.status != "in_progress":
+        raise ValueError("This mock was discarded and can no longer be submitted")
 
     bp = get_blueprint(attempt.exam_code)
     q_ids = [item["question_id"] for item in attempt.question_snapshot_json]
@@ -387,14 +407,35 @@ def submit_attempt(
         ).all()
     }
 
+    # Loaded once: a full paper has 100+ questions, and a lookup per question is a round
+    # trip to the database each time.
+    mistakes = {
+        m.question_id: m
+        for m in db.scalars(
+            select(MistakeBank).where(
+                MistakeBank.user_id == attempt.user_id, MistakeBank.question_id.in_(q_ids)
+            )
+        ).all()
+    }
+    progress = {
+        p.question_id: p
+        for p in db.scalars(
+            select(StudentQuestionProgress).where(
+                StudentQuestionProgress.user_id == attempt.user_id,
+                StudentQuestionProgress.question_id.in_(q_ids),
+            )
+        ).all()
+    }
+
     now = datetime.now(timezone.utc)
     raw_correct = 0
-    raw_total = len(attempt.question_snapshot_json)
+    # A question an admin deleted mid-attempt cannot be graded, so it does not count.
+    graded = [q_map[i["question_id"]] for i in attempt.question_snapshot_json if i["question_id"] in q_map]
+    raw_total = len(graded)
     section_stats: dict[str, dict] = {}
     topic_misses: Counter[str] = Counter()
 
-    for item in attempt.question_snapshot_json:
-        q = q_map[item["question_id"]]
+    for q in graded:
         correct_opt = next((o for o in q.options if o.is_correct), None)
         saved = ans_map.get(q.id)
         chosen_id = saved.selected_option_id if saved else None
@@ -430,12 +471,7 @@ def submit_attempt(
             sec_bucket["correct"] += 1
 
         # Upsert MistakeBank for Student Analytics & System 2 AI Tutor
-        mistake = db.scalar(
-            select(MistakeBank).where(
-                MistakeBank.user_id == attempt.user_id,
-                MistakeBank.question_id == q.id,
-            )
-        )
+        mistake = mistakes.get(q.id)
         if not is_right:
             if mistake is None:
                 db.add(
@@ -465,12 +501,7 @@ def submit_attempt(
 
         # Keep StudentQuestionProgress synchronized once per graded mock item
         date_str = now.strftime("%Y-%m-%d")
-        qp = db.scalar(
-            select(StudentQuestionProgress).where(
-                StudentQuestionProgress.user_id == attempt.user_id,
-                StudentQuestionProgress.question_id == q.id,
-            )
-        )
+        qp = progress.get(q.id)
         if qp is None:
             db.add(
                 StudentQuestionProgress(
@@ -515,17 +546,24 @@ def submit_attempt(
 
     # Compute exam-specific section scores and pass evaluation
     section_results: list[dict] = []
-    all_sections_passed = True
+    score_groups = _score_groups(bp, section_stats) if attempt.mode == "full" else []
+    group_by_section = {
+        sec: group
+        for group, spec in zip(score_groups, _tested_groups(bp, section_stats))
+        for sec in spec.sections
+    }
 
     for sec_key, bucket in section_stats.items():
         sec_bp = next((s for s in bp.sections if s.section == sec_key), None)
         acc = round((bucket["correct"] / bucket["total"]) * 100, 1) if bucket["total"] > 0 else 0.0
         max_scaled = (sec_bp.max_scaled_score if sec_bp and sec_bp.max_scaled_score else 60)
         scaled = round((bucket["correct"] / bucket["total"]) * max_scaled) if bucket["total"] > 0 else 0
-        min_req = sec_bp.min_scaled_score if (sec_bp and bp.scoring_model == "jlpt_180") else None
-        sec_passed = True if min_req is None else (scaled >= min_req)
-        if bp.scoring_model == "jlpt_180" and attempt.mode == "full" and not sec_passed:
-            all_sections_passed = False
+        min_req = sec_bp.min_scaled_score if sec_bp else None
+        group = group_by_section.get(sec_key)
+        if group is not None:
+            sec_passed = group["passed"]
+        else:
+            sec_passed = True if min_req is None else (scaled >= min_req)
 
         section_results.append(
             {
@@ -539,6 +577,7 @@ def submit_attempt(
                 "min_scaled_score": min_req,
                 "section_passed": sec_passed,
                 "time_spent_sec": bucket["time_spent_sec"],
+                "score_group": group,
             }
         )
 
@@ -572,12 +611,19 @@ def submit_attempt(
     if attempt.mode == "section":
         sec_max = section_results[0]["max_scaled_score"] if section_results else 100
         scaled_total = round((raw_correct / raw_total) * sec_max) if raw_total > 0 else 0
-        pass_mark = round(sec_max * (bp.pass_total / bp.max_score))
-        passed = scaled_total >= pass_mark
+        passed = scaled_total >= _pass_mark(bp, sec_max)
         max_total = sec_max
+    elif score_groups:
+        # JLPT: the total is the sum of the scored parts. A part the bank has no questions for
+        # is left out of both the total and the pass mark, never guessed from the others.
+        scaled_total = sum(g["scaled_score"] for g in score_groups)
+        max_total = sum(g["max_scaled_score"] for g in score_groups)
+        passed = scaled_total >= _pass_mark(bp, max_total) and all(
+            g["passed"] for g in score_groups
+        )
     else:
         scaled_total = round((raw_correct / raw_total) * bp.max_score) if raw_total > 0 else 0
-        passed = (scaled_total >= bp.pass_total) and all_sections_passed
+        passed = scaled_total >= bp.pass_total
         max_total = bp.max_score
 
     weak_sections = [
@@ -639,7 +685,9 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
 
     review_items: list[GradedQuestionReview] = []
     for idx, item in enumerate(attempt.question_snapshot_json):
-        q = q_map[item["question_id"]]
+        q = q_map.get(item["question_id"])
+        if q is None:
+            continue
         opt_by_id = {o.id: o for o in q.options}
         correct_opt = next((o for o in q.options if o.is_correct), q.options[0] if q.options else None)
         saved = ans_map.get(q.id)
@@ -675,6 +723,14 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
         )
 
     res = attempt.result
+    # Results graded before the parts were scored separately carry no "score_group".
+    score_groups = {
+        s["score_group"]["key"]: ScoreGroupResult(**s["score_group"])
+        for s in res.section_scores_json
+        if s.get("score_group")
+    }
+    tested = {s["section"] for s in res.section_scores_json}
+    untested = [s.label for s in bp.sections if s.section not in tested] if score_groups else []
     return AttemptResultResponse(
         attempt_id=attempt.id,
         exam_code=attempt.exam_code,
@@ -686,13 +742,15 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
         accuracy_pct=res.accuracy_pct,
         scaled_score=res.scaled_score,
         max_score=res.max_score,
-        pass_total=bp.pass_total if attempt.mode == "full" else round(res.max_score * (bp.pass_total / bp.max_score)),
+        pass_total=_pass_mark(bp, res.max_score),
         passed=res.passed,
         pass_rule_summary=bp.pass_rule_summary,
         total_time_sec=res.total_time_sec,
         weak_sections=res.weak_sections_json,
         weak_topics=res.weak_topics_json,
         section_scores=[SectionScoreResult(**s) for s in res.section_scores_json],
+        score_groups=list(score_groups.values()),
+        untested_sections=untested,
         questions=review_items,
         submitted_at=_ensure_utc(attempt.submitted_at or res.created_at),
     )

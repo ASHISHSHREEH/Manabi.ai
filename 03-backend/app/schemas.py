@@ -162,6 +162,19 @@ class SectionScoreResult(BaseModel):
     time_spent_sec: int
 
 
+class ScoreGroupResult(BaseModel):
+    """One separately scored part of a JLPT exam, e.g. Language Knowledge (0-60)."""
+
+    key: str
+    label: str
+    correct: int
+    total: int
+    scaled_score: int
+    max_scaled_score: int
+    min_scaled_score: int
+    passed: bool
+
+
 class GradedOptionReview(BaseModel):
     id: str
     text: str
@@ -204,6 +217,10 @@ class AttemptResultResponse(BaseModel):
     weak_sections: list[str]
     weak_topics: list[str]
     section_scores: list[SectionScoreResult]
+    # Empty for JFT, section mocks and results graded before parts were scored separately.
+    score_groups: list[ScoreGroupResult] = Field(default_factory=list)
+    # Sections of the exam this mock had no questions for; they are not in the score.
+    untested_sections: list[str] = Field(default_factory=list)
     questions: list[GradedQuestionReview]
     submitted_at: datetime
 
