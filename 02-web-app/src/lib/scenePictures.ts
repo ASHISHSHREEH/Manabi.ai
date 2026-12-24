@@ -22,6 +22,22 @@ const SCENE_PICTURE_IDS: ReadonlySet<string> = new Set([
   "N4-L80",
   "N4-L81",
   "N4-L82",
+  "N3-L61",
+  "N3-L62",
+  "N3-L63",
+  "N3-L64",
+  "N3-L65",
+  "N3-L66",
+  "N3-L67",
+  "N3-L68",
+  "N3-L69",
+  "N3-L70",
+  "N3-L71",
+  "N3-L72",
+  "N3-L73",
+  "N3-L74",
+  "N3-L75",
+  "N3-L76",
 ]);
 
 const SCENE_LINE_RE = /^［場面］(.*)$/m;
