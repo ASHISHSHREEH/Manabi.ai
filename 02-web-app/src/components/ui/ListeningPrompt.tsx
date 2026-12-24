@@ -4,7 +4,7 @@ import { hideListeningSpoilers, splitListeningPrompt } from "@/lib/quiz";
  * Prompt text for a question. When the question has audio, the spoken dialogue is
  * hidden (the student has to listen) and only offered as a transcript once
  * `revealTranscript` is true, e.g. after answering in practice or in mock review.
- * For N1/N2 the topic, and the 概要理解/統合理解 question, also stay hidden until then.
+ * For N1/N2/N3 the topic, and the 概要理解/統合理解 question, also stay hidden until then.
  * Questions without audio render exactly as before.
  */
 export function ListeningPrompt({

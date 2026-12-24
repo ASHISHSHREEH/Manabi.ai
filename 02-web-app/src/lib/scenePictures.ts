@@ -1,4 +1,4 @@
-// N4 問題3 (発話表現) questions that have a scene picture in public/images/n4/<id>.webp.
+// 発話表現 questions (N4 問題3, N3 問題4) that have a scene picture in public/images/<level>/<id>.webp.
 // Add an id here when its picture is added; others show the written ［場面］ instead.
 const SCENE_PICTURE_IDS: ReadonlySet<string> = new Set([
   "N4-L18",
@@ -22,6 +22,22 @@ const SCENE_PICTURE_IDS: ReadonlySet<string> = new Set([
   "N4-L80",
   "N4-L81",
   "N4-L82",
+  "N3-L61",
+  "N3-L62",
+  "N3-L63",
+  "N3-L64",
+  "N3-L65",
+  "N3-L66",
+  "N3-L67",
+  "N3-L68",
+  "N3-L69",
+  "N3-L70",
+  "N3-L71",
+  "N3-L72",
+  "N3-L73",
+  "N3-L74",
+  "N3-L75",
+  "N3-L76",
 ]);
 
 const SCENE_LINE_RE = /^［場面］(.*)$/m;
@@ -39,7 +55,7 @@ export function getScenePicture(questionId: string, prompt: string): ScenePictur
   const scene = SCENE_LINE_RE.exec(prompt);
   if (!scene || !SCENE_PICTURE_IDS.has(questionId)) return null;
   return {
-    src: `/images/n4/${questionId}.webp`,
+    src: `/images/${questionId.slice(0, 2).toLowerCase()}/${questionId}.webp`,
     alt: scene[1].trim(),
     promptWithoutScene: prompt.replace(/^［場面］.*\n?/m, ""),
   };

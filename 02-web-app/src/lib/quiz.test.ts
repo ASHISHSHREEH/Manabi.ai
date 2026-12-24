@@ -97,7 +97,7 @@ test("hasSpokenOnlyChoices hides choices only for tasks whose choices are read a
   assert.equal(hasSpokenOnlyChoices("【N4 聴解 問題4 即時応答｜さそい】", null), false);
 });
 
-test("hideListeningSpoilers hides the N2 topic, and the 概要理解 question, before answering", () => {
+test("hideListeningSpoilers hides the N2/N3 topic, and the 概要理解 question, before answering", () => {
   assert.equal(
     hideListeningSpoilers("【N2 聴解 問題3 概要理解｜眠れない人へ】\n\n医者が言いたいことは何ですか。"),
     "【N2 聴解 問題3 概要理解】"
@@ -109,6 +109,14 @@ test("hideListeningSpoilers hides the N2 topic, and the 概要理解 question, b
   assert.equal(
     hideListeningSpoilers("【N2 聴解 問題5 統合理解 質問2｜お勧めの本】\n\n質問2。女の人は、どの本を買いますか。"),
     "【N2 聴解 問題5 統合理解 質問2】"
+  );
+  assert.equal(
+    hideListeningSpoilers("【N3 聴解 問題3 概要理解｜傘のサービス】\n\n女の人は主に何について話していますか。"),
+    "【N3 聴解 問題3 概要理解】"
+  );
+  assert.equal(
+    hideListeningSpoilers("【N3 聴解 問題4 発話表現｜電車の席】\n［場面］電車の中。\n何と言いますか。"),
+    "【N3 聴解 問題4 発話表現】\n［場面］電車の中。\n何と言いますか。"
   );
   const n4 = "【N4 聴解 問題4 即時応答｜さそい】\n\nこの発言に対する返事として、最もよいものはどれか。";
   assert.equal(hideListeningSpoilers(n4), n4);
