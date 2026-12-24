@@ -53,6 +53,7 @@ export default function QuizApp() {
   const {
     isAuthenticated,
     guestConfirmed,
+    sessionExpired,
     progress,
     dailyActivity,
     dailyTarget,
@@ -112,8 +113,15 @@ export default function QuizApp() {
     setAuthModalOpen(true);
   }
 
-  async function handleLogout() {
-    await logoutStudent();
+  // The server ended the session: ask for a new login instead of quietly not saving.
+  useEffect(() => {
+    if (!sessionExpired) return;
+    setAuthModalTab("login");
+    setAuthModalOpen(true);
+  }, [sessionExpired]);
+
+  function handleLogout() {
+    void logoutStudent();
     setQuizSessionQuestions([]);
     setSessionKey((k) => k + 1);
     setActiveView("hub");
@@ -212,7 +220,7 @@ export default function QuizApp() {
           onExportBackup={exportBackup}
           onOpenProfile={handleOpenProfile}
           onOpenAuth={openAuth}
-          onLogout={() => void handleLogout()}
+          onLogout={handleLogout}
         />
       </div>
 
@@ -352,6 +360,11 @@ export default function QuizApp() {
           key={`${authModalTab}-open`}
           open={authModalOpen}
           initialTab={authModalTab}
+          notice={
+            sessionExpired
+              ? "Your session has ended. Log in again so your answers are saved."
+              : undefined
+          }
           onClose={() => setAuthModalOpen(false)}
           onContinueAsGuest={continueAsGuest}
           onLogin={loginStudent}

@@ -1,5 +1,6 @@
 import { API_BASE } from "@/lib/apiBase";
 import { backendFetch } from "@/lib/apiFetch";
+import { reportUnauthorized } from "@/lib/sessionEvents";
 import { loadAuthToken } from "@/lib/storage";
 import type {
   ExamCatalogItem,
@@ -53,8 +54,12 @@ async function apiFetch<T>(
     opts?.timeoutMs ?? DEFAULT_TIMEOUT_MS
   );
   if (!res.ok) {
-    const msg = await res.text();
-    throw new Error(msg || `API error ${res.status}`);
+    if (res.status === 401) reportUnauthorized(token);
+    // Show the server's sentence, not the raw {"detail": "..."} around it.
+    const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+    throw new Error(
+      typeof body?.detail === "string" ? body.detail : `Request failed (${res.status})`
+    );
   }
   return (await res.json()) as T;
 }
@@ -85,7 +90,8 @@ export async function fetchMockHistory(isAuthenticated: boolean): Promise<{
   if (!isAuthenticated) {
     return { mode: "guest-memory", history: [] };
   }
-  const history = await apiFetch<MockAttemptHistoryItem[]>("/api/v1/attempts");
+  // A failed history must not keep the exam list from loading beside it.
+  const history = await apiFetch<MockAttemptHistoryItem[]>("/api/v1/attempts").catch(() => []);
   return { mode: "fastapi", history };
 }
 

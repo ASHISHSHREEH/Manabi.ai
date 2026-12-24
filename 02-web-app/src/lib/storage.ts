@@ -1,6 +1,7 @@
 import type { ProgressMap, StudyTask, UserStudyState } from "@/types/question";
 
-const AUTH_TOKEN_KEY = "manabi-auth-token-v1";
+export const AUTH_TOKEN_KEY = "manabi-auth-token-v1";
+const LOGOUT_PENDING_KEY = "manabi-logout-pending-v1";
 
 export const DEFAULT_EXAM_DATES: Record<string, string> = {};
 
@@ -64,6 +65,30 @@ export function saveAuthToken(token: string | null): void {
     } else {
       window.localStorage.setItem(AUTH_TOKEN_KEY, token);
     }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+/**
+ * True while a logout still has to reach the server. The session cookie is httponly, so only
+ * the server can remove it; without this note, an unreachable server at logout would sign the
+ * student back in on the next visit.
+ */
+export function loadLogoutPending(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(LOGOUT_PENDING_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
+export function saveLogoutPending(pending: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (pending) window.localStorage.setItem(LOGOUT_PENDING_KEY, "1");
+    else window.localStorage.removeItem(LOGOUT_PENDING_KEY);
   } catch {
     // Ignore storage errors
   }

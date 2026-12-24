@@ -1,5 +1,11 @@
 import { backendFetch } from "@/lib/apiFetch";
-import { loadAuthToken, saveAuthToken } from "@/lib/storage";
+import { reportUnauthorized } from "@/lib/sessionEvents";
+import {
+  loadAuthToken,
+  loadLogoutPending,
+  saveAuthToken,
+  saveLogoutPending,
+} from "@/lib/storage";
 import type {
   AuthUser,
   DailyActivityMap,
@@ -40,6 +46,8 @@ async function authFetch<T>(
   });
 
   if (!res.ok) {
+    // On the auth endpoints a 401 means "wrong password", not "session over".
+    if (res.status === 401 && !path.startsWith("/api/v1/auth/")) reportUnauthorized(token);
     let message = `Request failed (${res.status})`;
     try {
       const body = (await res.json()) as { detail?: string };
@@ -58,6 +66,8 @@ export async function registerAccount(params: {
   password: string;
   display_name: string;
 }): Promise<AuthPayload> {
+  // Let a logout that is still on its way finish first, or it would remove the new cookie.
+  await logoutInFlight;
   const data = await authFetch<AuthPayload>(
     "/api/v1/auth/register",
     {
@@ -66,6 +76,7 @@ export async function registerAccount(params: {
     },
     null
   );
+  saveLogoutPending(false);
   saveAuthToken(data.token);
   return data;
 }
@@ -74,6 +85,8 @@ export async function loginAccount(params: {
   email: string;
   password: string;
 }): Promise<AuthPayload> {
+  // Let a logout that is still on its way finish first, or it would remove the new cookie.
+  await logoutInFlight;
   const data = await authFetch<AuthPayload>(
     "/api/v1/auth/login",
     {
@@ -82,6 +95,7 @@ export async function loginAccount(params: {
     },
     null
   );
+  saveLogoutPending(false);
   saveAuthToken(data.token);
   return data;
 }
@@ -94,6 +108,12 @@ export async function fetchCurrentUser(): Promise<{
   // truth, so always ask the server — a valid cookie keeps the session alive even if
   // the localStorage Bearer token is absent (cleared storage, cross-tab, etc.).
   const sentToken = loadAuthToken();
+  if (!sentToken && loadLogoutPending()) {
+    await sendLogout(null);
+    // A login may have finished in the meantime; otherwise the student is logged out.
+    if (!loadAuthToken()) return { authenticated: false, user: null };
+    return fetchCurrentUser();
+  }
   try {
     const res = await authFetch<{ authenticated: boolean; user: AuthUser | null }>(
       "/api/v1/auth/me",
@@ -110,24 +130,30 @@ export async function fetchCurrentUser(): Promise<{
   }
 }
 
-export async function logoutAccount(): Promise<void> {
+let logoutInFlight: Promise<void> | null = null;
+
+/** Tell the server to end the session and drop its cookie. Never throws. */
+function sendLogout(token: string | null): Promise<void> {
+  logoutInFlight ??= authFetch<{ ok: boolean }>("/api/v1/auth/logout", { method: "POST" }, token)
+    .then(() => saveLogoutPending(false))
+    .catch(() => {
+      // Still pending: fetchCurrentUser finishes it on the next visit.
+    })
+    .finally(() => {
+      logoutInFlight = null;
+    });
+  return logoutInFlight;
+}
+
+/**
+ * Sign out on this device at once, then end the session on the server. Always contacts the
+ * server, even without a saved token, because the httponly cookie may still be valid.
+ */
+export function logoutAccount(): Promise<void> {
   const token = loadAuthToken();
-  try {
-    // ALWAYS hit the server, even when there's no localStorage token: the httponly
-    // session cookie (sent via credentials: "include") can still be valid, and skipping
-    // the call would leave that server session alive so a refresh logs the user back in.
-    // Pass the token when present so the Bearer path is revoked too; otherwise the cookie
-    // identifies the session.
-    await authFetch<{ ok: boolean }>(
-      "/api/v1/auth/logout",
-      { method: "POST" },
-      token ?? null
-    );
-  } catch {
-    // Network failure: still clear the client token below.
-  } finally {
-    saveAuthToken(null);
-  }
+  saveLogoutPending(true);
+  saveAuthToken(null);
+  return sendLogout(token);
 }
 
 export async function fetchStudentProgress(): Promise<StudentProgressSnapshot> {

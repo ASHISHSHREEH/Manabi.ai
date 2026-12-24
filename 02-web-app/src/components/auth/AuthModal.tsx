@@ -9,6 +9,7 @@ export type AuthModalTab = "login" | "signup";
 interface AuthModalProps {
   open: boolean;
   initialTab: AuthModalTab;
+  notice?: string;
   onClose: () => void;
   onContinueAsGuest: () => void;
   onLogin: (email: string, password: string) => Promise<void>;
@@ -18,6 +19,7 @@ interface AuthModalProps {
 export function AuthModal({
   open,
   initialTab,
+  notice,
   onClose,
   onContinueAsGuest,
   onLogin,
@@ -135,6 +137,15 @@ export function AuthModal({
             </button>
           </div>
 
+          {notice && !errorMsg && (
+            <p
+              role="status"
+              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950"
+            >
+              {notice}
+            </p>
+          )}
+
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3.5">
             {tab === "signup" && (
               <div>
@@ -143,6 +154,7 @@ export function AuthModal({
                 </label>
                 <input
                   type="text"
+                  autoComplete="name"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                   placeholder="Ashish"
@@ -159,6 +171,7 @@ export function AuthModal({
               </label>
               <input
                 type="email"
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@example.com"
@@ -173,6 +186,8 @@ export function AuthModal({
               </label>
               <input
                 type="password"
+                autoComplete={tab === "login" ? "current-password" : "new-password"}
+                maxLength={128}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
