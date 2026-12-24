@@ -12,6 +12,8 @@ from sqlalchemy.orm import Session
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db
 from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress
+from app.services.auth import SESSION_COOKIE_NAME
+from app.services.csrf import is_cross_site_cookie_write
 from app.services.seeder import bootstrap_database
 
 
@@ -96,6 +98,16 @@ async def security_headers(request: Request, call_next):
 
     Also captures server errors (unhandled exceptions + 5xx responses) into the admin
     Application Logs — only real app errors, never routine 4xx client errors."""
+    if is_cross_site_cookie_write(
+        method=request.method,
+        origin=request.headers.get("origin"),
+        host=request.headers.get("host"),
+        has_session_cookie=SESSION_COOKIE_NAME in request.cookies,
+        has_bearer=request.headers.get("authorization", "").lower().startswith("bearer "),
+        allowed_origins=CORS_ORIGINS,
+        allowed_origin_regex=CORS_ORIGIN_REGEX,
+    ):
+        return JSONResponse(status_code=403, content={"detail": "Request blocked: unknown website."})
     try:
         response = await call_next(request)
     except Exception as exc:

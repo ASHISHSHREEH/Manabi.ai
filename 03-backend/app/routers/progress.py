@@ -89,6 +89,10 @@ def record_student_answer(
     if question is None:
         raise HTTPException(status_code=404, detail="Question not found")
 
+    # One answer at a time per student (Postgres; SQLite ignores it). Two answers arriving
+    # together would otherwise both insert the same day/section row, and one would be lost.
+    db.execute(select(User.id).where(User.id == current_user.id).with_for_update())
+
     now = utcnow()
     # date_key is the student's local calendar day. Allow the timezone spread (+/- 1 day
     # around server UTC, plus a day of slack) but refuse dates that would fake streaks.
