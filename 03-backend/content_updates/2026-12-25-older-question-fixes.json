@@ -1,0 +1,898 @@
+[
+ {
+  "id": "N4-135",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "来て",
+    "new": "来て",
+    "old_explanation": "来て = came (slot 1).",
+    "new_explanation": "来て = came (slot 1)."
+   },
+   {
+    "old": "話せる",
+    "new": "話せるように",
+    "old_explanation": "話せる = can speak (slot 4; note: standard grammar is 日本語が話せるように, here workbook omits ように directly before なりました).",
+    "new_explanation": "話せるように = slot 4. 話せるようになりました = became able to speak."
+   },
+   {
+    "old": "日本語が",
+    "new": "日本語が",
+    "old_explanation": "Correct (slot 3): 日本語が = Japanese (来てから日本語が話せる[ように]なりました).",
+    "new_explanation": "Correct (slot 3): 日本語が = Japanese (日本へ来てから日本語が話せるようになりました)."
+   },
+   {
+    "old": "から",
+    "new": "から",
+    "old_explanation": "から = since (slot 2: 来てから).",
+    "new_explanation": "から = since (slot 2: 来てから)."
+   }
+  ],
+  "old_question_explanation": "Order: 来て (1) から (4) 日本語が (3) 話せる (2) -> ★ is 日本語が (3).",
+  "new_question_explanation": "Order: 来て (1) から (4) 日本語が (3) 話せるように (2) -> ★ is 日本語が (3)."
+ },
+ {
+  "id": "N2-201",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "慣れて",
+    "new": "楽しく",
+    "old_explanation": "慣れて = getting used to (slot 4, connects to なってきた 'came to').",
+    "new_explanation": "楽しく = slot 4 (楽しくなってきた = has become enjoyable)."
+   },
+   {
+    "old": "生活にも",
+    "new": "生活が",
+    "old_explanation": "Correct (slot 3): 生活にも = to daily life as well (来てからようやく生活にも慣れてきた).",
+    "new_explanation": "Correct (slot 3): 生活が = life, the subject of 楽しくなってきた."
+   },
+   {
+    "old": "来てから",
+    "new": "来てから",
+    "old_explanation": "来てから = since coming (slot 1: 日本へ来てから).",
+    "new_explanation": "来てから = since coming (slot 1: 日本へ来てから)."
+   },
+   {
+    "old": "ようやく",
+    "new": "こちらの",
+    "old_explanation": "ようやく = finally / gradually (slot 2).",
+    "new_explanation": "こちらの = here (slot 2). It describes 生活."
+   }
+  ],
+  "old_question_explanation": "Order: 来てから (3) ようやく (4) 生活にも (2) 慣れて (1) -> ★ is 生活にも (2).",
+  "new_question_explanation": "Order: 来てから (3) こちらの (4) 生活が (2) 楽しく (1) -> ★ is 生活が (2)."
+ },
+ {
+  "id": "N2-173",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "諸",
+    "new": "諸",
+    "old_explanation": "Correct: 諸 — 諸国 (しょこく) = various countries / foreign countries (wait: note 各国 かっこく also exists, here 諸国しょこく is the set answer).",
+    "new_explanation": "Correct: 諸 — 諸国 (しょこく) = various countries (ヨーロッパ諸国 = the countries of Europe)."
+   },
+   {
+    "old": "全",
+    "new": "全",
+    "old_explanation": "全: 全国 (ぜんこく) means 'nationwide / the whole country' (though the workbook key specifies 諸国).",
+    "new_explanation": "全国 (ぜんこく) = the whole of one country. It does not follow ヨーロッパ."
+   },
+   {
+    "old": "毎",
+    "new": "毎",
+    "old_explanation": "毎: 毎 attaches to 毎日/毎年, not 国.",
+    "new_explanation": "毎: 毎 attaches to 毎日/毎年, not 国."
+   },
+   {
+    "old": "各",
+    "new": "総",
+    "old_explanation": "各: 各国 (かっこく) is also a word, though workbook answer key is 諸.",
+    "new_explanation": "総 = total, as in 総人口. It does not attach to 国."
+   }
+  ],
+  "old_prompt": "この商品は（ ）国でも人気が高い。",
+  "new_prompt": "この商品はヨーロッパ（ ）国でも人気が高い。"
+ },
+ {
+  "id": "JFT-020",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "休み",
+    "new": "休み",
+    "old_explanation": "休み (やすむ) = take a break/rest (meetings don't 'rest at 2 PM').",
+    "new_explanation": "休み (やすむ) = take a break/rest (meetings don't 'rest at 2 PM')."
+   },
+   {
+    "old": "終わり",
+    "new": "起き",
+    "old_explanation": "終わり (おわる) = end (usually an agenda states start time; 'Tomorrow's meeting starts at 2 PM' is standard unless end time context is given — wait: actually let's stick strictly to the answer key 始まり = starts).",
+    "new_explanation": "起き (おきる) = wake up. People do this, not meetings."
+   },
+   {
+    "old": "始まり",
+    "new": "始まり",
+    "old_explanation": "Correct: 始まり (はじまる) = starts ('Tomorrow's meeting starts at 2 PM').",
+    "new_explanation": "Correct: 始まり (はじまる) = starts ('Tomorrow's meeting starts at 2 PM')."
+   },
+   {
+    "old": "止まり",
+    "new": "止まり",
+    "old_explanation": "止まり (とまる) = stops (used for trains, clocks, machines).",
+    "new_explanation": "止まり (とまる) = stops (used for trains, clocks, machines)."
+   }
+  ]
+ },
+ {
+  "id": "N2-200",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "ミスを",
+    "new": "ミスを",
+    "old_explanation": "ミスを = mistake (slot 2).",
+    "new_explanation": "ミスを = mistake (slot 2)."
+   },
+   {
+    "old": "自分の",
+    "new": "大きな",
+    "old_explanation": "自分の = his own (slot 1).",
+    "new_explanation": "大きな = big (slot 1). It describes ミス."
+   },
+   {
+    "old": "なかなか",
+    "new": "なかなか",
+    "old_explanation": "なかなか = not easily (slot 4, precedes 認めようとしない).",
+    "new_explanation": "なかなか = not easily (slot 4, precedes 認めようとしない)."
+   },
+   {
+    "old": "したのに",
+    "new": "したのに",
+    "old_explanation": "Correct (slot 3): したのに = even though he made (it), he won't readily admit it.",
+    "new_explanation": "Correct (slot 3): したのに = even though he made (a big mistake), he will not readily admit it."
+   }
+  ],
+  "old_question_explanation": "Order: 自分の (2) ミスを (1) したのに (4) なかなか (3) -> ★ is したのに (4).",
+  "new_question_explanation": "Order: 大きな (2) ミスを (1) したのに (4) なかなか (3) -> ★ is したのに (4)."
+ },
+ {
+  "id": "N1-130",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "約束の時間に遅れた上に言い訳をするとは、もってのほかだ。",
+    "new": "約束の時間に遅れた上に言い訳をするとは、もってのほかだ。",
+    "old_explanation": "Correct: もってのほかだ = 'Being late and making excuses on top of it is completely unacceptable / outrageous'.",
+    "new_explanation": "Correct: もってのほかだ = 'Being late and making excuses on top of it is completely unacceptable / outrageous'."
+   },
+   {
+    "old": "試験に合格するとはもってのほかで嬉しい。",
+    "new": "試験に合格するとはもってのほかで嬉しい。",
+    "old_explanation": "Wrong: もってのほか only condemns unacceptable behavior, never happy exam success.",
+    "new_explanation": "Wrong: もってのほか only condemns unacceptable behavior, never happy exam success."
+   },
+   {
+    "old": "この景色は美しくてものってのほかだ。",
+    "new": "この景色は美しくてもってのほかだ。",
+    "old_explanation": "Wrong: misspells もってのほか and misuses it for a positive view.",
+    "new_explanation": "Wrong: もってのほか is for unacceptable behavior, not for praise."
+   },
+   {
+    "old": "毎日健康に過ごすのはもってのほかだ。",
+    "new": "毎日健康に過ごすのはもってのほかだ。",
+    "old_explanation": "Wrong: staying healthy is good, not outrageous.",
+    "new_explanation": "Wrong: staying healthy is good, not outrageous."
+   }
+  ]
+ },
+ {
+  "id": "N3-063",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "ずっと頑張ってきた夢がついにかなった。",
+    "new": "ずっと頑張ってきた夢がついにかなった。",
+    "old_explanation": "Correct: 夢がかなう = a dream comes true.",
+    "new_explanation": "Correct: 夢がかなう = a dream comes true."
+   },
+   {
+    "old": "この箱は大きすぎて部屋のかなわない。",
+    "new": "この箱は大きすぎて部屋にかなわない。",
+    "old_explanation": "Ungrammatical. For size use 入らない.",
+    "new_explanation": "Wrong word. For size use 入らない."
+   },
+   {
+    "old": "美味しい料理がテーブルにかなっている。",
+    "new": "美味しい料理がテーブルにかなっている。",
+    "old_explanation": "Food on a table is 並んでいる, not かなっている.",
+    "new_explanation": "Food on a table is 並んでいる, not かなっている."
+   },
+   {
+    "old": "友達と公園でかなうことにした。",
+    "new": "友達と公園でかなうことにした。",
+    "old_explanation": "Meeting friends is 会う. かなう is for wishes.",
+    "new_explanation": "Meeting friends is 会う. かなう is for wishes."
+   }
+  ]
+ },
+ {
+  "id": "N1-112",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "貫かれて",
+    "new": "貫かれて",
+    "old_explanation": "Correct: 貫かれて (つらぬかれる) = permeated throughout by / consistently runs through.",
+    "new_explanation": "Correct: 貫かれて (つらぬかれる) = permeated throughout by / consistently runs through."
+   },
+   {
+    "old": "途切れて",
+    "new": "途切れて",
+    "old_explanation": "途切れて (とぎれる) = to be interrupted / break off.",
+    "new_explanation": "途切れて (とぎれる) = to be interrupted / break off."
+   },
+   {
+    "old": "隠れて",
+    "new": "滞って",
+    "old_explanation": "隠れて (かくれる) = to hide.",
+    "new_explanation": "滞る (とどこおる) = to be delayed or overdue, as with work or payments."
+   },
+   {
+    "old": "欠けて",
+    "new": "尽きて",
+    "old_explanation": "欠けて (かける) = to lack / be missing (doesn't fit 'an original perspective runs through the paper').",
+    "new_explanation": "尽きる (つきる) = to run out, as with money or strength."
+   }
+  ]
+ },
+ {
+  "id": "N2-097",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "ような",
+    "new": "ような",
+    "old_explanation": "ような指摘 = a criticism like. Too vague after a full statement.",
+    "new_explanation": "ような指摘 = a criticism like. Too vague after a full statement."
+   },
+   {
+    "old": "といった",
+    "new": "とともに",
+    "old_explanation": "といった lists examples (A や B といった). Doesn't fit one statement.",
+    "new_explanation": "とともに = together with. It cannot join a sentence to 指摘."
+   },
+   {
+    "old": "はずの",
+    "new": "はずの",
+    "old_explanation": "はずの指摘 doesn't make sense.",
+    "new_explanation": "はずの指摘 doesn't make sense."
+   },
+   {
+    "old": "という",
+    "new": "という",
+    "old_explanation": "Correct: 〜という指摘 = the point that.",
+    "new_explanation": "Correct: 〜という指摘 = the point that."
+   }
+  ]
+ },
+ {
+  "id": "N2-171",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "内",
+    "new": "用",
+    "old_explanation": "内: Not the standard compound (社外秘 literally means 'secret from outside the company').",
+    "new_explanation": "社用 = company business. 社用秘 is not a word."
+   },
+   {
+    "old": "外",
+    "new": "外",
+    "old_explanation": "Correct: 外 — 社外秘 (しゃがいひ) = confidential / internal use only.",
+    "new_explanation": "Correct: 外 — 社外秘 (しゃがいひ) = confidential / internal use only."
+   },
+   {
+    "old": "間",
+    "new": "間",
+    "old_explanation": "間: Not a valid compound.",
+    "new_explanation": "間: Not a valid compound."
+   },
+   {
+    "old": "中",
+    "new": "中",
+    "old_explanation": "中: Not a valid compound.",
+    "new_explanation": "中: Not a valid compound."
+   }
+  ]
+ },
+ {
+  "id": "N2-162",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "遵守",
+    "new": "遵守",
+    "old_explanation": "Correct: 遵守 (じゅんしゅ) = compliance / obeying rules.",
+    "new_explanation": "Correct: 遵守 (じゅんしゅ) = compliance / obeying rules."
+   },
+   {
+    "old": "純守",
+    "new": "純守",
+    "old_explanation": "純守: 純 means 'pure' (純粋).",
+    "new_explanation": "純守: 純 means 'pure' (純粋)."
+   },
+   {
+    "old": "準守",
+    "new": "準守",
+    "old_explanation": "準守: 準 means 'quasi-/standard' (準備/基準).",
+    "new_explanation": "準守: 準 means 'quasi-/standard' (準備/基準)."
+   },
+   {
+    "old": "順守",
+    "new": "尊守",
+    "old_explanation": "順守: Sometimes used as a replacement spelling, though 遵守 is the standard official kanji in JLPT.",
+    "new_explanation": "尊 means respect (尊敬). It only looks like 遵."
+   }
+  ]
+ },
+ {
+  "id": "N3-121",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "中",
+    "new": "中",
+    "old_explanation": "中 (なか/ちゅう) = inside or during an ongoing event (会議中), not X休みの～に.",
+    "new_explanation": "中 (なか/ちゅう) = inside or during an ongoing event (会議中), not X休みの～に."
+   },
+   {
+    "old": "前",
+    "new": "ほう",
+    "old_explanation": "前 (まえ) = before (夏休みの前に = before summer vacation; usually doesn't fit 'during' travel plans like this).",
+    "new_explanation": "ほう = direction or side. 夏休みのほうに does not mean 'during'."
+   },
+   {
+    "old": "うち",
+    "new": "とおり",
+    "old_explanation": "うち (うちに) = while a temporary state lasts (usually with 忘れないうちに / 若いうちに).",
+    "new_explanation": "とおり = as, in the way that (予定のとおりに). It does not mean 'during'."
+   },
+   {
+    "old": "間",
+    "new": "間",
+    "old_explanation": "Correct: 間 (あいだ) = during (夏休みの間に = during the period of summer vacation).",
+    "new_explanation": "Correct: 間 (あいだ) = during (夏休みの間に = during the period of summer vacation)."
+   }
+  ]
+ },
+ {
+  "id": "N3-132",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "だけでなく",
+    "new": "だけでなく",
+    "old_explanation": "Correct: だけでなく = not only (children) but also (adults).",
+    "new_explanation": "Correct: だけでなく = not only (children) but also (adults)."
+   },
+   {
+    "old": "ばかりか",
+    "new": "しか",
+    "old_explanation": "ばかりか: Means 'not only... but even', usually follows dictionary/noun+ばかりか, and 子どもばかりか大人にも can feel less natural/neutral than だけでなく here (standard textbook pair is N1だけでなくN2も).",
+    "new_explanation": "しか = only, and it needs a negative ending."
+   },
+   {
+    "old": "について",
+    "new": "について",
+    "old_explanation": "について = about / regarding (doesn't pair children with adults).",
+    "new_explanation": "について = about / regarding (doesn't pair children with adults)."
+   },
+   {
+    "old": "にとって",
+    "new": "にとって",
+    "old_explanation": "にとって = for / from the standpoint of (doesn't connect two groups as 'not only... but also').",
+    "new_explanation": "にとって = for / from the standpoint of (doesn't connect two groups as 'not only... but also')."
+   }
+  ]
+ },
+ {
+  "id": "N4-097",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "降れば",
+    "new": "降ったり",
+    "old_explanation": "降れば = general/hypothetical conditional; less natural for a specific one-time event tomorrow with volitional 出かけません.",
+    "new_explanation": "降ったり is for lists of actions (降ったりやんだり)."
+   },
+   {
+    "old": "降ったら",
+    "new": "降ったら",
+    "old_explanation": "Correct: 降ったら = if it rains (tomorrow) — standard N4 conditional for specific future conditions + speaker intention.",
+    "new_explanation": "Correct: 降ったら = if it rains (tomorrow) — standard N4 conditional for specific future conditions + speaker intention."
+   },
+   {
+    "old": "降るなら",
+    "new": "降りながら",
+    "old_explanation": "降るなら = if it's the case that it'll rain (contextual advice/suggestion).",
+    "new_explanation": "ながら = while doing. It does not show a condition."
+   },
+   {
+    "old": "降ると",
+    "new": "降ると",
+    "old_explanation": "降ると = natural/habitual consequence ('whenever X, Y automatically happens' — CANNOT be followed by speaker's intention/negative volition 出かけません!).",
+    "new_explanation": "降ると = natural/habitual consequence ('whenever X, Y automatically happens' — CANNOT be followed by speaker's intention/negative volition 出かけません!)."
+   }
+  ]
+ },
+ {
+  "id": "N4-099",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "ものに",
+    "new": "ものに",
+    "old_explanation": "ものに: Not a grammar pattern here.",
+    "new_explanation": "ものに: Not a grammar pattern here."
+   },
+   {
+    "old": "ために",
+    "new": "ために",
+    "old_explanation": "ために = in order to (doesn't attach to しています to mean 'try to').",
+    "new_explanation": "ために = in order to (doesn't attach to しています to mean 'try to')."
+   },
+   {
+    "old": "ように",
+    "new": "ように",
+    "old_explanation": "Correct: ようにしています = make an effort / try to ('I try to exercise every day').",
+    "new_explanation": "Correct: ようにしています = make an effort / try to ('I try to exercise every day')."
+   },
+   {
+    "old": "ことに",
+    "new": "そうに",
+    "old_explanation": "ことにしています = 'I have made it a rule to' (Note: ようにしている emphasizes ongoing effort; workbook key selects 3 ように).",
+    "new_explanation": "そうに = looking as if (うれしそうに). It does not fit 運動する〜しています."
+   }
+  ]
+ },
+ {
+  "id": "N4-112",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "こと",
+    "new": "こと",
+    "old_explanation": "こと: 誰もいないことです doesn't mean 'seems like'.",
+    "new_explanation": "こと: 誰もいないことです doesn't mean 'seems like'."
+   },
+   {
+    "old": "そう",
+    "new": "とおり",
+    "old_explanation": "そう: Hearsay そうです without source doesn't fit as well; appearance そう drops い/ない -> なさそう, not いないそう.",
+    "new_explanation": "とおり = as, in the way that (言ったとおり). It does not mean 'it seems'."
+   },
+   {
+    "old": "つもり",
+    "new": "つもり",
+    "old_explanation": "つもり = intention ('nobody intends to' makes no sense).",
+    "new_explanation": "つもり = intention ('nobody intends to' makes no sense)."
+   },
+   {
+    "old": "よう",
+    "new": "よう",
+    "old_explanation": "Correct: いない + ようです = 'It looks like / seems nobody is in the room'.",
+    "new_explanation": "Correct: いない + ようです = 'It looks like / seems nobody is in the room'."
+   }
+  ]
+ },
+ {
+  "id": "N4-113",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "まま",
+    "new": "まま",
+    "old_explanation": "まま = as-is state (usually follows past た-form).",
+    "new_explanation": "まま = as-is state (usually follows past た-form)."
+   },
+   {
+    "old": "つもり",
+    "new": "つもり",
+    "old_explanation": "Correct: 帰るつもりです = 'I plan / intend to return to my country during summer break'.",
+    "new_explanation": "Correct: 帰るつもりです = 'I plan / intend to return to my country during summer break'."
+   },
+   {
+    "old": "そう",
+    "new": "たい",
+    "old_explanation": "そう = hearsay ('I heard I'm going home' is unnatural for your own vacation plan).",
+    "new_explanation": "たい = want to. It follows the ます stem (帰りたい), not 帰る."
+   },
+   {
+    "old": "よう",
+    "new": "ながら",
+    "old_explanation": "よう = seems like.",
+    "new_explanation": "ながら = while doing. It follows the ます stem (帰りながら)."
+   }
+  ]
+ },
+ {
+  "id": "N4-119",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "ところ",
+    "new": "こと",
+    "old_explanation": "ところ: 帰ってきたところ also means 'just returned', though ばかり (after た-form with さっき) is the primary workbook answer key here.",
+    "new_explanation": "こと = thing or fact. 帰ってきたことです does not mean 'just came home'."
+   },
+   {
+    "old": "つもり",
+    "new": "つもり",
+    "old_explanation": "つもり = intention (cannot follow past た-form 帰ってきた).",
+    "new_explanation": "つもり = intention (cannot follow past た-form 帰ってきた)."
+   },
+   {
+    "old": "ばかり",
+    "new": "ばかり",
+    "old_explanation": "Correct: ばかりです (after た-form) = 'I just got home a little while ago'.",
+    "new_explanation": "Correct: ばかりです (after た-form) = 'I just got home a little while ago'."
+   },
+   {
+    "old": "はず",
+    "new": "ながら",
+    "old_explanation": "はず = expectation ('supposed to have come home', doesn't match personal さっき).",
+    "new_explanation": "ながら = while doing. It follows the ます stem, not 帰ってきた."
+   }
+  ]
+ },
+ {
+  "id": "JFT-038",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "見ないでください",
+    "new": "見ないでください",
+    "old_explanation": "見ないでください = 'Please don't look' (unhelpful when troubleshooting a machine).",
+    "new_explanation": "見ないでください = 'Please don't look' (unhelpful when troubleshooting a machine)."
+   },
+   {
+    "old": "見てもいいですか",
+    "new": "見せましょうか",
+    "old_explanation": "見てもいいですか = 'May I look?' (technically polite, but speaker B offers to inspect what A is holding: 'Let me see it / Please show me').",
+    "new_explanation": "見せましょうか = 'Shall I show you?' B wants to look, not to show."
+   },
+   {
+    "old": "見てください",
+    "new": "見てください",
+    "old_explanation": "見てください = 'Please look at it' (would tell A to look instead of B checking it).",
+    "new_explanation": "見てください = 'Please look at it' (would tell A to look instead of B checking it)."
+   },
+   {
+    "old": "見せてください",
+    "new": "見せてください",
+    "old_explanation": "Correct: 見せてください = 'Let me take a look / Please show me'.",
+    "new_explanation": "Correct: 見せてください = 'Let me take a look / Please show me'."
+   }
+  ]
+ },
+ {
+  "id": "JFT-039",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "用事",
+    "new": "用事",
+    "old_explanation": "Correct: 用事 (ようじ) = errand / something to attend to (polite, vague way to decline: 用事があって).",
+    "new_explanation": "Correct: 用事 (ようじ) = errand / something to attend to (polite, vague way to decline: 用事があって)."
+   },
+   {
+    "old": "趣味",
+    "new": "趣味",
+    "old_explanation": "趣味 (しゅみ) = hobby ('I have a hobby' sounds unnatural to decline).",
+    "new_explanation": "趣味 (しゅみ) = hobby ('I have a hobby' sounds unnatural to decline)."
+   },
+   {
+    "old": "天気",
+    "new": "天気",
+    "old_explanation": "天気 (てんき) = weather (doesn't make sense for next week's personal unavailability).",
+    "new_explanation": "天気 (てんき) = weather (doesn't make sense for next week's personal unavailability)."
+   },
+   {
+    "old": "仕事",
+    "new": "名前",
+    "old_explanation": "仕事 (しごと) = work (possible in general, though 用事があって is the classic JFT fixed expression for declining invitations).",
+    "new_explanation": "名前 (なまえ) = name. It is not a reason to miss a party."
+   }
+  ]
+ },
+ {
+  "id": "N1-092",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "視点から",
+    "new": "視点から",
+    "old_explanation": "視点から is slot 4, before 議論すべきだ.",
+    "new_explanation": "視点から is slot 4, before 議論すべきだ."
+   },
+   {
+    "old": "長期的な",
+    "new": "長期的な",
+    "old_explanation": "Correct (slot 3): 長期的な modifies 視点.",
+    "new_explanation": "Correct (slot 3): 長期的な modifies 視点."
+   },
+   {
+    "old": "目先の利益",
+    "new": "目先の利益",
+    "old_explanation": "目先の利益 is slot 1.",
+    "new_explanation": "目先の利益 is slot 1 (short-term gain)."
+   },
+   {
+    "old": "にとらわれず",
+    "new": "ではなく",
+    "old_explanation": "にとらわれず is slot 2.",
+    "new_explanation": "ではなく = not X but Y (slot 2)."
+   }
+  ],
+  "old_question_explanation": "Order: 目先の利益 (3) にとらわれず (4) 長期的な (2) 視点から (1) -> ★ is 長期的な (2).",
+  "new_question_explanation": "Order: 目先の利益 (3) ではなく (4) 長期的な (2) 視点から (1) -> ★ is 長期的な (2)."
+ },
+ {
+  "id": "N1-142",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "客観的な",
+    "new": "客観的な",
+    "old_explanation": "客観的な = objective (slot 1: modifies 根拠).",
+    "new_explanation": "客観的な = objective (slot 1: modifies 根拠)."
+   },
+   {
+    "old": "説得力に",
+    "new": "説得力に",
+    "old_explanation": "説得力に = persuasiveness (slot 4, precedes 欠けている).",
+    "new_explanation": "説得力に = persuasiveness (slot 4: 説得力に欠けている)."
+   },
+   {
+    "old": "乏しく",
+    "new": "基づかず",
+    "old_explanation": "Correct (slot 3): 乏しく = lacking / scarce (客観的な根拠に乏しく説得力に欠けている).",
+    "new_explanation": "Correct (slot 3): 基づかず = not based on (客観的な根拠に基づかず、説得力に欠けている)."
+   },
+   {
+    "old": "根拠に",
+    "new": "根拠に",
+    "old_explanation": "根拠に = basis/evidence (slot 2).",
+    "new_explanation": "根拠に = basis/evidence (slot 2)."
+   }
+  ],
+  "old_question_explanation": "Order: 客観的な (1) 根拠に (4) 乏しく (3) 説得力に (2) -> ★ is 乏しく (3).",
+  "new_question_explanation": "Order: 客観的な (1) 根拠に (4) 基づかず (3) 説得力に (2) -> ★ is 基づかず (3)."
+ },
+ {
+  "id": "N1-143",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "利便性",
+    "new": "利便性",
+    "old_explanation": "利便性 = convenience (slot 1).",
+    "new_explanation": "利便性 = convenience (slot 1)."
+   },
+   {
+    "old": "だけでなく",
+    "new": "だけでなく",
+    "old_explanation": "だけでなく = not only (slot 2).",
+    "new_explanation": "だけでなく = not only (slot 2)."
+   },
+   {
+    "old": "新たな課題も",
+    "new": "解決困難な",
+    "old_explanation": "Correct (slot 3): 新たな課題も = new challenges as well (利便性だけでなく新たな課題も社会にもたらした).",
+    "new_explanation": "Correct (slot 3): 解決困難な = hard to solve. It describes 課題."
+   },
+   {
+    "old": "社会に",
+    "new": "課題も",
+    "old_explanation": "社会に = to society (slot 4, precedes もたらした).",
+    "new_explanation": "課題も = challenges as well (slot 4: 課題ももたらした)."
+   }
+  ],
+  "old_question_explanation": "Order: 利便性 (1) だけでなく (2) 新たな課題も (3) 社会に (4) もたらした -> ★ is 新たな課題も (3).",
+  "new_question_explanation": "Order: 利便性 (1) だけでなく (2) 解決困難な (3) 課題も (4) もたらした -> ★ is 解決困難な (3)."
+ },
+ {
+  "id": "N1-144",
+  "correct_index": 3,
+  "options": [
+   {
+    "old": "事実を",
+    "new": "結果が",
+    "old_explanation": "事実を = the facts (slot 2).",
+    "new_explanation": "結果が = the result (slot 1: どんなに結果が厳しくても)."
+   },
+   {
+    "old": "受け止める",
+    "new": "受け止める",
+    "old_explanation": "受け止める = accept / face (slot 4, precedes べきだ).",
+    "new_explanation": "受け止める = accept / face (slot 4, precedes べきだ)."
+   },
+   {
+    "old": "厳しくても",
+    "new": "厳しくても",
+    "old_explanation": "厳しくても = however harsh (slot 1: どんなに厳しくても).",
+    "new_explanation": "厳しくても = however harsh (slot 2)."
+   },
+   {
+    "old": "冷静に",
+    "new": "冷静に",
+    "old_explanation": "Correct (slot 3): 冷静に = calmly (どんなに厳しくても事実を冷静に受け止めるべきだ).",
+    "new_explanation": "Correct (slot 3): 冷静に = calmly (どんなに結果が厳しくても冷静に受け止めるべきだ)."
+   }
+  ],
+  "old_question_explanation": "Order: 厳しくても (3) 事実を (1) 冷静に (4) 受け止める (2) -> ★ is 冷静に (4).",
+  "new_question_explanation": "Order: 結果が (1) 厳しくても (3) 冷静に (4) 受け止める (2) -> ★ is 冷静に (4)."
+ },
+ {
+  "id": "N2-146",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "周囲から",
+    "new": "認められ",
+    "old_explanation": "Correct (slot 3): 周囲から = by those around him (誠実な人柄で周囲から厚く信頼されている).",
+    "new_explanation": "Correct (slot 3): 認められ = is recognized (誠実な人柄が認められ)."
+   },
+   {
+    "old": "誠実な",
+    "new": "誠実な",
+    "old_explanation": "誠実な = sincere (slot 1: modifies 人柄).",
+    "new_explanation": "誠実な = sincere (slot 1). It describes 人柄."
+   },
+   {
+    "old": "人柄で",
+    "new": "人柄が",
+    "old_explanation": "人柄で = for his character (slot 2).",
+    "new_explanation": "人柄が = character (slot 2), the subject of 認められ."
+   },
+   {
+    "old": "厚く",
+    "new": "厚く",
+    "old_explanation": "厚く = deeply (slot 4, modifies 信頼されている).",
+    "new_explanation": "厚く = deeply (slot 4: 厚く信頼されている)."
+   }
+  ],
+  "old_question_explanation": "Order: 誠実な (2) 人柄で (3) 周囲から (1) 厚く (4) -> ★ is 周囲から (1).",
+  "new_question_explanation": "Order: 誠実な (2) 人柄が (3) 認められ (1) 厚く (4) -> ★ is 認められ (1)."
+ },
+ {
+  "id": "N2-202",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "向けて",
+    "new": "集まる",
+    "old_explanation": "向けて = toward (slot 1: イベントに向けて).",
+    "new_explanation": "集まる = gather (slot 2: 人が集まる)."
+   },
+   {
+    "old": "着々と",
+    "new": "準備を",
+    "old_explanation": "着々と = steadily (slot 4, modifies 進めている).",
+    "new_explanation": "準備を = preparations (slot 4: 準備を進めている)."
+   },
+   {
+    "old": "準備を",
+    "new": "ように",
+    "old_explanation": "Correct (slot 3): 準備を = preparations (向けて今準備を着々と進めている).",
+    "new_explanation": "Correct (slot 3): ように = so that (人が集まるように = so that people come)."
+   },
+   {
+    "old": "今",
+    "new": "人が",
+    "old_explanation": "今 = now (slot 2).",
+    "new_explanation": "人が = people (slot 1), the subject of 集まる."
+   }
+  ],
+  "old_question_explanation": "Order: 向けて (1) 今 (4) 準備を (3) 着々と (2) -> ★ is 準備を (3).",
+  "new_question_explanation": "Order: 人が (4) 集まる (1) ように (3) 準備を (2) -> ★ is ように (3)."
+ },
+ {
+  "id": "N3-092",
+  "correct_index": 0,
+  "options": [
+   {
+    "old": "時間が",
+    "new": "多くの",
+    "old_explanation": "Correct (slot 3): 時間が is the subject of かかって.",
+    "new_explanation": "Correct (slot 3): 多くの = a lot of. It describes 時間."
+   },
+   {
+    "old": "思った",
+    "new": "思った",
+    "old_explanation": "思った is slot 1.",
+    "new_explanation": "思った is slot 1 (思ったより = than I expected)."
+   },
+   {
+    "old": "より",
+    "new": "より",
+    "old_explanation": "より is slot 2 (思ったより = more than I thought).",
+    "new_explanation": "より is slot 2, after 思った."
+   },
+   {
+    "old": "かかって",
+    "new": "時間がかかって",
+    "old_explanation": "かかって is slot 4, before 大変だ.",
+    "new_explanation": "時間がかかって = takes time (slot 4), the reason it is 大変だ."
+   }
+  ],
+  "old_question_explanation": "Order: 思った (2) より (3) 時間が (1) かかって (4) -> ★ is 時間が (1).",
+  "new_question_explanation": "Order: 思った (2) より (3) 多くの (1) 時間がかかって (4) -> ★ is 多くの (1)."
+ },
+ {
+  "id": "N4-129",
+  "correct_index": 2,
+  "options": [
+   {
+    "old": "母に",
+    "new": "とても",
+    "old_explanation": "母に = by/from my mother (slot 1).",
+    "new_explanation": "とても = very (slot 1). It describes おいしい."
+   },
+   {
+    "old": "作って",
+    "new": "作って",
+    "old_explanation": "作って = make (slot 4, precedes もらいました).",
+    "new_explanation": "作って = make (slot 4, precedes もらいました)."
+   },
+   {
+    "old": "ケーキを",
+    "new": "ケーキを",
+    "old_explanation": "Correct (slot 3): ケーキを = cake (母においしいケーキを作ってもらいました).",
+    "new_explanation": "Correct (slot 3): ケーキを = cake (とてもおいしいケーキを作ってもらいました)."
+   },
+   {
+    "old": "おいしい",
+    "new": "おいしい",
+    "old_explanation": "おいしい = delicious (slot 2, modifies ケーキ).",
+    "new_explanation": "おいしい = delicious (slot 2). It describes ケーキ."
+   }
+  ],
+  "old_question_explanation": "Order: 母に (1) おいしい (4) ケーキを (3) 作って (2) -> ★ is ケーキを (3).",
+  "new_question_explanation": "Order: とても (1) おいしい (4) ケーキを (3) 作って (2) -> ★ is ケーキを (3)."
+ },
+ {
+  "id": "N4-134",
+  "correct_index": 1,
+  "options": [
+   {
+    "old": "難しくて",
+    "new": "難しい",
+    "old_explanation": "難しくて = difficult, so (slot 2).",
+    "new_explanation": "難しい = difficult (slot 2)."
+   },
+   {
+    "old": "私には",
+    "new": "ので",
+    "old_explanation": "Correct (slot 3): 私には = for me (とても難しくて私にはぜんぜんわかりません).",
+    "new_explanation": "Correct (slot 3): ので = because (とても難しいので)."
+   },
+   {
+    "old": "ぜんぜん",
+    "new": "ぜんぜん",
+    "old_explanation": "ぜんぜん = not at all (slot 4, precedes わかりません).",
+    "new_explanation": "ぜんぜん = not at all (slot 4: ぜんぜんわかりません)."
+   },
+   {
+    "old": "とても",
+    "new": "とても",
+    "old_explanation": "とても = very (slot 1, modifies 難しくて).",
+    "new_explanation": "とても = very (slot 1). It describes 難しい."
+   }
+  ],
+  "old_question_explanation": "Order: とても (4) 難しくて (1) 私には (2) ぜんぜん (3) -> ★ is 私には (2).",
+  "new_question_explanation": "Order: とても (4) 難しい (1) ので (2) ぜんぜん (3) -> ★ is ので (2)."
+ }
+]
