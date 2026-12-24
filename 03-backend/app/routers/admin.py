@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import timedelta, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -48,6 +48,7 @@ from app.schemas import (
     PlatformSettingsResponse,
     SetFlagRequest,
     QuestionUpsertRequest,
+    ResetPasswordResponse,
     SetAdminRoleRequest,
     SetPublishedRequest,
     SetUserActiveRequest,
@@ -59,6 +60,7 @@ from app.schemas import (
 )
 from app.services.admin import (
     grant_admin,
+    reset_student_password,
     revoke_admin,
     set_admin_role,
     set_user_active,
@@ -265,6 +267,24 @@ def user_set_status(
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     return {"ok": True}
+
+
+@router.post("/users/{user_id}/reset-password", response_model=ResetPasswordResponse)
+def user_reset_password(
+    user_id: str,
+    response: Response,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> ResetPasswordResponse:
+    """Give a student who forgot their password a new one. Returned once; signs the student
+    out everywhere. Admin accounts are refused."""
+    _require_user_target_permission(admin, db, user_id)
+    try:
+        target, password = reset_student_password(db, actor=admin, target_id=user_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    response.headers["Cache-Control"] = "no-store"
+    return ResetPasswordResponse(email=target.email, temporary_password=password)
 
 
 def _roles_catalog(db: Session) -> AdminRolesCatalog:

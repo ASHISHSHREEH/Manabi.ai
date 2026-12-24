@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
@@ -228,6 +229,45 @@ def set_user_active(db: Session, *, actor: User, target_id: str, is_active: bool
     db.commit()
     db.refresh(target)
     return target
+
+
+# No characters that get mixed up when read aloud or copied by hand (0/o, 1/l/i).
+_TEMP_PASSWORD_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def generate_temporary_password() -> str:
+    """Twelve random characters in three groups, e.g. ``k7mp-x2dq-9hvb`` (~59 bits)."""
+    return "-".join(
+        "".join(secrets.choice(_TEMP_PASSWORD_ALPHABET) for _ in range(4)) for _ in range(3)
+    )
+
+
+def reset_student_password(db: Session, *, actor: User, target_id: str) -> tuple[User, str]:
+    """Replace a student's forgotten password with a generated one and return it. Only the
+    hash is stored, so the caller must show it now. Signs the student out everywhere.
+
+    Students only: resetting an admin's password would be a way to take that account over.
+    The audit entry records who did it, never the password."""
+    target = db.get(User, target_id)
+    if target is None:
+        raise ValueError("No account with that id")
+    if target.role != "student":
+        raise ValueError("Only student passwords can be reset here")
+
+    password = generate_temporary_password()
+    target.password_hash = hash_password(password)
+    revoke_live_sessions(db, target.id)
+    record_admin_action(
+        db,
+        actor=actor,
+        action="user.reset_password",
+        resource_type="user",
+        resource_id=target.id,
+        summary=f"Reset the password of {target.email}",
+    )
+    db.commit()
+    db.refresh(target)
+    return target, password
 
 
 def update_user_profile(db: Session, *, actor: User, target_id: str, display_name: str) -> User:

@@ -7,6 +7,7 @@ import {
   CircleCheck,
   Clock,
   Info,
+  KeyRound,
   LineChart,
   LogIn,
   Mail,
@@ -29,6 +30,11 @@ interface StudentSupportViewProps {
   onViewActivity: (userId: string) => void;
 }
 
+interface ResetPasswordResult {
+  email: string;
+  temporary_password: string;
+}
+
 const SUPPORT_WINDOW_DAYS = 30;
 
 function formatWhen(iso: string | null): string {
@@ -46,8 +52,8 @@ function formatWhen(iso: string | null): string {
 
 // Student Support is a single-account triage console: find one student, see an at-a-glance
 // account + engagement snapshot, and take the support actions the backend actually exposes
-// (suspend / re-activate, rename, or open their full activity). Everything here is built on
-// existing admin endpoints — nothing is faked, and no action exists in the UI that the
+// (suspend / re-activate, rename, reset a password, or open their full activity). Everything
+// here is built on existing admin endpoints — nothing is faked, and no action exists in the UI that the
 // server can't perform.
 export function StudentSupportView({
   token,
@@ -64,6 +70,8 @@ export function StudentSupportView({
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState("");
   const [actionNote, setActionNote] = useState("");
+  // Shown once: the server keeps only a hash, so it is gone after leaving this student.
+  const [newPassword, setNewPassword] = useState<ResetPasswordResult | null>(null);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -115,6 +123,7 @@ export function StudentSupportView({
     setSelectedId(id);
     setActionError("");
     setActionNote("");
+    setNewPassword(null);
   }
 
   async function toggleActive(u: AdminUser) {
@@ -139,6 +148,32 @@ export function StudentSupportView({
       onRefresh();
     } catch (e) {
       setActionError(e instanceof Error ? e.message : "Could not change status.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resetPassword(u: AdminUser) {
+    if (
+      !window.confirm(
+        `Reset the password of ${u.email}? Their old password stops working and they are signed out everywhere.`,
+      )
+    )
+      return;
+    setBusy(true);
+    setActionError("");
+    setActionNote("");
+    setNewPassword(null);
+    try {
+      const res = await adminRequest<ResetPasswordResult>(
+        `/api/v1/admin/users/${u.id}/reset-password`,
+        token,
+        { method: "POST" },
+      );
+      // No onRefresh() here: if that reload failed, this one-time password would be lost.
+      setNewPassword(res);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Could not reset the password.");
     } finally {
       setBusy(false);
     }
@@ -178,7 +213,8 @@ export function StudentSupportView({
           Look up a student to triage an issue. From here you can{" "}
           <strong className="text-slate-800">re-activate or suspend</strong> an account
           (suspending signs them out everywhere), <strong className="text-slate-800">fix a
-          display name</strong>, or open their <strong className="text-slate-800">full
+          display name</strong>,{" "}
+          <strong className="text-slate-800">reset a forgotten password</strong>, or open their <strong className="text-slate-800">full
           activity</strong>. These are the account actions the backend supports — scores and
           answer keys stay server-side and are never editable here.
         </span>
@@ -289,6 +325,17 @@ export function StudentSupportView({
                 >
                   <Pencil className="h-3.5 w-3.5" /> Rename
                 </button>
+                {selected.role === "student" && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => resetPassword(selected)}
+                    title="Give this student a new password"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <KeyRound className="h-3.5 w-3.5" /> Reset password
+                  </button>
+                )}
                 {selected.is_active ? (
                   <button
                     type="button"
@@ -347,6 +394,21 @@ export function StudentSupportView({
                 </dd>
               </div>
             </dl>
+
+            {newPassword && (
+              <div
+                role="status"
+                className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-950"
+              >
+                <p className="font-semibold">New password for {newPassword.email}</p>
+                <p className="mt-1 select-all font-mono text-base font-bold tracking-wide">
+                  {newPassword.temporary_password}
+                </p>
+                <p className="mt-1">
+                  Copy it now and send it to the student privately. It is not shown again.
+                </p>
+              </div>
+            )}
 
             {(actionError || actionNote) && (
               <p

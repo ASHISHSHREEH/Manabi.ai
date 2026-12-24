@@ -501,6 +501,12 @@ class AppLogPage(BaseModel):
     total: int
 
 
+class ResetPasswordResponse(BaseModel):
+    """The new password, shown to the admin once. Only its hash is stored."""
+    email: str
+    temporary_password: str
+
+
 class GrantAdminResponse(BaseModel):
     """Returned once when an account is promoted to admin. The TOTP secret is shown a
     single time so the granting admin can hand it to the new admin for authenticator
