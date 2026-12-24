@@ -12,6 +12,11 @@ import {
   X,
   XCircle,
 } from "lucide-react";
+import { reviewSummary } from "@/lib/mockReview";
+import { splitListeningPrompt } from "@/lib/quiz";
+import { getScenePicture } from "@/lib/scenePictures";
+import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { ScenePicture } from "@/components/ui/ScenePicture";
 import type { MockAttemptResult, MockGradedQuestionReview } from "@/types/question";
 
 interface MockResultsProps {
@@ -50,6 +55,8 @@ export function MockResults({
   }, [result.questions, wrongQuestions, filter]);
 
   const weakestSec = result.weak_sections[0];
+  const scoreGroups = result.score_groups ?? [];
+  const untested = result.untested_sections ?? [];
 
   return (
     <div className="flex flex-col gap-5">
@@ -86,6 +93,12 @@ export function MockResults({
               {result.mode === "full" ? "Full Mock Result" : "Section Mock Result"}
             </h1>
             <p className="mt-1 text-sm text-white/85">{result.pass_rule_summary}</p>
+            {untested.length > 0 && (
+              <p className="mt-2 max-w-xl text-sm text-white">
+                Not tested here: {untested.join(", ")}. This score is out of {result.max_score}{" "}
+                with a pass mark of {result.pass_total}, so it is not a full exam result.
+              </p>
+            )}
           </div>
 
           <div className="flex items-baseline gap-6 rounded-2xl bg-white/15 px-5 py-3.5">
@@ -125,6 +138,31 @@ export function MockResults({
       {/* Section Accuracy + Manabi AI Coaching Preview */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
+          {scoreGroups.length > 0 && (
+            <>
+              <h2 className="text-base font-semibold text-slate-900">Score by Exam Part</h2>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {scoreGroups.map((group) => (
+                  <div key={group.key} className="rounded-xl border border-slate-200 p-3">
+                    <div className="text-xs font-medium text-slate-600">{group.label}</div>
+                    <div className="mt-0.5 text-xl font-semibold tabular-nums text-slate-900">
+                      {group.scaled_score}
+                      <span className="text-sm font-medium text-slate-500">
+                        /{group.max_scaled_score}
+                      </span>
+                    </div>
+                    <div
+                      className={`text-xs font-medium ${
+                        group.passed ? "text-emerald-700" : "text-rose-700"
+                      }`}
+                    >
+                      {group.passed ? "Above" : "Below"} the minimum of {group.min_scaled_score}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           <h2 className="text-base font-semibold text-slate-900">Section Breakdown</h2>
           <div className="flex flex-col gap-3">
             {result.section_scores.map((sec) => (
@@ -135,7 +173,7 @@ export function MockResults({
                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <div className="flex items-center gap-2 font-semibold text-slate-900">
                     <span>{sec.label}</span>
-                    {sec.min_scaled_score != null && (
+                    {scoreGroups.length === 0 && sec.min_scaled_score != null && (
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                           sec.section_passed
@@ -274,6 +312,9 @@ export function MockResults({
           <div className="flex flex-col gap-3">
             {filteredQuestions.map((q) => {
               const isOpen = expandedId === q.question_id;
+              const scenePicture = getScenePicture(q.question_id, q.prompt);
+              const prompt = scenePicture?.promptWithoutScene ?? q.prompt;
+              const transcript = q.audio_url ? splitListeningPrompt(prompt).transcript : "";
               return (
                 <div
                   key={q.question_id}
@@ -302,8 +343,10 @@ export function MockResults({
                             </span>
                           )}
                         </div>
-                        <p className="mt-1 text-sm font-semibold text-slate-900">
-                          {q.prompt}
+                        <p className="jp-text mt-1 whitespace-pre-line text-sm font-semibold text-slate-900">
+                          {isOpen && !q.audio_url
+                            ? prompt
+                            : reviewSummary(prompt, q.audio_url)}
                         </p>
                       </div>
                     </button>
@@ -320,6 +363,14 @@ export function MockResults({
 
                   {isOpen && (
                     <div className="mt-3 space-y-2 border-t border-slate-200 pt-3">
+                      <QuestionAudio src={q.audio_url} />
+                      <ScenePicture picture={scenePicture} />
+                      {transcript && (
+                        <details className="text-sm text-slate-600">
+                          <summary className="cursor-pointer select-none">Show transcript</summary>
+                          <p className="jp-text mt-2 whitespace-pre-wrap">{transcript}</p>
+                        </details>
+                      )}
                       {q.options.map((opt, idx) => {
                         const isPicked = opt.id === q.selected_option_id;
                         const isRight = opt.is_correct;

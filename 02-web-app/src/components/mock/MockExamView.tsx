@@ -13,6 +13,7 @@ import {
   submitMockAttempt,
   type MockBackendMode,
 } from "@/lib/mockApi";
+import { AnswerSaver } from "@/lib/answerSaver";
 import type {
   ExamCatalogItem,
   MockAttemptHistoryItem,
@@ -26,7 +27,6 @@ import { MockRunner } from "@/components/mock/MockRunner";
 interface MockExamViewProps {
   isAuthenticated: boolean;
   initialExamCode: string;
-  onSyncAnswerToLocalProgress: (questionId: string, isCorrect: boolean) => void;
   onRefreshServerProgress: () => Promise<void>;
   onPracticeWeakestSection: (examCode: string, section: string) => void;
   onAttemptActiveChange?: (active: boolean) => void;
@@ -36,7 +36,6 @@ interface MockExamViewProps {
 export function MockExamView({
   isAuthenticated,
   initialExamCode,
-  onSyncAnswerToLocalProgress,
   onRefreshServerProgress,
   onPracticeWeakestSection,
   onAttemptActiveChange,
@@ -59,14 +58,36 @@ export function MockExamView({
   // never re-paused on unmount.
   const liveAttemptIdRef = useRef<string | null>(null);
 
+  // Saves the live attempt's answers; replaced whenever an attempt is opened.
+  const answerSaverRef = useRef<AnswerSaver | null>(null);
+  // Set after a submit was held back over unsaved answers, so a second press goes through.
+  const warnedUnsavedRef = useRef(false);
+
+  function openAttempt(attempt: MockAttemptState) {
+    // Attempts only exist on the server, even if the lobby could not load its catalog.
+    setBackendMode("fastapi");
+    answerSaverRef.current = new AnswerSaver((questionId, payload) =>
+      saveMockAnswer("fastapi", attempt.id, questionId, payload)
+    );
+    warnedUnsavedRef.current = false;
+    setActiveResult(null);
+    setActiveAttempt(attempt);
+  }
+
   async function refreshLobbyData() {
+    // Loaded separately so that one failing does not blank out the other.
     const [catalogRes, historyRes] = await Promise.all([
       fetchExamCatalog(),
-      fetchMockHistory(isAuthenticated),
+      fetchMockHistory(isAuthenticated).catch(() => null),
     ]);
     setBackendMode(isAuthenticated ? catalogRes.mode : "guest-memory");
-    setExams(catalogRes.exams);
-    setHistory(historyRes.history);
+    if (catalogRes.exams.length > 0) setExams(catalogRes.exams);
+    if (historyRes) setHistory(historyRes.history);
+    if (isAuthenticated && (catalogRes.exams.length === 0 || !historyRes)) {
+      setErrorMessage(
+        "Could not load everything from the server. It may be waking up; reopen this page in a minute."
+      );
+    }
   }
 
   useEffect(() => {
@@ -107,7 +128,7 @@ export function MockExamView({
     setErrorMessage("");
     setLoadingStart(true);
     try {
-      const { backend, attempt } = await startMockAttempt(
+      const { attempt } = await startMockAttempt(
         {
           exam_code: opts.examCode,
           mode: opts.mode,
@@ -116,9 +137,7 @@ export function MockExamView({
         },
         isAuthenticated
       );
-      setBackendMode(backend);
-      setActiveResult(null);
-      setActiveAttempt(attempt);
+      openAttempt(attempt);
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Could not start mock exam."
@@ -152,33 +171,37 @@ export function MockExamView({
           }
         : null
     );
-    await saveMockAnswer(backendMode, activeAttempt.id, opts.questionId, {
+    await answerSaverRef.current?.save(opts.questionId, {
       selected_option_id: opts.selectedOptionId,
       marked_for_review: opts.markedForReview,
       time_spent_sec: opts.timeSpentSec,
     });
   }
 
-  async function handleSubmitExam(totalTimeSec: number) {
+  async function handleSubmitExam(totalTimeSec: number, timeIsUp: boolean) {
     if (!activeAttempt || submitting) return;
     setSubmitting(true);
     setErrorMessage("");
     try {
+      // Answers whose save failed earlier would otherwise be graded as blank.
+      const unsaved = (await answerSaverRef.current?.flush()) ?? 0;
+      if (unsaved > 0 && !timeIsUp && !warnedUnsavedRef.current) {
+        warnedUnsavedRef.current = true;
+        setErrorMessage(
+          `${unsaved} answer${unsaved === 1 ? "" : "s"} could not be saved. Check your connection and submit again. If saving still fails, your exam is graded without ${unsaved === 1 ? "it" : "them"}.`
+        );
+        return;
+      }
       const result = await submitMockAttempt(
-        backendMode,
+        "fastapi",
         activeAttempt,
         totalTimeSec
       );
-      if (isAuthenticated && backendMode === "fastapi") {
-        await onRefreshServerProgress();
-      } else {
-        for (const q of result.questions) {
-          onSyncAnswerToLocalProgress(q.question_id, q.is_correct);
-        }
-      }
       setActiveAttempt(null);
       setActiveResult(result);
       void refreshLobbyData();
+      // The exam is already graded, so a failed refresh here must not look like a failed submit.
+      void onRefreshServerProgress().catch(() => {});
     } catch (err) {
       setErrorMessage(
         err instanceof Error ? err.message : "Failed to submit mock exam."
@@ -193,9 +216,7 @@ export function MockExamView({
     setErrorMessage("");
     setResuming(true);
     try {
-      const attempt = await resumeMockAttempt(attemptId);
-      setActiveResult(null);
-      setActiveAttempt(attempt);
+      openAttempt(await resumeMockAttempt(attemptId));
     } catch (err) {
       setErrorMessage(
         err instanceof Error
@@ -223,6 +244,7 @@ export function MockExamView({
   // the lobby where it will show up as resumable.
   function handleExitAttempt() {
     if (activeAttempt && activeAttempt.status === "in_progress") {
+      void answerSaverRef.current?.flush();
       pauseMockAttemptBeacon(activeAttempt.id);
     }
     liveAttemptIdRef.current = null;
@@ -232,7 +254,7 @@ export function MockExamView({
 
   async function handleOpenHistoryResult(attemptId: string) {
     setErrorMessage("");
-    const res = await fetchAttemptResults(backendMode, attemptId);
+    const res = await fetchAttemptResults("fastapi", attemptId);
     if (res) {
       setActiveAttempt(null);
       setActiveResult(res);
@@ -290,7 +312,10 @@ export function MockExamView({
     return (
       <MockResults
         result={activeResult}
-        onBackToLobby={() => setActiveResult(null)}
+        onBackToLobby={() => {
+          setActiveResult(null);
+          if (exams.length === 0) void refreshLobbyData();
+        }}
         onPracticeWeakestSection={onPracticeWeakestSection}
       />
     );

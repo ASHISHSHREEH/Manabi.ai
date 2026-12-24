@@ -15,6 +15,7 @@ import {
   XCircle,
 } from "lucide-react";
 import type { MockBackendMode } from "@/lib/mockApi";
+import { estimateMock } from "@/lib/mockEstimate";
 import type { ExamCatalogItem, MockAttemptHistoryItem } from "@/types/question";
 
 interface MockLobbyProps {
@@ -73,48 +74,12 @@ export function MockLobby({
     ? selectedSection
     : (availableSections[0]?.section ?? "vocabulary");
 
-  const selectedSecMeta = activeExam?.sections.find(
-    (s) => s.section === effectiveSection
+  const estimate = estimateMock(
+    activeExam,
+    mode,
+    effectiveSection,
+    quickLength === "short20" ? 20 : undefined
   );
-
-  const estimatedQuestions =
-    mode === "full"
-      ? activeExam?.sections.reduce(
-          (sum, s) => sum + Math.min(s.target_count, s.available_count),
-          0
-        ) ?? 0
-      : Math.min(
-          quickLength === "short20"
-            ? 20
-            : (selectedSecMeta?.target_count ?? 20),
-          selectedSecMeta?.available_count ?? 0
-        );
-
-  const fullCapped =
-    quickLength === "short20" && mode === "full"
-      ? Math.min(20, estimatedQuestions)
-      : estimatedQuestions;
-
-  const estimatedDurationSec =
-    mode === "full"
-      ? Math.max(
-          300,
-          Math.round(
-            (activeExam?.duration_sec ?? 3600) *
-              (fullCapped /
-                Math.max(
-                  1,
-                  activeExam?.sections.reduce((s, x) => s + x.target_count, 0) ?? 1
-                ))
-          )
-        )
-      : Math.max(
-          180,
-          Math.round(
-            (selectedSecMeta?.duration_sec ?? 1200) *
-              (fullCapped / Math.max(1, selectedSecMeta?.target_count ?? 20))
-          )
-        );
 
   // The most recent unsubmitted attempt the student can pick back up. History comes
   // back newest-first, so the first resumable row is the one to surface.
@@ -419,7 +384,7 @@ export function MockLobby({
                   <span>{activeExam.name} Scoring &amp; Blueprint</span>
                 </div>
                 <span className="text-xs font-semibold text-slate-600">
-                  {fullCapped} questions · {formatMins(estimatedDurationSec)}
+                  {estimate.questions} questions · {formatMins(estimate.durationSec)}
                 </span>
               </div>
               <p className="mt-1.5 text-xs text-slate-600">
@@ -460,7 +425,7 @@ export function MockLobby({
 
             <button
               type="button"
-              disabled={loadingStart || fullCapped === 0}
+              disabled={loadingStart || estimate.questions === 0}
               onClick={() =>
                 onStartMock({
                   examCode: activeExam.code,
@@ -474,7 +439,7 @@ export function MockLobby({
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
               {loadingStart
                 ? "Preparing Exam..."
-                : `Start Timed Mock (${fullCapped} Qs)`}
+                : `Start Timed Mock (${estimate.questions} Qs)`}
             </button>
           </div>
         </section>

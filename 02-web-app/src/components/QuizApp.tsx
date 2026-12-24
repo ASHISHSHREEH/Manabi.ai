@@ -277,7 +277,6 @@ export default function QuizApp() {
           <MockExamView
             isAuthenticated={isAuthenticated}
             initialExamCode={selectedExam}
-            onSyncAnswerToLocalProgress={recordAnswer}
             onRefreshServerProgress={refreshServerProgress}
             onAttemptActiveChange={setMockAttemptActive}
             onOpenAuth={openAuth}
