@@ -45,15 +45,22 @@ def build_mock_overview(db: Session, days: int) -> AdminMockOverview:
     for a in window_attempts:
         b = buckets.setdefault(
             a.exam_code,
-            {"started": 0, "completed": 0, "passed": 0, "score_sum": 0, "acc_sum": 0.0},
+            {"started": 0, "completed": 0, "passed": 0, "score_sum": 0, "scored": 0,
+             "acc_sum": 0.0, "in_progress": 0},
         )
         b["started"] += 1
+        b["in_progress"] += a.status == "in_progress"
         res = results_by_attempt.get(a.id)
         if a.submitted_at is not None and res is not None:
             b["completed"] += 1
             if res.passed:
                 b["passed"] += 1
-            b["score_sum"] += res.scaled_score
+            # Section mocks and papers without listening are scored out of less, so they
+            # would drag the average down without the students doing any worse.
+            bp = EXAM_BLUEPRINTS.get(a.exam_code)
+            if a.mode == "full" and bp and res.max_score == bp.max_score:
+                b["score_sum"] += res.scaled_score
+                b["scored"] += 1
             b["acc_sum"] += res.accuracy_pct
 
     exams = []
@@ -66,11 +73,11 @@ def build_mock_overview(db: Session, days: int) -> AdminMockOverview:
                 exam_name=_exam_name(code),
                 started=started,
                 completed=completed,
-                in_progress=started - completed,
+                in_progress=b["in_progress"],
                 completion_rate=round(completed / started * 100, 1) if started else 0.0,
                 passed=b["passed"],
                 pass_rate=round(b["passed"] / completed * 100, 1) if completed else 0.0,
-                avg_scaled_score=round(b["score_sum"] / completed, 1) if completed else None,
+                avg_scaled_score=round(b["score_sum"] / b["scored"], 1) if b["scored"] else None,
                 avg_accuracy_pct=round(b["acc_sum"] / completed, 1) if completed else None,
             )
         )

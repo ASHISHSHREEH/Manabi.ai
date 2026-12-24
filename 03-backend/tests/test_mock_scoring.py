@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import random
 import sys
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,8 @@ from app.database import Base
 from app.models import Question
 from app.services.exam_engine import (
     abandon_attempt,
+    grade_overdue_attempts,
+    pause_attempt,
     save_student_answer,
     serialize_attempt_state,
     start_attempt,
@@ -125,3 +128,21 @@ def test_section_mock_time_follows_its_length(db):
     assert _start(db, "N2", mode="section", section="listening").duration_sec == 50 * 60
     sprint = _start(db, "JFT", mode="section", section="grammar", question_limit=20)
     assert sprint.duration_sec == 20 * 60
+
+
+def test_mock_left_open_past_its_time_is_graded_with_its_saved_answers(db):
+    attempt = _start(db, "JFT", question_limit=4)
+    _answer(db, attempt, {"vocabulary": 1})
+    untouched = _start(db, "JFT", question_limit=4)
+    paused = pause_attempt(db, _start(db, "JFT", question_limit=4))
+
+    assert grade_overdue_attempts(db, DEFAULT_USER_ID) == 0
+    weeks_later = datetime.now(timezone.utc) + timedelta(days=20)
+    assert grade_overdue_attempts(db, DEFAULT_USER_ID, now=weeks_later) == 0
+    later = datetime.now(timezone.utc) + timedelta(hours=2)
+    assert grade_overdue_attempts(db, DEFAULT_USER_ID, now=later) == 1
+
+    assert attempt.status == "submitted"
+    assert attempt.result.raw_correct == 1
+    assert untouched.status == "abandoned"
+    assert paused.status == "in_progress"

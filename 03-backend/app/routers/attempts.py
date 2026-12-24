@@ -20,6 +20,7 @@ from app.services.blueprints import get_blueprint
 from app.services.exam_engine import (
     abandon_attempt,
     build_result_response,
+    grade_overdue_attempts,
     is_resumable,
     pause_attempt,
     remaining_seconds,
@@ -53,6 +54,7 @@ def list_attempts(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> list[AttemptHistoryItem]:
+    grade_overdue_attempts(db, current_user.id)
     attempts = db.scalars(
         select(ExamAttempt)
         .options(selectinload(ExamAttempt.result))

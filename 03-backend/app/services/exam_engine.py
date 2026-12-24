@@ -5,6 +5,7 @@ from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.models import (
@@ -45,6 +46,11 @@ def _ensure_utc(dt: datetime) -> datetime:
 RESUME_WINDOW_SEC = 24 * 60 * 60
 
 
+# How long after time runs out the server grades a mock itself. The app submits at 00:00, so
+# this only catches students whose browser was closed or offline at that moment.
+OVERDUE_GRACE_SEC = 5 * 60
+
+
 def _remaining_seconds(attempt: ExamAttempt, now: datetime | None = None) -> int:
     if attempt.status != "in_progress":
         return 0
@@ -71,6 +77,41 @@ def is_resumable(attempt: ExamAttempt, now: datetime | None = None) -> bool:
     if age > RESUME_WINDOW_SEC:
         return False
     return _remaining_seconds(attempt, current) > 0
+
+
+def grade_overdue_attempts(db: Session, user_id: str, now: datetime | None = None) -> int:
+    """Grade mocks whose time ran out while the student was away, so that their saved
+    answers count instead of the exam silently disappearing from the lobby. Mocks older
+    than the resume window stay as they are: grading one weeks later would add its
+    mistakes to today's activity."""
+    current = now or datetime.now(timezone.utc)
+    running = db.scalars(
+        select(ExamAttempt).where(
+            ExamAttempt.user_id == user_id,
+            ExamAttempt.status == "in_progress",
+            ExamAttempt.paused_remaining_sec.is_(None),
+            ExamAttempt.started_at > current - timedelta(seconds=RESUME_WINDOW_SEC),
+        )
+    ).all()
+    overdue = [
+        a
+        for a in running
+        if (current - _ensure_utc(a.expires_at)).total_seconds() > OVERDUE_GRACE_SEC
+    ]
+    graded = 0
+    for attempt in overdue:
+        answered = db.scalar(
+            select(StudentAnswer.id).where(
+                StudentAnswer.attempt_id == attempt.id,
+                StudentAnswer.selected_option_id.is_not(None),
+            )
+        )
+        if answered is None:
+            abandon_attempt(db, attempt)  # nothing to grade: a 0 would only distort progress
+            continue
+        submit_attempt(db, attempt=attempt)
+        graded += 1
+    return graded
 
 
 def pause_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
@@ -659,7 +700,16 @@ def submit_attempt(
         created_at=now,
     )
     db.add(result_row)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # The same mock was submitted twice at once (e.g. a retry after a slow response).
+        # The other request graded it; show that result instead of an error.
+        db.rollback()
+        db.refresh(attempt)
+        if attempt.result is None:
+            raise
+        return build_result_response(db, attempt)
     db.refresh(attempt)
     return build_result_response(db, attempt)
 
