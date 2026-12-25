@@ -1,6 +1,6 @@
-import { API_BASE } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
 
-type UnauthorizedHandler = (status: number) => void;
+type UnauthorizedHandler = () => void;
 let onUnauthorized: UnauthorizedHandler | null = null;
 
 export function setAdminUnauthorizedHandler(handler: UnauthorizedHandler | null) {
@@ -9,14 +9,15 @@ export function setAdminUnauthorizedHandler(handler: UnauthorizedHandler | null)
 
 // Shared fetch helper for admin console calls. Always sends the bearer token (the real
 // server-side boundary) and normalizes error bodies to a thrown Error carrying the HTTP
-// status, so views can special-case 401/403 (expired/forbidden) consistently.
+// status. A 401 (session over) signs the admin out. A 403 does not: it also means "your admin
+// role does not permit this action", which belongs in the view that asked.
 export async function adminRequest<T>(
   path: string,
   token: string,
   init?: RequestInit & { skipAuthRedirect?: boolean },
 ): Promise<T> {
   const { skipAuthRedirect, ...fetchInit } = init ?? {};
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await backendFetch(path, {
     ...fetchInit,
     headers: {
       "Content-Type": "application/json",
@@ -32,8 +33,8 @@ export async function adminRequest<T>(
     } catch {
       /* non-json */
     }
-    if (!skipAuthRedirect && (res.status === 401 || res.status === 403)) {
-      onUnauthorized?.(res.status);
+    if (!skipAuthRedirect && res.status === 401) {
+      onUnauthorized?.();
     }
     const err = new Error(detail) as Error & { status?: number };
     err.status = res.status;

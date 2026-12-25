@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -16,7 +17,7 @@ from app.schemas import (
     UserPublicSchema,
 )
 from app.config import SESSION_COOKIE_SAMESITE, SESSION_COOKIE_SECURE
-from app.services.rate_limit import rate_limit
+from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit
 from app.services.settings import get_or_create_settings
 from app.services.totp import totp_matched_step
 from app.services.auth import (
@@ -35,8 +36,12 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 # Throttle credential endpoints to blunt brute-force and signup abuse.
-_login_rl = rate_limit(max_requests=10, window_seconds=60.0, scope="auth_login")
-_register_rl = rate_limit(max_requests=5, window_seconds=300.0, scope="auth_register")
+# A whole class can share one school or phone-network address, so the per-address budgets
+# leave room for 30+ students at once; guessing ONE account's password stays at 10 a minute.
+_login_rl = rate_limit(max_requests=60, window_seconds=60.0, scope="auth_login")
+_register_rl = rate_limit(max_requests=40, window_seconds=300.0, scope="auth_register")
+_account_login_rl = SlidingWindowRateLimiter(max_requests=10, window_seconds=60.0)
+_ALL_LIMITERS.append(_account_login_rl)
 
 
 def to_public_user(user: User) -> UserPublicSchema:
@@ -108,7 +113,12 @@ def register(
         exam_dates_json={},
     )
     db.add(user)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Two sign-ups for the same email at the same moment (e.g. a double tap).
+        db.rollback()
+        raise HTTPException(status_code=409, detail="An account with this email already exists")
     db.refresh(user)
 
     raw_token, _session = create_user_session(db, user)
@@ -119,10 +129,12 @@ def register(
 @router.post("/login", response_model=AuthResponse, dependencies=[Depends(_login_rl)])
 def login(
     payload: LoginRequest,
+    request: Request,
     response: Response,
     db: Session = Depends(get_db),
 ) -> AuthResponse:
     email = payload.email.strip().lower()
+    _account_login_rl.check(f"auth_login_account:{client_key(request)}:{email}")
     user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(payload.password, user.password_hash):
         raise HTTPException(

@@ -19,13 +19,13 @@ import {
   updateStudentSettingsApi,
   type StudentProgressSnapshot,
 } from "@/lib/authApi";
+import { setSessionExpiredHandler, watchOtherTabs } from "@/lib/sessionEvents";
 import {
   buildBackupJson,
   DEFAULT_EXAM_DATES,
   DEFAULT_GUEST_NAME,
   DEFAULT_STUDY_STATE,
   getLocalDateKey,
-  saveAuthToken,
 } from "@/lib/storage";
 import type {
   AuthMode,
@@ -59,6 +59,7 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
   const [authMode, setAuthMode] = useState<AuthMode>("loading");
   const [user, setUser] = useState<AuthUser | null>(null);
   const [guestConfirmed, setGuestConfirmed] = useState(false);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   const [progress, setProgress] = useState<ProgressMap>({});
   const [studyState, setStudyState] = useState<UserStudyState>(DEFAULT_STUDY_STATE);
@@ -82,35 +83,49 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     }
   }, [applyServerSnapshot]);
 
-  // On mount: hydrate ONLY if a valid authenticated session token exists
-  useEffect(() => {
-    let cancelled = false;
+  const showAsGuest = useCallback(() => {
+    sessionGenRef.current++;
+    mutationSeqRef.current++;
+    setUser(null);
+    setAuthMode("guest");
+    setProgress({});
+    setStudyState(DEFAULT_STUDY_STATE);
+  }, []);
+
+  // Ask the server who is signed in. Runs on mount and when another tab changes the account.
+  const hydrateAccount = useCallback(async () => {
     const gen = ++sessionGenRef.current;
-    async function initAuth() {
-      const me = await fetchCurrentUser();
-      if (cancelled || gen !== sessionGenRef.current) return;
-      if (!me.authenticated || !me.user) {
-        saveAuthToken(null);
-        setUser(null);
-        setAuthMode("guest");
-        setProgress({});
-        setStudyState(DEFAULT_STUDY_STATE);
-        return;
-      }
-      setUser(me.user);
-      setAuthMode("authenticated");
-      try {
-        const snap = await fetchStudentProgress();
-        if (!cancelled && gen === sessionGenRef.current) applyServerSnapshot(snap);
-      } catch {
-        // Keep authenticated user profile even if snapshot fetch hiccups
-      }
+    const me = await fetchCurrentUser();
+    if (gen !== sessionGenRef.current) return;
+    if (!me.authenticated || !me.user) {
+      showAsGuest();
+      return;
     }
-    void initAuth();
+    mutationSeqRef.current++;
+    setUser(me.user);
+    setAuthMode("authenticated");
+    setSessionExpired(false);
+    // Keeps the authenticated user profile even if the snapshot fetch hiccups.
+    await refreshServerProgress();
+  }, [refreshServerProgress, showAsGuest]);
+
+  useEffect(() => {
+    void hydrateAccount();
+    setSessionExpiredHandler(() => {
+      showAsGuest();
+      setSessionExpired(true);
+    });
+    const stopWatching = watchOtherTabs((token) => {
+      // Clear first, so nothing from the old account is shown or saved under the new one.
+      showAsGuest();
+      if (token) void hydrateAccount();
+    });
     return () => {
-      cancelled = true;
+      sessionGenRef.current++;
+      setSessionExpiredHandler(null);
+      stopWatching();
     };
-  }, [applyServerSnapshot]);
+  }, [hydrateAccount, showAsGuest]);
 
   const summary = useMemo(
     () => computeSummaryStats(questions, progress, studyState.dailyActivity),
@@ -142,14 +157,22 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     [studyState.dailyActivity, summary.streakDays]
   );
 
+  async function enterAccount(nextUser: AuthUser) {
+    sessionGenRef.current++;
+    mutationSeqRef.current++;
+    setUser(nextUser);
+    setAuthMode("authenticated");
+    setSessionExpired(false);
+    // Drop guest answers; they are never saved to an account.
+    setProgress({});
+    setStudyState(DEFAULT_STUDY_STATE);
+    // The login itself worked, so a failure here must not look like a failed login.
+    await refreshServerProgress();
+  }
+
   async function loginStudent(email: string, password: string) {
     const auth = await loginAccount({ email, password });
-    const gen = ++sessionGenRef.current;
-    mutationSeqRef.current++;
-    setUser(auth.user);
-    setAuthMode("authenticated");
-    const snap = await fetchStudentProgress();
-    if (gen === sessionGenRef.current) applyServerSnapshot(snap);
+    await enterAccount(auth.user);
   }
 
   async function registerStudent(email: string, password: string, displayName: string) {
@@ -158,23 +181,15 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
       password,
       display_name: displayName,
     });
-    const gen = ++sessionGenRef.current;
-    mutationSeqRef.current++;
-    setUser(auth.user);
-    setAuthMode("authenticated");
-    const snap = await fetchStudentProgress();
-    if (gen === sessionGenRef.current) applyServerSnapshot(snap);
+    await enterAccount(auth.user);
   }
 
   async function logoutStudent() {
-    sessionGenRef.current++;
-    mutationSeqRef.current++;
-    await logoutAccount();
-    setUser(null);
-    setAuthMode("guest");
+    // Clears this device first; the server may need a minute to wake up.
+    const done = logoutAccount();
     setGuestConfirmed(false);
-    setProgress({});
-    setStudyState(DEFAULT_STUDY_STATE);
+    showAsGuest();
+    await done;
   }
 
   function continueAsGuest() {
@@ -253,8 +268,10 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
   }
 
   function updateProfileName(name: string) {
-    const clean = name.trim() || DEFAULT_GUEST_NAME;
+    const clean = name.trim();
+    if (!clean) return;
     setStudyState((prev) => ({ ...prev, profileName: clean }));
+    setUser((prev) => (prev ? { ...prev, display_name: clean } : prev));
     if (authMode === "authenticated") {
       const gen = sessionGenRef.current;
       const seq = ++mutationSeqRef.current;
@@ -352,6 +369,7 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     isAuthenticated: authMode === "authenticated",
     user,
     guestConfirmed,
+    sessionExpired,
     progress,
     dailyActivity: studyState.dailyActivity,
     dailyTarget: studyState.dailyTarget,

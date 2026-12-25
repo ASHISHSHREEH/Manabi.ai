@@ -6,6 +6,3 @@
 //   or set it to the API host (e.g. https://api.example.com).
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") || "";
-
-// Human-facing hint only (error messages) — never used to build request URLs.
-export const API_BASE_HINT = API_BASE || "http://127.0.0.1:8000";

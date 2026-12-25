@@ -1308,7 +1308,7 @@
     "question": "【用法】かなう",
     "choices": [
       "1. ずっと頑張ってきた夢がついにかなった。",
-      "2. この箱は大きすぎて部屋のかなわない。",
+      "2. この箱は大きすぎて部屋にかなわない。",
       "3. 美味しい料理がテーブルにかなっている。",
       "4. 友達と公園でかなうことにした。"
     ],
@@ -1316,7 +1316,7 @@
     "explanation": "叶う (かなう) means '(a wish/dream) comes true'.",
     "choice_explanations": [
       "Correct: 夢がかなう = a dream comes true.",
-      "Ungrammatical. For size use 入らない.",
+      "Wrong word. For size use 入らない.",
       "Food on a table is 並んでいる, not かなっている.",
       "Meeting friends is 会う. かなう is for wishes."
     ],
@@ -1916,18 +1916,18 @@
     "section": "grammar",
     "question": "この仕事は ＿＿ ＿＿ ★ ＿＿ 大変だ。（★に入るものはどれか）",
     "choices": [
-      "1. 時間が",
+      "1. 多くの",
       "2. 思った",
       "3. より",
-      "4. かかって"
+      "4. 時間がかかって"
     ],
-    "answer": "1. 時間が",
-    "explanation": "Order: 思った (2) より (3) 時間が (1) かかって (4) -> ★ is 時間が (1).",
+    "answer": "1. 多くの",
+    "explanation": "Order: 思った (2) より (3) 多くの (1) 時間がかかって (4) -> ★ is 多くの (1).",
     "choice_explanations": [
-      "Correct (slot 3): 時間が is the subject of かかって.",
-      "思った is slot 1.",
-      "より is slot 2 (思ったより = more than I thought).",
-      "かかって is slot 4, before 大変だ."
+      "Correct (slot 3): 多くの = a lot of. It describes 時間.",
+      "思った is slot 1 (思ったより = than I expected).",
+      "より is slot 2, after 思った.",
+      "時間がかかって = takes time (slot 4), the reason it is 大変だ."
     ],
     "source": "JLPT N3 Workbook Q92 (Sentence Composition)"
   },
@@ -4227,7 +4227,7 @@
     "question": "【文章A】\n近年、リモートワークが普及するにつれて、働く場所を自由に選べる人が増えている。通勤時間がなくなる【Q96】、家族と過ごす時間が増えたという声も多い。しかし、その一方で、同僚とのコミュニケーションが不足しがちだ【Q97】指摘もある。効率よく働くためには、オンラインと対面をうまく組み合わせること【Q98】求められている。\n\n【Q97】に入る最もよいものはどれか。",
     "choices": [
       "1. ような",
-      "2. といった",
+      "2. とともに",
       "3. はずの",
       "4. という"
     ],
@@ -4235,7 +4235,7 @@
     "explanation": "という指摘 ('the point/criticism that...') is the standard appositive connector.",
     "choice_explanations": [
       "ような指摘 = a criticism like. Too vague after a full statement.",
-      "といった lists examples (A や B といった). Doesn't fit one statement.",
+      "とともに = together with. It cannot join a sentence to 指摘.",
       "はずの指摘 doesn't make sense.",
       "Correct: 〜という指摘 = the point that."
     ],
@@ -6329,15 +6329,15 @@
       "1. 視点から",
       "2. 長期的な",
       "3. 目先の利益",
-      "4. にとらわれず"
+      "4. ではなく"
     ],
     "answer": "2. 長期的な",
-    "explanation": "Order: 目先の利益 (3) にとらわれず (4) 長期的な (2) 視点から (1) -> ★ is 長期的な (2).",
+    "explanation": "Order: 目先の利益 (3) ではなく (4) 長期的な (2) 視点から (1) -> ★ is 長期的な (2).",
     "choice_explanations": [
       "視点から is slot 4, before 議論すべきだ.",
       "Correct (slot 3): 長期的な modifies 視点.",
-      "目先の利益 is slot 1.",
-      "にとらわれず is slot 2."
+      "目先の利益 is slot 1 (short-term gain).",
+      "ではなく = not X but Y (slot 2)."
     ],
     "source": "JLPT N1 Workbook Q92 (Sentence Composition)"
   },
@@ -6936,16 +6936,16 @@
     "question": "夏休みの（ ）に、北海道へ旅行するつもりだ。",
     "choices": [
       "1. 中",
-      "2. 前",
-      "3. うち",
+      "2. ほう",
+      "3. とおり",
       "4. 間"
     ],
     "answer": "4. 間",
     "explanation": "夏休みの間に means 'during summer vacation'.",
     "choice_explanations": [
       "中 (なか/ちゅう) = inside or during an ongoing event (会議中), not X休みの～に.",
-      "前 (まえ) = before (夏休みの前に = before summer vacation; usually doesn't fit 'during' travel plans like this).",
-      "うち (うちに) = while a temporary state lasts (usually with 忘れないうちに / 若いうちに).",
+      "ほう = direction or side. 夏休みのほうに does not mean 'during'.",
+      "とおり = as, in the way that (予定のとおりに). It does not mean 'during'.",
       "Correct: 間 (あいだ) = during (夏休みの間に = during the period of summer vacation)."
     ],
     "source": "JLPT N3 Workbook (150Q) Q66 (Context)"
@@ -7167,7 +7167,7 @@
     "question": "この映画は子ども（ ）大人にも人気がある。",
     "choices": [
       "1. だけでなく",
-      "2. ばかりか",
+      "2. しか",
       "3. について",
       "4. にとって"
     ],
@@ -7175,7 +7175,7 @@
     "explanation": "だけでなく means 'not only... but also'.",
     "choice_explanations": [
       "Correct: だけでなく = not only (children) but also (adults).",
-      "ばかりか: Means 'not only... but even', usually follows dictionary/noun+ばかりか, and 子どもばかりか大人にも can feel less natural/neutral than だけでなく here (standard textbook pair is N1だけでなくN2も).",
+      "しか = only, and it needs a negative ending.",
       "について = about / regarding (doesn't pair children with adults).",
       "にとって = for / from the standpoint of (doesn't connect two groups as 'not only... but also')."
     ],
@@ -8405,18 +8405,18 @@
     "section": "grammar",
     "question": "彼は ＿＿ ＿＿ ★ ＿＿ 信頼されている。（★に入るものはどれか）",
     "choices": [
-      "1. 周囲から",
+      "1. 認められ",
       "2. 誠実な",
-      "3. 人柄で",
+      "3. 人柄が",
       "4. 厚く"
     ],
-    "answer": "1. 周囲から",
-    "explanation": "Order: 誠実な (2) 人柄で (3) 周囲から (1) 厚く (4) -> ★ is 周囲から (1).",
+    "answer": "1. 認められ",
+    "explanation": "Order: 誠実な (2) 人柄が (3) 認められ (1) 厚く (4) -> ★ is 認められ (1).",
     "choice_explanations": [
-      "Correct (slot 3): 周囲から = by those around him (誠実な人柄で周囲から厚く信頼されている).",
-      "誠実な = sincere (slot 1: modifies 人柄).",
-      "人柄で = for his character (slot 2).",
-      "厚く = deeply (slot 4, modifies 信頼されている)."
+      "Correct (slot 3): 認められ = is recognized (誠実な人柄が認められ).",
+      "誠実な = sincere (slot 1). It describes 人柄.",
+      "人柄が = character (slot 2), the subject of 認められ.",
+      "厚く = deeply (slot 4: 厚く信頼されている)."
     ],
     "source": "JLPT N2 Workbook (150Q) Q136 (Sentence Composition)"
   },
@@ -8638,16 +8638,16 @@
     "choices": [
       "1. 貫かれて",
       "2. 途切れて",
-      "3. 隠れて",
-      "4. 欠けて"
+      "3. 滞って",
+      "4. 尽きて"
     ],
     "answer": "1. 貫かれて",
     "explanation": "貫かれる (つらぬかれる) means 'to be permeated/characterized throughout by'.",
     "choice_explanations": [
       "Correct: 貫かれて (つらぬかれる) = permeated throughout by / consistently runs through.",
       "途切れて (とぎれる) = to be interrupted / break off.",
-      "隠れて (かくれる) = to hide.",
-      "欠けて (かける) = to lack / be missing (doesn't fit 'an original perspective runs through the paper')."
+      "滞る (とどこおる) = to be delayed or overdue, as with work or payments.",
+      "尽きる (つきる) = to run out, as with money or strength."
     ],
     "source": "JLPT N1 Workbook (150Q) Q47 (Context)"
   },
@@ -9016,7 +9016,7 @@
     "choices": [
       "1. 約束の時間に遅れた上に言い訳をするとは、もってのほかだ。",
       "2. 試験に合格するとはもってのほかで嬉しい。",
-      "3. この景色は美しくてものってのほかだ。",
+      "3. この景色は美しくてもってのほかだ。",
       "4. 毎日健康に過ごすのはもってのほかだ。"
     ],
     "answer": "1. 約束の時間に遅れた上に言い訳をするとは、もってのほかだ。",
@@ -9024,7 +9024,7 @@
     "choice_explanations": [
       "Correct: もってのほかだ = 'Being late and making excuses on top of it is completely unacceptable / outrageous'.",
       "Wrong: もってのほか only condemns unacceptable behavior, never happy exam success.",
-      "Wrong: misspells もってのほか and misuses it for a positive view.",
+      "Wrong: もってのほか is for unacceptable behavior, not for praise.",
       "Wrong: staying healthy is good, not outrageous."
     ],
     "source": "JLPT N1 Workbook (150Q) Q95 (Usage)"
@@ -9268,15 +9268,15 @@
     "choices": [
       "1. 客観的な",
       "2. 説得力に",
-      "3. 乏しく",
+      "3. 基づかず",
       "4. 根拠に"
     ],
-    "answer": "3. 乏しく",
-    "explanation": "Order: 客観的な (1) 根拠に (4) 乏しく (3) 説得力に (2) -> ★ is 乏しく (3).",
+    "answer": "3. 基づかず",
+    "explanation": "Order: 客観的な (1) 根拠に (4) 基づかず (3) 説得力に (2) -> ★ is 基づかず (3).",
     "choice_explanations": [
       "客観的な = objective (slot 1: modifies 根拠).",
-      "説得力に = persuasiveness (slot 4, precedes 欠けている).",
-      "Correct (slot 3): 乏しく = lacking / scarce (客観的な根拠に乏しく説得力に欠けている).",
+      "説得力に = persuasiveness (slot 4: 説得力に欠けている).",
+      "Correct (slot 3): 基づかず = not based on (客観的な根拠に基づかず、説得力に欠けている).",
       "根拠に = basis/evidence (slot 2)."
     ],
     "source": "JLPT N1 Workbook (150Q) Q132 (Sentence Composition)"
@@ -9289,16 +9289,16 @@
     "choices": [
       "1. 利便性",
       "2. だけでなく",
-      "3. 新たな課題も",
-      "4. 社会に"
+      "3. 解決困難な",
+      "4. 課題も"
     ],
-    "answer": "3. 新たな課題も",
-    "explanation": "Order: 利便性 (1) だけでなく (2) 新たな課題も (3) 社会に (4) もたらした -> ★ is 新たな課題も (3).",
+    "answer": "3. 解決困難な",
+    "explanation": "Order: 利便性 (1) だけでなく (2) 解決困難な (3) 課題も (4) もたらした -> ★ is 解決困難な (3).",
     "choice_explanations": [
       "利便性 = convenience (slot 1).",
       "だけでなく = not only (slot 2).",
-      "Correct (slot 3): 新たな課題も = new challenges as well (利便性だけでなく新たな課題も社会にもたらした).",
-      "社会に = to society (slot 4, precedes もたらした)."
+      "Correct (slot 3): 解決困難な = hard to solve. It describes 課題.",
+      "課題も = challenges as well (slot 4: 課題ももたらした)."
     ],
     "source": "JLPT N1 Workbook (150Q) Q133 (Sentence Composition)"
   },
@@ -9308,18 +9308,18 @@
     "section": "grammar",
     "question": "どんなに ＿＿ ＿＿ ★ ＿＿ べきだ。（★に入るものはどれか）",
     "choices": [
-      "1. 事実を",
+      "1. 結果が",
       "2. 受け止める",
       "3. 厳しくても",
       "4. 冷静に"
     ],
     "answer": "4. 冷静に",
-    "explanation": "Order: 厳しくても (3) 事実を (1) 冷静に (4) 受け止める (2) -> ★ is 冷静に (4).",
+    "explanation": "Order: 結果が (1) 厳しくても (3) 冷静に (4) 受け止める (2) -> ★ is 冷静に (4).",
     "choice_explanations": [
-      "事実を = the facts (slot 2).",
+      "結果が = the result (slot 1: どんなに結果が厳しくても).",
       "受け止める = accept / face (slot 4, precedes べきだ).",
-      "厳しくても = however harsh (slot 1: どんなに厳しくても).",
-      "Correct (slot 3): 冷静に = calmly (どんなに厳しくても事実を冷静に受け止めるべきだ)."
+      "厳しくても = however harsh (slot 2).",
+      "Correct (slot 3): 冷静に = calmly (どんなに結果が厳しくても冷静に受け止めるべきだ)."
     ],
     "source": "JLPT N1 Workbook (150Q) Q134 (Sentence Composition)"
   },
@@ -9855,7 +9855,7 @@
     "question": "明日の会議は午後2時に（ ）ます。",
     "choices": [
       "1. 休み",
-      "2. 終わり",
+      "2. 起き",
       "3. 始まり",
       "4. 止まり"
     ],
@@ -9863,7 +9863,7 @@
     "explanation": "会議が始まる (はじまる) means 'the meeting starts'.",
     "choice_explanations": [
       "休み (やすむ) = take a break/rest (meetings don't 'rest at 2 PM').",
-      "終わり (おわる) = end (usually an agenda states start time; 'Tomorrow's meeting starts at 2 PM' is standard unless end time context is given — wait: actually let's stick strictly to the answer key 始まり = starts).",
+      "起き (おきる) = wake up. People do this, not meetings.",
       "Correct: 始まり (はじまる) = starts ('Tomorrow's meeting starts at 2 PM').",
       "止まり (とまる) = stops (used for trains, clocks, machines)."
     ],
@@ -10233,7 +10233,7 @@
     "question": "A「この機械が動かないんですが…。」\nB「ちょっと（ ）。あ、電源が入っていませんよ。」",
     "choices": [
       "1. 見ないでください",
-      "2. 見てもいいですか",
+      "2. 見せましょうか",
       "3. 見てください",
       "4. 見せてください"
     ],
@@ -10241,7 +10241,7 @@
     "explanation": "見せてください means 'Let me take a look / Please show me'.",
     "choice_explanations": [
       "見ないでください = 'Please don't look' (unhelpful when troubleshooting a machine).",
-      "見てもいいですか = 'May I look?' (technically polite, but speaker B offers to inspect what A is holding: 'Let me see it / Please show me').",
+      "見せましょうか = 'Shall I show you?' B wants to look, not to show.",
       "見てください = 'Please look at it' (would tell A to look instead of B checking it).",
       "Correct: 見せてください = 'Let me take a look / Please show me'."
     ],
@@ -10256,7 +10256,7 @@
       "1. 用事",
       "2. 趣味",
       "3. 天気",
-      "4. 仕事"
+      "4. 名前"
     ],
     "answer": "1. 用事",
     "explanation": "用事があって (ようじがあって) is the standard polite way to decline an invitation ('I have something to do / an errand').",
@@ -10264,7 +10264,7 @@
       "Correct: 用事 (ようじ) = errand / something to attend to (polite, vague way to decline: 用事があって).",
       "趣味 (しゅみ) = hobby ('I have a hobby' sounds unnatural to decline).",
       "天気 (てんき) = weather (doesn't make sense for next week's personal unavailability).",
-      "仕事 (しごと) = work (possible in general, though 用事があって is the classic JFT fixed expression for declining invitations)."
+      "名前 (なまえ) = name. It is not a reason to miss a party."
     ],
     "source": "JFT-Basic Workbook Q39 (Conversation & Expression)"
   },
@@ -11789,7 +11789,7 @@
       "1. 遵守",
       "2. 純守",
       "3. 準守",
-      "4. 順守"
+      "4. 尊守"
     ],
     "answer": "1. 遵守",
     "explanation": "遵守 (じゅんしゅ) means 'observance/compliance (with rules)'.",
@@ -11797,7 +11797,7 @@
       "Correct: 遵守 (じゅんしゅ) = compliance / obeying rules.",
       "純守: 純 means 'pure' (純粋).",
       "準守: 準 means 'quasi-/standard' (準備/基準).",
-      "順守: Sometimes used as a replacement spelling, though 遵守 is the standard official kanji in JLPT."
+      "尊 means respect (尊敬). It only looks like 遵."
     ],
     "source": "JLPT N2 Workbook (200Q) Q52 (Orthography)"
   },
@@ -11975,7 +11975,7 @@
     "section": "vocabulary",
     "question": "この資料は社（ ）秘なので持ち出し厳禁だ。",
     "choices": [
-      "1. 内",
+      "1. 用",
       "2. 外",
       "3. 間",
       "4. 中"
@@ -11983,7 +11983,7 @@
     "answer": "2. 外",
     "explanation": "社外秘 (しゃがいひ) means 'confidential / not to be disclosed outside the company'.",
     "choice_explanations": [
-      "内: Not the standard compound (社外秘 literally means 'secret from outside the company').",
+      "社用 = company business. 社用秘 is not a word.",
       "Correct: 外 — 社外秘 (しゃがいひ) = confidential / internal use only.",
       "間: Not a valid compound.",
       "中: Not a valid compound."
@@ -12015,20 +12015,20 @@
     "id": "N2-173",
     "exam": "N2",
     "section": "vocabulary",
-    "question": "この商品は（ ）国でも人気が高い。",
+    "question": "この商品はヨーロッパ（ ）国でも人気が高い。",
     "choices": [
       "1. 諸",
       "2. 全",
       "3. 毎",
-      "4. 各"
+      "4. 総"
     ],
     "answer": "1. 諸",
     "explanation": "諸国 (しょこく) means 'various countries'.",
     "choice_explanations": [
-      "Correct: 諸 — 諸国 (しょこく) = various countries / foreign countries (wait: note 各国 かっこく also exists, here 諸国しょこく is the set answer).",
-      "全: 全国 (ぜんこく) means 'nationwide / the whole country' (though the workbook key specifies 諸国).",
+      "Correct: 諸 — 諸国 (しょこく) = various countries (ヨーロッパ諸国 = the countries of Europe).",
+      "全国 (ぜんこく) = the whole of one country. It does not follow ヨーロッパ.",
       "毎: 毎 attaches to 毎日/毎年, not 国.",
-      "各: 各国 (かっこく) is also a word, though workbook answer key is 諸."
+      "総 = total, as in 総人口. It does not attach to 国."
     ],
     "source": "JLPT N2 Workbook (200Q) Q78 (Word Formation)"
   },
@@ -12585,17 +12585,17 @@
     "question": "彼は ＿＿ ＿＿ ★ ＿＿ 認めようとしない。（★に入るものはどれか）",
     "choices": [
       "1. ミスを",
-      "2. 自分の",
+      "2. 大きな",
       "3. なかなか",
       "4. したのに"
     ],
     "answer": "4. したのに",
-    "explanation": "Order: 自分の (2) ミスを (1) したのに (4) なかなか (3) -> ★ is したのに (4).",
+    "explanation": "Order: 大きな (2) ミスを (1) したのに (4) なかなか (3) -> ★ is したのに (4).",
     "choice_explanations": [
       "ミスを = mistake (slot 2).",
-      "自分の = his own (slot 1).",
+      "大きな = big (slot 1). It describes ミス.",
       "なかなか = not easily (slot 4, precedes 認めようとしない).",
-      "Correct (slot 3): したのに = even though he made (it), he won't readily admit it."
+      "Correct (slot 3): したのに = even though he made (a big mistake), he will not readily admit it."
     ],
     "source": "JLPT N2 Workbook (200Q) Q175 (Sentence Composition)"
   },
@@ -12605,18 +12605,18 @@
     "section": "grammar",
     "question": "日本へ ＿＿ ＿＿ ★ ＿＿ なってきた。（★に入るものはどれか）",
     "choices": [
-      "1. 慣れて",
-      "2. 生活にも",
+      "1. 楽しく",
+      "2. 生活が",
       "3. 来てから",
-      "4. ようやく"
+      "4. こちらの"
     ],
-    "answer": "2. 生活にも",
-    "explanation": "Order: 来てから (3) ようやく (4) 生活にも (2) 慣れて (1) -> ★ is 生活にも (2).",
+    "answer": "2. 生活が",
+    "explanation": "Order: 来てから (3) こちらの (4) 生活が (2) 楽しく (1) -> ★ is 生活が (2).",
     "choice_explanations": [
-      "慣れて = getting used to (slot 4, connects to なってきた 'came to').",
-      "Correct (slot 3): 生活にも = to daily life as well (来てからようやく生活にも慣れてきた).",
+      "楽しく = slot 4 (楽しくなってきた = has become enjoyable).",
+      "Correct (slot 3): 生活が = life, the subject of 楽しくなってきた.",
       "来てから = since coming (slot 1: 日本へ来てから).",
-      "ようやく = finally / gradually (slot 2)."
+      "こちらの = here (slot 2). It describes 生活."
     ],
     "source": "JLPT N2 Workbook (200Q) Q176 (Sentence Composition)"
   },
@@ -12626,18 +12626,18 @@
     "section": "grammar",
     "question": "来月のイベントに ＿＿ ＿＿ ★ ＿＿ 進めている。（★に入るものはどれか）",
     "choices": [
-      "1. 向けて",
-      "2. 着々と",
-      "3. 準備を",
-      "4. 今"
+      "1. 集まる",
+      "2. 準備を",
+      "3. ように",
+      "4. 人が"
     ],
-    "answer": "3. 準備を",
-    "explanation": "Order: 向けて (1) 今 (4) 準備を (3) 着々と (2) -> ★ is 準備を (3).",
+    "answer": "3. ように",
+    "explanation": "Order: 人が (4) 集まる (1) ように (3) 準備を (2) -> ★ is ように (3).",
     "choice_explanations": [
-      "向けて = toward (slot 1: イベントに向けて).",
-      "着々と = steadily (slot 4, modifies 進めている).",
-      "Correct (slot 3): 準備を = preparations (向けて今準備を着々と進めている).",
-      "今 = now (slot 2)."
+      "集まる = gather (slot 2: 人が集まる).",
+      "準備を = preparations (slot 4: 準備を進めている).",
+      "Correct (slot 3): ように = so that (人が集まるように = so that people come).",
+      "人が = people (slot 1), the subject of 集まる."
     ],
     "source": "JLPT N2 Workbook (200Q) Q182 (Sentence Composition)"
   },
@@ -15755,17 +15755,17 @@
     "section": "grammar",
     "question": "あした、雨が（ ）、出かけません。",
     "choices": [
-      "1. 降れば",
+      "1. 降ったり",
       "2. 降ったら",
-      "3. 降るなら",
+      "3. 降りながら",
       "4. 降ると"
     ],
     "answer": "2. 降ったら",
     "explanation": "たら expresses a specific future condition ('if it rains tomorrow, I won't go out').",
     "choice_explanations": [
-      "降れば = general/hypothetical conditional; less natural for a specific one-time event tomorrow with volitional 出かけません.",
+      "降ったり is for lists of actions (降ったりやんだり).",
       "Correct: 降ったら = if it rains (tomorrow) — standard N4 conditional for specific future conditions + speaker intention.",
-      "降るなら = if it's the case that it'll rain (contextual advice/suggestion).",
+      "ながら = while doing. It does not show a condition.",
       "降ると = natural/habitual consequence ('whenever X, Y automatically happens' — CANNOT be followed by speaker's intention/negative volition 出かけません!)."
     ],
     "source": "JLPT N4 Workbook (150Q) Q97 (Sentential Grammar 1)"
@@ -15800,7 +15800,7 @@
       "1. ものに",
       "2. ために",
       "3. ように",
-      "4. ことに"
+      "4. そうに"
     ],
     "answer": "3. ように",
     "explanation": "ようにしている expresses making an ongoing effort/habit ('I try to exercise every day').",
@@ -15808,7 +15808,7 @@
       "ものに: Not a grammar pattern here.",
       "ために = in order to (doesn't attach to しています to mean 'try to').",
       "Correct: ようにしています = make an effort / try to ('I try to exercise every day').",
-      "ことにしています = 'I have made it a rule to' (Note: ようにしている emphasizes ongoing effort; workbook key selects 3 ように)."
+      "そうに = looking as if (うれしそうに). It does not fit 運動する〜しています."
     ],
     "source": "JLPT N4 Workbook (150Q) Q99 (Sentential Grammar 1)"
   },
@@ -16071,7 +16071,7 @@
     "question": "部屋に誰もいない（ ）です。",
     "choices": [
       "1. こと",
-      "2. そう",
+      "2. とおり",
       "3. つもり",
       "4. よう"
     ],
@@ -16079,7 +16079,7 @@
     "explanation": "Plain form + ようです means 'it seems that (nobody is in the room)'.",
     "choice_explanations": [
       "こと: 誰もいないことです doesn't mean 'seems like'.",
-      "そう: Hearsay そうです without source doesn't fit as well; appearance そう drops い/ない -> なさそう, not いないそう.",
+      "とおり = as, in the way that (言ったとおり). It does not mean 'it seems'.",
       "つもり = intention ('nobody intends to' makes no sense).",
       "Correct: いない + ようです = 'It looks like / seems nobody is in the room'."
     ],
@@ -16093,16 +16093,16 @@
     "choices": [
       "1. まま",
       "2. つもり",
-      "3. そう",
-      "4. よう"
+      "3. たい",
+      "4. ながら"
     ],
     "answer": "2. つもり",
     "explanation": "Dictionary form + つもりです expresses personal intention ('I intend to return home').",
     "choice_explanations": [
       "まま = as-is state (usually follows past た-form).",
       "Correct: 帰るつもりです = 'I plan / intend to return to my country during summer break'.",
-      "そう = hearsay ('I heard I'm going home' is unnatural for your own vacation plan).",
-      "よう = seems like."
+      "たい = want to. It follows the ます stem (帰りたい), not 帰る.",
+      "ながら = while doing. It follows the ます stem (帰りながら)."
     ],
     "source": "JLPT N4 Workbook (150Q) Q113 (Sentential Grammar 1)"
   },
@@ -16217,18 +16217,18 @@
     "section": "grammar",
     "question": "さっき家へ帰ってきた（ ）です。",
     "choices": [
-      "1. ところ",
+      "1. こと",
       "2. つもり",
       "3. ばかり",
-      "4. はず"
+      "4. ながら"
     ],
     "answer": "3. ばかり",
     "explanation": "た + ばかりです means 'just did (came home a moment ago)'.",
     "choice_explanations": [
-      "ところ: 帰ってきたところ also means 'just returned', though ばかり (after た-form with さっき) is the primary workbook answer key here.",
+      "こと = thing or fact. 帰ってきたことです does not mean 'just came home'.",
       "つもり = intention (cannot follow past た-form 帰ってきた).",
       "Correct: ばかりです (after た-form) = 'I just got home a little while ago'.",
-      "はず = expectation ('supposed to have come home', doesn't match personal さっき)."
+      "ながら = while doing. It follows the ます stem, not 帰ってきた."
     ],
     "source": "JLPT N4 Workbook (150Q) Q119 (Sentential Grammar 1)"
   },
@@ -16427,18 +16427,18 @@
     "section": "grammar",
     "question": "私は ＿＿ ＿＿ ★ ＿＿ もらいました。（★に入るものはどれか）",
     "choices": [
-      "1. 母に",
+      "1. とても",
       "2. 作って",
       "3. ケーキを",
       "4. おいしい"
     ],
     "answer": "3. ケーキを",
-    "explanation": "Order: 母に (1) おいしい (4) ケーキを (3) 作って (2) -> ★ is ケーキを (3).",
+    "explanation": "Order: とても (1) おいしい (4) ケーキを (3) 作って (2) -> ★ is ケーキを (3).",
     "choice_explanations": [
-      "母に = by/from my mother (slot 1).",
+      "とても = very (slot 1). It describes おいしい.",
       "作って = make (slot 4, precedes もらいました).",
-      "Correct (slot 3): ケーキを = cake (母においしいケーキを作ってもらいました).",
-      "おいしい = delicious (slot 2, modifies ケーキ)."
+      "Correct (slot 3): ケーキを = cake (とてもおいしいケーキを作ってもらいました).",
+      "おいしい = delicious (slot 2). It describes ケーキ."
     ],
     "source": "JLPT N4 Workbook (150Q) Q129 (Sentence Composition)"
   },
@@ -16532,18 +16532,18 @@
     "section": "grammar",
     "question": "この問題は ＿＿ ＿＿ ★ ＿＿ わかりません。（★に入るものはどれか）",
     "choices": [
-      "1. 難しくて",
-      "2. 私には",
+      "1. 難しい",
+      "2. ので",
       "3. ぜんぜん",
       "4. とても"
     ],
-    "answer": "2. 私には",
-    "explanation": "Order: とても (4) 難しくて (1) 私には (2) ぜんぜん (3) -> ★ is 私には (2).",
+    "answer": "2. ので",
+    "explanation": "Order: とても (4) 難しい (1) ので (2) ぜんぜん (3) -> ★ is ので (2).",
     "choice_explanations": [
-      "難しくて = difficult, so (slot 2).",
-      "Correct (slot 3): 私には = for me (とても難しくて私にはぜんぜんわかりません).",
-      "ぜんぜん = not at all (slot 4, precedes わかりません).",
-      "とても = very (slot 1, modifies 難しくて)."
+      "難しい = difficult (slot 2).",
+      "Correct (slot 3): ので = because (とても難しいので).",
+      "ぜんぜん = not at all (slot 4: ぜんぜんわかりません).",
+      "とても = very (slot 1). It describes 難しい."
     ],
     "source": "JLPT N4 Workbook (150Q) Q134 (Sentence Composition)"
   },
@@ -16554,16 +16554,16 @@
     "question": "日本へ ＿＿ ＿＿ ★ ＿＿ なりました。（★に入るものはどれか）",
     "choices": [
       "1. 来て",
-      "2. 話せる",
+      "2. 話せるように",
       "3. 日本語が",
       "4. から"
     ],
     "answer": "3. 日本語が",
-    "explanation": "Order: 来て (1) から (4) 日本語が (3) 話せる (2) -> ★ is 日本語が (3).",
+    "explanation": "Order: 来て (1) から (4) 日本語が (3) 話せるように (2) -> ★ is 日本語が (3).",
     "choice_explanations": [
       "来て = came (slot 1).",
-      "話せる = can speak (slot 4; note: standard grammar is 日本語が話せるように, here workbook omits ように directly before なりました).",
-      "Correct (slot 3): 日本語が = Japanese (来てから日本語が話せる[ように]なりました).",
+      "話せるように = slot 4. 話せるようになりました = became able to speak.",
+      "Correct (slot 3): 日本語が = Japanese (日本へ来てから日本語が話せるようになりました).",
       "から = since (slot 2: 来てから)."
     ],
     "source": "JLPT N4 Workbook (150Q) Q135 (Sentence Composition)"

@@ -174,6 +174,18 @@ export interface MockSectionScoreResult {
   time_spent_sec: number;
 }
 
+/** One separately scored part of a JLPT exam, e.g. Language Knowledge (0-60). */
+export interface MockScoreGroup {
+  key: string;
+  label: string;
+  correct: number;
+  total: number;
+  scaled_score: number;
+  max_scaled_score: number;
+  min_scaled_score: number;
+  passed: boolean;
+}
+
 export interface MockGradedOptionReview {
   id: string;
   text: string;
@@ -216,6 +228,10 @@ export interface MockAttemptResult {
   weak_sections: string[];
   weak_topics: string[];
   section_scores: MockSectionScoreResult[];
+  /** Missing or empty for JFT, section mocks, and results graded before parts were scored. */
+  score_groups?: MockScoreGroup[];
+  /** Exam sections this mock had no questions for; they are not part of the score. */
+  untested_sections?: string[];
   questions: MockGradedQuestionReview[];
   submitted_at: string;
 }

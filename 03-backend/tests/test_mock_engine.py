@@ -66,7 +66,7 @@ def test_public_endpoints_work_for_guest_and_protected_routes_reject_guest(clien
     assert exams.status_code == 200
     data = {e["code"]: e for e in exams.json()}
     assert data["JFT"]["total_available"] == 150
-    assert data["N2"]["total_available"] == 308  # 204 workbook + 104 Manabi-original reading
+    assert data["N2"]["total_available"] == 414  # 204 workbook + 104 reading + 106 listening (Manabi originals)
     assert data["N5"]["total_available"] == 0
 
     me = client.get("/api/v1/auth/me")
@@ -255,7 +255,8 @@ def test_discard_abandons_attempt_and_blocks_resume(client: TestClient):
     assert row["status"] == "abandoned"
     assert row["resumable"] is False
 
-    # Abandoned attempts can no longer be resumed.
+    # Abandoned attempts can no longer be graded or resumed.
+    assert client.post(f"/api/v1/attempts/{attempt_id}/submit", headers=headers).status_code == 409
     assert client.post(f"/api/v1/attempts/{attempt_id}/resume", headers=headers).status_code == 409
 
 
@@ -268,7 +269,8 @@ def test_jlpt_full_mock_checks_sectional_cutoff(client: TestClient):
     )
     assert start.status_code == 201
     attempt = start.json()
-    assert len(attempt["questions"]) == 55
+    assert len(attempt["questions"]) == 107
+    assert sum(q["section"] == "listening" for q in attempt["questions"]) == 32
 
     submit = client.post(
         f"/api/v1/attempts/{attempt['id']}/submit",
@@ -280,6 +282,8 @@ def test_jlpt_full_mock_checks_sectional_cutoff(client: TestClient):
     assert res["scoring_model"] == "jlpt_180"
     assert res["passed"] is False
     assert all(sec["section_passed"] is False for sec in res["section_scores"])
+    assert [g["key"] for g in res["score_groups"]] == ["language", "reading", "listening"]
+    assert res["max_score"] == 180
 
 
 def test_mock_keeps_listening_choice_order_but_shuffles_other_sections(client: TestClient):

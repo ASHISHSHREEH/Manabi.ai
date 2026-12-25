@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import sqlite3
 import sys
 from pathlib import Path
@@ -13,9 +14,12 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 from update_choices import apply_updates, check_updates
 
-N2_READING = json.loads(
-    (ROOT / "content_updates" / "2026-12-24-n2-reading-choices.json").read_text(encoding="utf-8")
-)
+UPDATE_FILES = {
+    path.stem: json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted((ROOT / "content_updates").glob("*.json"))
+}
+N2_READING = UPDATE_FILES["2026-12-24-n2-reading-choices"]
+QUESTION_BANK = ROOT.parent / "02-web-app" / "data" / "questions.json"
 
 
 def _option(old, new=None, note="note", new_note=None):
@@ -62,7 +66,7 @@ def _dump(conn):
     )
 
 
-@pytest.mark.parametrize("updates", [N2_READING, MIXED], ids=["n2-reading", "mixed"])
+@pytest.mark.parametrize("updates", [*UPDATE_FILES.values(), MIXED], ids=[*UPDATE_FILES, "mixed"])
 def test_preview_apply_repeat_and_undo(updates):
     check_updates(updates)
     conn, execute = _db(updates)
@@ -83,6 +87,19 @@ def test_preview_apply_repeat_and_undo(updates):
     assert len(apply_updates(execute, updates, write=True)["already_done"]) == n
     assert len(apply_updates(execute, updates, write=True, undo=True)["updated"]) == n
     assert _dump(conn) == start
+
+
+def test_update_files_match_the_question_bank():
+    """After every update file is applied, live questions read the same as the bank."""
+    bank = {q["id"]: q for q in json.loads(QUESTION_BANK.read_text(encoding="utf-8"))}
+    latest = {item["id"]: item for updates in UPDATE_FILES.values() for item in updates}
+    for qid, item in latest.items():
+        q = bank[qid]
+        assert [re.sub(r"^\d+\.\s*", "", c) for c in q["choices"]] == [o["new"] for o in item["options"]], qid
+        assert q["choice_explanations"] == [o["new_explanation"] for o in item["options"]], qid
+        assert q["answer"] == q["choices"][item["correct_index"]], qid
+        assert q["question"] == item.get("new_prompt", q["question"]), qid
+        assert q["explanation"] == item.get("new_question_explanation", q["explanation"]), qid
 
 
 def test_lists_and_writes_sentence_and_main_explanation():

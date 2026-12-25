@@ -25,8 +25,8 @@ services:
       - key: DATABASE_URL
         sync: false
       # Must include your Vercel origin, e.g. https://manabi-ai-eta.vercel.app
-      # (comma-separated for multiple). The backend's regex also allows *.vercel.app,
-      # but set this explicitly for your production domain.
+      # (comma-separated for multiple). Vercel PREVIEW links are not allowed unless you add
+      # them here or set DEV_PREVIEW=1, so on a preview the app cannot reach this API.
       - key: CORS_ORIGINS
         sync: false
       # Cross-site cookie flags: the Vercel frontend and this API are different origins,
@@ -37,6 +37,9 @@ services:
       # listening questions stay text-only.
       - key: AUDIO_BASE_URL
         sync: false
+      # Real visitor address for rate limits (config.py also defaults to this on Render).
+      - key: CLIENT_IP_HEADER
+        value: CF-Connecting-IP
       - key: COOKIE_SECURE
         value: "true"
       - key: COOKIE_SAMESITE

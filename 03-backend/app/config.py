@@ -70,8 +70,13 @@ CORS_ORIGIN_REGEX = (
 # edge that sets an unspoofable header, name it here. On Render set
 # CLIENT_IP_HEADER=CF-Connecting-IP (Cloudflare fronts every Render service, overwrites it
 # per request, and 403s spoof attempts). Unset -> use the socket peer (correct for local
-# dev and any direct-to-origin deploy).
-CLIENT_IP_HEADER = os.getenv("CLIENT_IP_HEADER", "").strip() or None
+# dev and any direct-to-origin deploy). Render always sets RENDER=true, so there it is the
+# default: without it every student shares the proxy's address and one rate-limit budget.
+_ON_RENDER = os.getenv("RENDER", "").strip().lower() == "true"
+CLIENT_IP_HEADER = (
+    os.getenv("CLIENT_IP_HEADER", "").strip()
+    or ("CF-Connecting-IP" if _ON_RENDER else None)
+)
 
 # Session cookie security. Defaults are safe for local HTTP dev; set COOKIE_SECURE=true
 # and COOKIE_SAMESITE=none in production so the httponly cookie is sent over HTTPS and

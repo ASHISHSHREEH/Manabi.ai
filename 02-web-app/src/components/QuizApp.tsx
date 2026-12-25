@@ -9,6 +9,7 @@ import { MobileBottomNav, TopNav } from "@/components/layout/TopNav";
 import { MockExamView } from "@/components/mock/MockExamView";
 import { QuizRunner } from "@/components/quiz/QuizRunner";
 import { StatsView } from "@/components/stats/StatsView";
+import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 import { useStudyState } from "@/hooks/useStudyState";
 import { I18nProvider } from "@/lib/i18n";
 import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
@@ -52,6 +53,7 @@ export default function QuizApp() {
   const {
     isAuthenticated,
     guestConfirmed,
+    sessionExpired,
     progress,
     dailyActivity,
     dailyTarget,
@@ -111,8 +113,15 @@ export default function QuizApp() {
     setAuthModalOpen(true);
   }
 
-  async function handleLogout() {
-    await logoutStudent();
+  // The server ended the session: ask for a new login instead of quietly not saving.
+  useEffect(() => {
+    if (!sessionExpired) return;
+    setAuthModalTab("login");
+    setAuthModalOpen(true);
+  }, [sessionExpired]);
+
+  function handleLogout() {
+    void logoutStudent();
     setQuizSessionQuestions([]);
     setSessionKey((k) => k + 1);
     setActiveView("hub");
@@ -211,7 +220,7 @@ export default function QuizApp() {
           onExportBackup={exportBackup}
           onOpenProfile={handleOpenProfile}
           onOpenAuth={openAuth}
-          onLogout={() => void handleLogout()}
+          onLogout={handleLogout}
         />
       </div>
 
@@ -268,7 +277,6 @@ export default function QuizApp() {
           <MockExamView
             isAuthenticated={isAuthenticated}
             initialExamCode={selectedExam}
-            onSyncAnswerToLocalProgress={recordAnswer}
             onRefreshServerProgress={refreshServerProgress}
             onAttemptActiveChange={setMockAttemptActive}
             onOpenAuth={openAuth}
@@ -341,11 +349,21 @@ export default function QuizApp() {
         )}
       </main>
 
+      {/* The sign-in window covers the page, so it shows its own copy. */}
+      {!authModalOpen && (
+        <ServerWakeNotice className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md shadow-lg md:bottom-6" />
+      )}
+
       {authModalOpen && (
         <AuthModal
           key={`${authModalTab}-open`}
           open={authModalOpen}
           initialTab={authModalTab}
+          notice={
+            sessionExpired
+              ? "Your session has ended. Log in again so your answers are saved."
+              : undefined
+          }
           onClose={() => setAuthModalOpen(false)}
           onContinueAsGuest={continueAsGuest}
           onLogin={loginStudent}

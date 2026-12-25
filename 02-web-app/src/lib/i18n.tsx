@@ -50,6 +50,12 @@ const en = {
   "common.export": "Export",
   "common.resume": "Resume",
 
+  // Waiting for the backend
+  "server.waking":
+    "The server is waking up. This can take a minute or two. Keep this page open and it will continue by itself.",
+  "server.offline":
+    "You seem to be offline. We'll keep trying and continue when your internet is back.",
+
   // Hub headings & chrome
   "hub.greeting": "Welcome back",
   "hub.mainTarget": "Main target",
@@ -147,6 +153,10 @@ const ja: Record<TranslationKey, string> = {
   "common.clear": "クリア",
   "common.export": "書き出す",
   "common.resume": "続ける",
+  "server.waking":
+    "サーバーを起動しています。1〜2分かかることがあります。このページを開いたままお待ちください。自動で続きます。",
+  "server.offline":
+    "インターネットに接続されていないようです。接続が戻ると自動で続きます。",
 
   // Hub headings & chrome
   "hub.greeting": "おかえりなさい",
@@ -243,6 +253,10 @@ const ne: Record<TranslationKey, string> = {
   "common.clear": "हटाउनुहोस्",
   "common.export": "निर्यात",
   "common.resume": "जारी राख्नुहोस्",
+  "server.waking":
+    "सर्भर सुरु हुँदैछ। यसमा एक-दुई मिनेट लाग्न सक्छ। यो पेज खुला राख्नुहोस्, यो आफैँ अगाडि बढ्नेछ।",
+  "server.offline":
+    "तपाईं अफलाइन हुनुहुन्छ जस्तो छ। इन्टरनेट फर्केपछि यो आफैँ अगाडि बढ्नेछ।",
 
   // Hub headings & chrome
   "hub.greeting": "फेरि स्वागत छ",

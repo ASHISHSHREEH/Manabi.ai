@@ -29,7 +29,7 @@ interface MockRunnerProps {
     markedForReview: boolean;
     timeSpentSec: number;
   }) => Promise<void>;
-  onSubmitExam: (totalTimeSec: number) => Promise<void>;
+  onSubmitExam: (totalTimeSec: number, timeIsUp: boolean) => Promise<void>;
   onExitAttempt: () => void;
   onPauseAttempt: () => void;
 }
@@ -78,22 +78,31 @@ export function MockRunner({
     return () => window.removeEventListener("pagehide", handlePageHide);
   }, [onPauseAttempt]);
 
-  // Sync timer countdown every second; auto-submit cleanly at 00:00
+  const onSubmitExamRef = useRef(onSubmitExam);
   useEffect(() => {
-    const interval = setInterval(() => {
-      setRemainingSec((prev) => {
-        if (prev <= 1) {
-          if (!autoSubmittedRef.current) {
-            autoSubmittedRef.current = true;
-            void onSubmitExam(attempt.duration_sec);
-          }
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [attempt.duration_sec, onSubmitExam]);
+    onSubmitExamRef.current = onSubmitExam;
+  }, [onSubmitExam]);
+
+  // Count down to a fixed end time; auto-submit cleanly at 00:00. Browsers slow or stop
+  // timers in a hidden tab or on a locked phone while the server's clock keeps running, so
+  // counting ticks would show time the server no longer accepts answers in.
+  const [deadlineMs] = useState(() => Date.now() + attempt.remaining_sec * 1000);
+  useEffect(() => {
+    function tick() {
+      const left = Math.max(0, Math.ceil((deadlineMs - Date.now()) / 1000));
+      setRemainingSec(left);
+      if (left === 0 && !autoSubmittedRef.current) {
+        autoSubmittedRef.current = true;
+        void onSubmitExamRef.current(attempt.duration_sec, true);
+      }
+    }
+    const interval = setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [attempt.duration_sec, deadlineMs]);
 
   const currentQ = questions[currentIndex];
   const answeredCount = useMemo(
@@ -136,7 +145,7 @@ export function MockRunner({
         selectedOptionId: currentQ.selected_option_id,
         markedForReview: currentQ.marked_for_review,
         timeSpentSec: totalSec,
-      });
+      }).catch(() => setSaveLabel("Unsaved (will retry)"));
     }
     questionStartMsRef.current = Date.now();
     setCurrentIndex(nextIdx);
@@ -173,14 +182,14 @@ export function MockRunner({
       });
       setSaveLabel("Saved");
     } catch {
-      setSaveLabel("Unsaved (retry)");
+      setSaveLabel("Unsaved (will retry)");
     }
   }
 
   async function handleConfirmSubmit() {
     setConfirmOpen(false);
     const totalTimeSec = Math.max(0, attempt.duration_sec - remainingSec);
-    await onSubmitExam(totalTimeSec);
+    await onSubmitExam(totalTimeSec, remainingSec <= 0);
   }
 
   if (!currentQ) return null;
@@ -257,7 +266,7 @@ export function MockRunner({
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>
-            {errorMessage} Your answers are saved — tap &ldquo;Submit Exam&rdquo; to try again.
+            {errorMessage} Tap &ldquo;Submit Exam&rdquo; to try again.
           </span>
         </div>
       )}
@@ -428,12 +437,15 @@ export function MockRunner({
           </div>
 
           <div className="grid grid-cols-5 gap-2">
-            {filteredIndexes.map(({ q, idx }) => {
+            {filteredIndexes.flatMap(({ q, idx }, position) => {
+              const startsSection =
+                attempt.mode === "full" &&
+                filteredIndexes[position - 1]?.q.section !== q.section;
               const isCurrent = idx === currentIndex;
               const isAnswered = q.selected_option_id !== null;
               const isFlagged = q.marked_for_review;
 
-              return (
+              const button = (
                 <button
                   key={q.question_id}
                   type="button"
@@ -452,6 +464,16 @@ export function MockRunner({
                   )}
                 </button>
               );
+              if (!startsSection) return [button];
+              return [
+                <div
+                  key={`section-${q.section}`}
+                  className="col-span-5 mt-1 text-[11px] font-semibold capitalize text-slate-500"
+                >
+                  {q.section}
+                </div>,
+                button,
+              ];
             })}
           </div>
 

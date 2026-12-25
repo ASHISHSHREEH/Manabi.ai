@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { API_BASE } from "@/lib/apiBase";
+import { backendFetch } from "@/lib/apiFetch";
+import { I18nProvider } from "@/lib/i18n";
 import { setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
@@ -23,6 +24,7 @@ import { SystemHealthView } from "@/components/admin/SystemHealthView";
 import { StudentActivityView } from "@/components/admin/StudentActivityView";
 import { StudentSupportView } from "@/components/admin/StudentSupportView";
 import { UsersView } from "@/components/admin/UsersView";
+import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 import { IMPLEMENTED_KEYS } from "@/components/admin/adminNav";
 import type {
   AdminIdentity,
@@ -55,7 +57,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
 
   async function adminFetch<T>(path: string, tok: string): Promise<T> {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await backendFetch(path, {
       headers: { Authorization: `Bearer ${tok}` },
     });
     if (!res.ok) {
@@ -123,19 +125,15 @@ export default function AdminPage() {
     }
   }, []);
 
-  // Restore a saved admin session on load and handle mid-session 401/403 expiry in sub-views.
+  // Restore a saved admin session on load and handle mid-session 401 expiry in sub-views.
   useEffect(() => {
-    setAdminUnauthorizedHandler((status) => {
+    setAdminUnauthorizedHandler(() => {
       localStorage.removeItem(ADMIN_TOKEN_KEY);
       setToken(null);
       setIdentity(null);
       setUsers([]);
       setOverview(null);
-      setError(
-        status === 403
-          ? "That account is not an admin."
-          : "Session expired — please sign in again.",
-      );
+      setError("Session expired — please sign in again.");
     });
     const saved = localStorage.getItem(ADMIN_TOKEN_KEY);
     if (saved) {
@@ -150,7 +148,7 @@ export default function AdminPage() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+      const res = await backendFetch("/api/v1/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -189,7 +187,7 @@ export default function AdminPage() {
     // of the network result. Bearer + credentials so either auth path is revoked.
     const tok = token ?? localStorage.getItem(ADMIN_TOKEN_KEY);
     try {
-      await fetch(`${API_BASE}/api/v1/auth/logout`, {
+      await backendFetch("/api/v1/auth/logout", {
         method: "POST",
         credentials: "include",
         headers: tok ? { Authorization: `Bearer ${tok}` } : {},
@@ -262,6 +260,10 @@ export default function AdminPage() {
               className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm tracking-widest text-slate-900 placeholder-slate-400 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
             />
           </div>
+
+          <I18nProvider>
+            <ServerWakeNotice />
+          </I18nProvider>
 
           {error && (
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
