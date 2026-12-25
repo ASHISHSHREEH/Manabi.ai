@@ -10,7 +10,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_db, read_only
 from app.schemas import PublicAnnouncement, PublicConfig
 from app.services import platform_flags
 from app.services.announcements import list_active
@@ -23,7 +23,7 @@ router = APIRouter(prefix="/api/v1/content", tags=["content"])
 @router.get(
     "/announcements",
     response_model=list[PublicAnnouncement],
-    dependencies=[Depends(platform_gate)],
+    dependencies=[Depends(read_only), Depends(platform_gate)],
 )
 def active_announcements(db: Session = Depends(get_db)) -> list[PublicAnnouncement]:
     """Published announcements whose optional time window is currently open, newest first."""

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import desc, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.database import get_db
+from app.database import get_db, read_only
 from app.models import ExamAttempt, User
 from app.schemas import (
     AttemptHistoryItem,
@@ -39,7 +39,7 @@ def _get_owned_attempt_or_error(
 ) -> ExamAttempt:
     attempt = db.scalar(
         select(ExamAttempt)
-        .options(selectinload(ExamAttempt.result))
+        .options(joinedload(ExamAttempt.result))
         .where(ExamAttempt.id == attempt_id)
     )
     if attempt is None:
@@ -226,7 +226,11 @@ def submit_mock_attempt(
         raise HTTPException(status_code=409, detail=str(exc)) from exc
 
 
-@router.get("/{attempt_id}/results", response_model=AttemptResultResponse)
+@router.get(
+    "/{attempt_id}/results",
+    response_model=AttemptResultResponse,
+    dependencies=[Depends(read_only)],
+)
 def get_attempt_results(
     attempt_id: str,
     current_user: User = Depends(get_current_user),

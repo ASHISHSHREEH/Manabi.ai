@@ -3,10 +3,10 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import delete, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy import and_, delete, select
+from sqlalchemy.orm import Session, joinedload
 
-from app.database import get_db
+from app.database import get_db, read_only
 from app.models import (
     ExamAttempt,
     LearningProgress,
@@ -67,7 +67,11 @@ def _build_snapshot(db: Session, user: User) -> StudentProgressSnapshotResponse:
     )
 
 
-@router.get("/me", response_model=StudentProgressSnapshotResponse)
+@router.get(
+    "/me",
+    response_model=StudentProgressSnapshotResponse,
+    dependencies=[Depends(read_only)],
+)
 def get_my_progress(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -81,10 +85,14 @@ def record_student_answer(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentProgressSnapshotResponse:
-    question = db.scalar(
-        select(Question)
-        .options(selectinload(Question.options))
-        .where(Question.id == payload.question_id)
+    question = (
+        db.scalars(
+            select(Question)
+            .options(joinedload(Question.options))
+            .where(Question.id == payload.question_id)
+        )
+        .unique()
+        .one_or_none()
     )
     if question is None:
         raise HTTPException(status_code=404, detail="Question not found")
@@ -112,12 +120,39 @@ def record_student_answer(
     else:
         # Self-rated review (flashcards): the student's own rating, same power the UI gives.
         is_correct = payload.is_correct
-    qp = db.scalar(
-        select(StudentQuestionProgress).where(
-            StudentQuestionProgress.user_id == current_user.id,
-            StudentQuestionProgress.question_id == question.id,
+    # One query for all four rows. It must stay separate from the lock above: a query that
+    # waits for the lock would still see these rows as they were before the wait.
+    qp, da, mistake, lp = db.execute(
+        select(StudentQuestionProgress, StudentDailyActivity, MistakeBank, LearningProgress)
+        .select_from(User)
+        .outerjoin(
+            StudentQuestionProgress,
+            and_(
+                StudentQuestionProgress.user_id == User.id,
+                StudentQuestionProgress.question_id == question.id,
+            ),
         )
-    )
+        .outerjoin(
+            StudentDailyActivity,
+            and_(
+                StudentDailyActivity.user_id == User.id,
+                StudentDailyActivity.date_key == payload.date_key,
+            ),
+        )
+        .outerjoin(
+            MistakeBank,
+            and_(MistakeBank.user_id == User.id, MistakeBank.question_id == question.id),
+        )
+        .outerjoin(
+            LearningProgress,
+            and_(
+                LearningProgress.user_id == User.id,
+                LearningProgress.exam_code == question.exam_code,
+                LearningProgress.section == question.section,
+            ),
+        )
+        .where(User.id == current_user.id)
+    ).one()
     if qp is None:
         db.add(
             StudentQuestionProgress(
@@ -137,12 +172,6 @@ def record_student_answer(
         qp.last_correct = is_correct
         qp.updated_at = now
 
-    da = db.scalar(
-        select(StudentDailyActivity).where(
-            StudentDailyActivity.user_id == current_user.id,
-            StudentDailyActivity.date_key == payload.date_key,
-        )
-    )
     if da is None:
         db.add(
             StudentDailyActivity(
@@ -159,12 +188,6 @@ def record_student_answer(
         da.updated_at = now
 
     # Keep MistakeBank & LearningProgress updated for AI Tutor & analytics
-    mistake = db.scalar(
-        select(MistakeBank).where(
-            MistakeBank.user_id == current_user.id,
-            MistakeBank.question_id == question.id,
-        )
-    )
     if not is_correct:
         if mistake is None:
             db.add(
@@ -188,13 +211,6 @@ def record_student_answer(
             mistake.status = "resolved"
         mistake.updated_at = now
 
-    lp = db.scalar(
-        select(LearningProgress).where(
-            LearningProgress.user_id == current_user.id,
-            LearningProgress.exam_code == question.exam_code,
-            LearningProgress.section == question.section,
-        )
-    )
     if lp is None:
         db.add(
             LearningProgress(

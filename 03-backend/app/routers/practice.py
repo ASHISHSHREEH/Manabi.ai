@@ -4,9 +4,9 @@ import random
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from sqlalchemy import select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, joinedload, selectinload
 
-from app.database import get_db
+from app.database import get_db, read_only
 from app.models import Question, StudentQuestionProgress, User
 from app.schemas import (
     PracticeGradedOption,
@@ -43,7 +43,7 @@ _ALL_LIMITERS.append(_guest_daily_grades)
 @router.get(
     "/index",
     response_model=list[QuestionMetaItem],
-    dependencies=[Depends(_index_rl), Depends(platform_gate)],
+    dependencies=[Depends(_index_rl), Depends(read_only), Depends(platform_gate)],
 )
 def question_index(db: Session = Depends(get_db)) -> list[QuestionMetaItem]:
     """Content-free index (id/exam/section) of active questions. Drives the client's
@@ -73,7 +73,7 @@ def _public_question(q: Question) -> PracticePublicQuestion:
 @router.post(
     "/session",
     response_model=PracticeSessionResponse,
-    dependencies=[Depends(_session_rl), Depends(platform_gate)],
+    dependencies=[Depends(_session_rl), Depends(read_only), Depends(platform_gate)],
 )
 def create_practice_session(
     payload: PracticeSessionRequest,
@@ -156,7 +156,7 @@ def create_practice_session(
 @router.post(
     "/grade",
     response_model=PracticeGradeResponse,
-    dependencies=[Depends(_grade_rl), Depends(platform_gate)],
+    dependencies=[Depends(_grade_rl), Depends(read_only), Depends(platform_gate)],
 )
 def grade_practice_answer(
     payload: PracticeGradeRequest,
@@ -178,10 +178,14 @@ def grade_practice_answer(
         )
     if user is None:
         _guest_daily_grades.check(f"practice_grade_guest_day:{client_key(request)}")
-    question = db.scalar(
-        select(Question)
-        .options(selectinload(Question.options))
-        .where(Question.id == payload.question_id, Question.is_active.is_(True))
+    question = (
+        db.scalars(
+            select(Question)
+            .options(joinedload(Question.options))
+            .where(Question.id == payload.question_id, Question.is_active.is_(True))
+        )
+        .unique()
+        .one_or_none()
     )
     if question is None:
         raise HTTPException(status_code=404, detail="Question not found")
