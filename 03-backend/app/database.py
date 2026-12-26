@@ -12,6 +12,10 @@ from app.config import DATABASE_URL
 # A connection used this recently is trusted without asking the database first.
 IDLE_CHECK_SEC = 30.0
 
+# 5 are kept open, the rest only while busy. services/load_gate.py relies on this number.
+POOL_SIZE = 5
+MAX_DB_CONNECTIONS = 15
+
 
 def _check_idle_connections(engine) -> None:
     """Like pool_pre_ping, but only for connections that sat idle. Neon drops connections
@@ -38,7 +42,12 @@ def create_db_engine(url: str = DATABASE_URL):
     connect_args = {"check_same_thread": False} if is_sqlite else {}
     # Opening a connection takes about ten round trips, so keep connections for a while.
     # use_native_hstore=False skips a type lookup per connection; no model uses hstore.
-    pool_kwargs = {} if is_sqlite else {"pool_recycle": 1800, "use_native_hstore": False}
+    pool_kwargs = {} if is_sqlite else {
+        "pool_size": POOL_SIZE,
+        "max_overflow": MAX_DB_CONNECTIONS - POOL_SIZE,
+        "pool_recycle": 1800,
+        "use_native_hstore": False,
+    }
     engine = create_engine(url, connect_args=connect_args, future=True, **pool_kwargs)
     if not is_sqlite:
         _check_idle_connections(engine)

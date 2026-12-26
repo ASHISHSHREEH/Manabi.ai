@@ -6,6 +6,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
@@ -14,6 +15,7 @@ from app.database import Base, SessionLocal, engine, get_db, read_only
 from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress
 from app.services.auth import SESSION_COOKIE_NAME
 from app.services.csrf import is_cross_site_cookie_write
+from app.services.load_gate import LoadGateMiddleware
 from app.services.seeder import bootstrap_database
 
 
@@ -68,6 +70,8 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+# Added first, so it sits closest to the routes: blocked and preflight requests never wait.
+app.add_middleware(LoadGateMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS or ["http://localhost:3000", "http://127.0.0.1:3000"],
@@ -115,13 +119,14 @@ async def security_headers(request: Request, call_next):
     try:
         response = await call_next(request)
     except Exception as exc:
-        _log_server_error(
-            request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}"
+        # In a thread: waiting for the database here would stop every other request.
+        await run_in_threadpool(
+            _log_server_error, request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}"
         )
         raise
     if response.status_code >= 500:
-        _log_server_error(
-            request.method, request.url.path, response.status_code, "Server error response"
+        await run_in_threadpool(
+            _log_server_error, request.method, request.url.path, response.status_code, "Server error response"
         )
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
