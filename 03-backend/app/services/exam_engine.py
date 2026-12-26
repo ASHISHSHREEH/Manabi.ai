@@ -15,6 +15,7 @@ from app.models import (
     LearningProgress,
     MistakeBank,
     Question,
+    QuestionOption,
     StudentAnswer,
     StudentDailyActivity,
     StudentQuestionProgress,
@@ -181,24 +182,39 @@ def start_attempt(
     if exam_row is None:
         raise ValueError(f"Exam {bp.code} is not seeded")
 
+    # Plain columns instead of full objects: choosing a paper looks at every question of the
+    # level, and building hundreds of objects was most of the work of starting a mock.
     stmt = (
-        select(Question)
-        .options(selectinload(Question.options))
+        select(
+            Question.id,
+            Question.section,
+            Question.prompt,
+            QuestionOption.id.label("option_id"),
+            QuestionOption.text.label("option_text"),
+        )
+        .outerjoin(QuestionOption, QuestionOption.question_id == Question.id)
         .where(Question.exam_code == bp.code, Question.is_active.is_(True))
+        .order_by(Question.id, QuestionOption.display_order)
     )
     if mode == "section":
         if not section:
             raise ValueError("Section name is required for section-based mock exams")
         sec_norm = section.strip().lower()
         stmt = stmt.where(Question.section == sec_norm)
-    pool = list(db.scalars(stmt).all())
+    pool: dict[str, tuple[str, str]] = {}
+    options: dict[str, list[tuple[str, str]]] = {}
+    for row in db.execute(stmt):
+        pool[row.id] = (row.section, row.prompt)
+        choices = options.setdefault(row.id, [])
+        if row.option_id is not None:
+            choices.append((row.option_id, row.option_text))
     if not pool:
         raise ValueError(f"No questions available for {bp.code}" + (f" ({section})" if section else ""))
 
     by_section: dict[str, list[Candidate]] = {}
-    for q in pool:
-        by_section.setdefault(q.section, []).append(
-            Candidate(q.id, q.section, q.prompt, tuple(o.text for o in q.options))
+    for qid, (q_section, prompt) in pool.items():
+        by_section.setdefault(q_section, []).append(
+            Candidate(qid, q_section, prompt, tuple(text for _, text in options[qid]))
         )
     available = {sec: len(items) for sec, items in by_section.items()}
     seen = _questions_seen(db, user_id, bp.code)
@@ -244,16 +260,13 @@ def start_attempt(
     if not selected_ids:
         raise ValueError(f"Unable to sample mock questions for {bp.code}")
 
-    question_by_id = {q.id: q for q in pool}
-    selected = [question_by_id[qid] for qid in selected_ids]
-
     snapshot: list[dict] = []
-    for q in selected:
-        opt_ids = [o.id for o in q.options]
+    for qid in selected_ids:
+        opt_ids = [option_id for option_id, _ in options[qid]]
         # Listening audio reads the choices out by number, so their order is fixed.
-        if q.section != "listening":
+        if pool[qid][0] != "listening":
             rand.shuffle(opt_ids)
-        snapshot.append({"question_id": q.id, "option_order": opt_ids})
+        snapshot.append({"question_id": qid, "option_order": opt_ids})
 
     now = datetime.now(timezone.utc)
     attempt = ExamAttempt(
