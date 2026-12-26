@@ -97,9 +97,10 @@ export function QuizRunner({
     const qid = currentSessionItem.question.id;
     setGrading(true);
     setGradeError("");
+    // Mark the tapped choice at once, before the server has checked it.
+    setPickedOptionId((prev) => ({ ...prev, [currentIndex]: optionId }));
     try {
       const grade = await gradePracticeAnswer(qid, optionId);
-      setPickedOptionId((prev) => ({ ...prev, [currentIndex]: optionId }));
       setGrades((prev) => ({ ...prev, [currentIndex]: grade }));
       onRecordAnswer(qid, grade.is_correct, optionId);
     } catch (err) {
@@ -230,6 +231,8 @@ export function QuizRunner({
                 } else {
                   style = "border-slate-200 bg-slate-50 text-slate-400";
                 }
+              } else if (grading && isSelected) {
+                style = "border-indigo-500 bg-indigo-50 text-indigo-950";
               }
 
               return (

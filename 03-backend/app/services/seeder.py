@@ -107,7 +107,10 @@ def seed_questions_from_json(db: Session, json_path: Path = DEFAULT_QUESTIONS_JS
         return 0
 
     rows = json.loads(json_path.read_text(encoding="utf-8"))
-    existing_ids = set(db.scalars(select(Question.id)).all())
+    # Read once: a lookup per question is a round trip each, which made every start of the
+    # server take most of a minute when the database is far away.
+    audio_by_id = {qid: url for qid, url in db.execute(select(Question.id, Question.audio_url))}
+    existing_ids = set(audio_by_id)
 
     inserted = 0
     for row in rows:
@@ -116,9 +119,9 @@ def seed_questions_from_json(db: Session, json_path: Path = DEFAULT_QUESTIONS_JS
         if qid in existing_ids:
             # Existing questions are never rewritten on boot, with one additive exception:
             # audio recorded after a question shipped is attached here (never removed).
-            if audio:
+            if audio and audio_by_id.get(qid) != audio:
                 existing = db.get(Question, qid)
-                if existing is not None and existing.audio_url != audio:
+                if existing is not None:
                     existing.audio_url = audio
             continue
 

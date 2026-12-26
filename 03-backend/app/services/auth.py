@@ -66,7 +66,6 @@ def create_user_session(db: Session, user: User) -> tuple[str, UserSession]:
     )
     db.add(session)
     db.commit()
-    db.refresh(session)
     return raw_token, session
 
 
@@ -99,13 +98,17 @@ def _user_from_raw_token(db: Session, raw_token: str | None) -> User | None:
     if not raw_token:
         return None
     token_hash = hash_session_token(raw_token)
-    session = db.scalar(select(UserSession).where(UserSession.token_hash == token_hash))
-    if session is None or session.revoked_at is not None:
+    row = db.execute(
+        select(UserSession, User)
+        .join(User, User.id == UserSession.user_id)
+        .where(UserSession.token_hash == token_hash)
+    ).first()
+    if row is None:
         return None
-    if _ensure_utc(session.expires_at) <= utcnow():
+    session, user = row
+    if session.revoked_at is not None or _ensure_utc(session.expires_at) <= utcnow():
         return None
-    user = db.get(User, session.user_id)
-    if user is None or not user.is_active:
+    if not user.is_active:
         return None
     return user
 

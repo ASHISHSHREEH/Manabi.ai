@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.database import get_db
+from app.database import get_db, read_only
 from app.models import User
 from app.schemas import (
     AuthMeResponse,
@@ -167,7 +167,7 @@ def login(
     return AuthResponse(token=raw_token, user=to_public_user(user))
 
 
-@router.get("/me", response_model=AuthMeResponse)
+@router.get("/me", response_model=AuthMeResponse, dependencies=[Depends(read_only)])
 def get_me(user: User | None = Depends(get_optional_user)) -> AuthMeResponse:
     if user is None:
         return AuthMeResponse(authenticated=False, user=None)

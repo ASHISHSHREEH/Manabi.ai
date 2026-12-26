@@ -157,7 +157,7 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     [studyState.dailyActivity, summary.streakDays]
   );
 
-  async function enterAccount(nextUser: AuthUser) {
+  function enterAccount(nextUser: AuthUser) {
     sessionGenRef.current++;
     mutationSeqRef.current++;
     setUser(nextUser);
@@ -166,13 +166,13 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     // Drop guest answers; they are never saved to an account.
     setProgress({});
     setStudyState(DEFAULT_STUDY_STATE);
-    // The login itself worked, so a failure here must not look like a failed login.
-    await refreshServerProgress();
+    // Loads in the background: the login has already worked, so don't keep the form waiting.
+    void refreshServerProgress();
   }
 
   async function loginStudent(email: string, password: string) {
     const auth = await loginAccount({ email, password });
-    await enterAccount(auth.user);
+    enterAccount(auth.user);
   }
 
   async function registerStudent(email: string, password: string, displayName: string) {
@@ -181,7 +181,7 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
       password,
       display_name: displayName,
     });
-    await enterAccount(auth.user);
+    enterAccount(auth.user);
   }
 
   async function logoutStudent() {

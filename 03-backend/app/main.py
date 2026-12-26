@@ -10,7 +10,7 @@ from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
-from app.database import Base, SessionLocal, engine, get_db
+from app.database import Base, SessionLocal, engine, get_db, read_only
 from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress
 from app.services.auth import SESSION_COOKIE_NAME
 from app.services.csrf import is_cross_site_cookie_write
@@ -52,7 +52,9 @@ def _ensure_runtime_columns() -> None:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    # create_all looks up every table one by one, so skip it when nothing is missing.
+    if not set(Base.metadata.tables) <= set(inspect(engine).get_table_names()):
+        Base.metadata.create_all(bind=engine)
     _ensure_runtime_columns()
     with SessionLocal() as db:
         bootstrap_database(db)
@@ -73,6 +75,8 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    # Browsers ask permission before each kind of request; let them remember the answer.
+    max_age=7200,
 )
 
 
@@ -149,7 +153,7 @@ app.include_router(content.router)
 app.include_router(admin.router)
 
 
-@app.get("/health")
+@app.get("/health", dependencies=[Depends(read_only)])
 def healthcheck(db: Session = Depends(get_db)) -> dict[str, str]:
     db.execute(text("SELECT 1"))
     dialect = db.bind.dialect.name if db.bind is not None else "unknown"

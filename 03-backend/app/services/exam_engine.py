@@ -134,7 +134,6 @@ def resume_attempt(db: Session, attempt: ExamAttempt) -> ExamAttempt:
         attempt.expires_at = now + timedelta(seconds=max(0, attempt.paused_remaining_sec))
         attempt.paused_remaining_sec = None
         db.commit()
-        db.refresh(attempt)
     return attempt
 
 
@@ -270,7 +269,6 @@ def start_attempt(
     )
     db.add(attempt)
     db.commit()
-    db.refresh(attempt)
     return attempt
 
 
@@ -385,7 +383,6 @@ def save_student_answer(
         existing.answered_at = now
 
     db.commit()
-    db.refresh(existing)
     return existing
 
 
@@ -594,6 +591,15 @@ def submit_attempt(
         for sec in spec.sections
     }
 
+    learning = {
+        lp.section: lp
+        for lp in db.scalars(
+            select(LearningProgress).where(
+                LearningProgress.user_id == attempt.user_id,
+                LearningProgress.exam_code == attempt.exam_code,
+            )
+        ).all()
+    }
     for sec_key, bucket in section_stats.items():
         sec_bp = next((s for s in bp.sections if s.section == sec_key), None)
         acc = round((bucket["correct"] / bucket["total"]) * 100, 1) if bucket["total"] > 0 else 0.0
@@ -623,13 +629,7 @@ def submit_attempt(
         )
 
         # Upsert LearningProgress
-        lp = db.scalar(
-            select(LearningProgress).where(
-                LearningProgress.user_id == attempt.user_id,
-                LearningProgress.exam_code == attempt.exam_code,
-                LearningProgress.section == sec_key,
-            )
-        )
+        lp = learning.get(sec_key)
         if lp is None:
             db.add(
                 LearningProgress(
@@ -685,8 +685,7 @@ def submit_attempt(
     attempt.status = "submitted"
     attempt.submitted_at = now
 
-    result_row = ExamResult(
-        attempt_id=attempt.id,
+    attempt.result = ExamResult(
         raw_correct=raw_correct,
         raw_total=raw_total,
         accuracy_pct=overall_acc,
@@ -699,7 +698,6 @@ def submit_attempt(
         weak_topics_json=weak_topics,
         created_at=now,
     )
-    db.add(result_row)
     try:
         db.commit()
     except IntegrityError:
@@ -710,15 +708,13 @@ def submit_attempt(
         if attempt.result is None:
             raise
         return build_result_response(db, attempt)
-    db.refresh(attempt)
-    return build_result_response(db, attempt)
+    return _result_response(attempt, q_map, ans_map)
 
 
 def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultResponse:
     if attempt.result is None:
         raise ValueError("Attempt has not been submitted yet")
 
-    bp = get_blueprint(attempt.exam_code)
     q_ids = [item["question_id"] for item in attempt.question_snapshot_json]
     q_map = {
         q.id: q
@@ -732,7 +728,13 @@ def build_result_response(db: Session, attempt: ExamAttempt) -> AttemptResultRes
             select(StudentAnswer).where(StudentAnswer.attempt_id == attempt.id)
         ).all()
     }
+    return _result_response(attempt, q_map, ans_map)
 
+
+def _result_response(
+    attempt: ExamAttempt, q_map: dict[str, Question], ans_map: dict[str, StudentAnswer]
+) -> AttemptResultResponse:
+    bp = get_blueprint(attempt.exam_code)
     review_items: list[GradedQuestionReview] = []
     for idx, item in enumerate(attempt.question_snapshot_json):
         q = q_map.get(item["question_id"])
