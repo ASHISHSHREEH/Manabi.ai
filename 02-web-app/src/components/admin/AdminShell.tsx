@@ -1,11 +1,22 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { LogOut, Menu, Search, ShieldCheck, X } from "lucide-react";
+import { LogOut, Menu, Search } from "lucide-react";
 import { ADMIN_NAV } from "@/components/admin/adminNav";
 import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import type { AdminIdentity, AdminUser } from "@/components/admin/types";
+
+// Astryx is heavy, so the menu loads after sign-in, not with the sign-in form.
+const AdminSideNav = dynamic(
+  () => import("@/components/admin/AdminSideNav").then((m) => m.AdminSideNav),
+  { ssr: false },
+);
+const AdminDrawer = dynamic(
+  () => import("@/components/admin/AdminSideNav").then((m) => m.AdminDrawer),
+  { ssr: false },
+);
 
 interface AdminShellProps {
   identity: AdminIdentity;
@@ -17,10 +28,10 @@ interface AdminShellProps {
   children: ReactNode;
 }
 
-// 60-30-10 minimalist layout:
-// - 60% subdued off-white/gray canvas (#f6f7f9) & crisp white cards
-// - 30% deep navy sidebar & dark ink hierarchy (#0e1a38 / slate-900)
-// - 10% high-contrast indigo accent (#4f46e5) on active navigation & primary actions
+// Light layout, like the student site:
+// - subdued off-white/gray canvas (#f6f7f9) & crisp white cards
+// - white side menu & dark ink hierarchy (slate-900)
+// - indigo accent (#4f46e5) on active navigation & primary actions
 export function AdminShell({
   identity,
   activeKey,
@@ -54,97 +65,28 @@ export function AdminShell({
     setMobileOpen(false);
   }
 
-  const nav = (
-    <nav className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-5">
-      <div className="flex items-center gap-2.5 px-2">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand text-white shadow-xs">
-          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-        </span>
-        <div className="leading-tight">
-          <p className="text-sm font-bold text-white">Manabi Admin</p>
-          <p className="text-[11px] text-slate-400">Control Center</p>
-        </div>
-      </div>
-
-      {ADMIN_NAV.map((group) => (
-        <div key={group.group} className="space-y-1">
-          <p className="px-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            {group.group}
-          </p>
-          {group.items.map((item) => {
-            const active = item.key === activeKey;
-            if (item.soon) {
-              return (
-                <div
-                  key={item.key}
-                  className="flex cursor-not-allowed items-center justify-between rounded-xl px-2.5 py-2 text-sm text-slate-500"
-                  title="Coming in a later increment"
-                >
-                  <span>{item.label}</span>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-1.5 py-0.5 text-[10px] font-semibold text-slate-400">
-                    Soon
-                  </span>
-                </div>
-              );
-            }
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() => handleNavigate(item.key)}
-                aria-current={active ? "page" : undefined}
-                className={`flex w-full cursor-pointer items-center rounded-xl px-2.5 py-2 text-left text-sm font-medium transition-colors ${
-                  active
-                    ? "bg-brand text-white shadow-xs"
-                    : "text-slate-300 hover:bg-nav-soft hover:text-white"
-                }`}
-              >
-                {item.label}
-              </button>
-            );
-          })}
-        </div>
-      ))}
-    </nav>
-  );
-
   return (
     <div className="admin-canvas min-h-dvh">
-      {/* Desktop sidebar (30% secondary navy anchor) */}
-      <aside className="fixed inset-y-0 left-0 hidden w-64 border-r border-nav-border bg-nav md:block">
-        {nav}
+      <aside className="fixed inset-y-0 left-0 hidden w-[261px] border-r border-slate-200 bg-white md:block">
+        <AdminSideNav activeKey={activeKey} onNavigate={handleNavigate} />
       </aside>
 
-      {/* Mobile drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={() => setMobileOpen(false)}
-            className="absolute inset-0 bg-slate-900/50 backdrop-blur-[1px]"
-          />
-          <aside className="absolute inset-y-0 left-0 w-64 border-r border-nav-border bg-nav">
-            <button
-              type="button"
-              aria-label="Close menu"
-              onClick={() => setMobileOpen(false)}
-              className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-nav-soft hover:text-white"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
-            {nav}
-          </aside>
-        </div>
-      )}
+      <AdminDrawer
+        isOpen={mobileOpen}
+        onOpenChange={setMobileOpen}
+        activeKey={activeKey}
+        onNavigate={handleNavigate}
+      />
 
-      <div className="md:pl-64">
+      <div className="md:pl-[261px]">
         {/* Top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm md:px-6">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
               aria-label="Open menu"
+              aria-haspopup="dialog"
+              aria-expanded={mobileOpen}
               onClick={() => setMobileOpen(true)}
               className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 md:hidden"
             >
