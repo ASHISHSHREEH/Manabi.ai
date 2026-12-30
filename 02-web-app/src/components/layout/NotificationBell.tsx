@@ -47,7 +47,7 @@ export function NotificationBell() {
         aria-label={
           hasNew ? `${t("notif.title")}, ${unseen.length} ${t("notif.new")}` : t("notif.title")
         }
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white"
+        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
       >
         {/* The key restarts the ring at once when something new arrives. */}
         <Bell
