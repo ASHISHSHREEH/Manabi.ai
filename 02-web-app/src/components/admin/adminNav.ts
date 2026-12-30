@@ -1,4 +1,27 @@
-// Admin console navigation, grouped per the Platform Control Center spec (§39).
+import {
+  Activity,
+  BarChart3,
+  BookOpenCheck,
+  ClipboardList,
+  FileText,
+  HeartPulse,
+  History,
+  Languages,
+  Layers,
+  LayoutDashboard,
+  LifeBuoy,
+  Megaphone,
+  Settings,
+  ShieldCheck,
+  TerminalSquare,
+  ToggleRight,
+  TrendingUp,
+  UserCog,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
+
+// Admin console navigation: the screens used most days come first.
 //
 // IMPORTANT: items without `soon` are the ones actually implemented and routable today.
 // Everything marked `soon: true` renders disabled with a "Soon" pill so the sidebar
@@ -8,6 +31,7 @@
 export interface AdminNavItem {
   key: string;
   label: string;
+  icon: LucideIcon;
   soon?: boolean;
 }
 
@@ -18,55 +42,47 @@ export interface AdminNavGroup {
 
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
-    group: "Overview",
-    items: [{ key: "overview", label: "Overview" }],
-  },
-  {
-    group: "User Management",
+    group: "Every day",
     items: [
-      { key: "users", label: "Users & Accounts" },
-      { key: "roles", label: "Roles & Permissions" },
-      { key: "support", label: "Student Support" },
-      { key: "student-activity", label: "Student Activity" },
+      { key: "overview", label: "Overview", icon: LayoutDashboard },
+      { key: "student-activity", label: "Student Activity", icon: Activity },
+      { key: "support", label: "Student Support", icon: LifeBuoy },
+      { key: "announcements", label: "Announcements", icon: Megaphone },
+      { key: "users", label: "Users & Accounts", icon: Users },
     ],
   },
   {
-    group: "Content",
+    group: "Questions & exams",
     items: [
-      { key: "announcements", label: "Announcements" },
-      { key: "page-content", label: "Page Content" },
-      { key: "questions", label: "Question Bank" },
+      { key: "questions", label: "Question Bank", icon: BookOpenCheck },
+      { key: "mock", label: "Mock Examinations", icon: ClipboardList },
+      { key: "levels", label: "JLPT / JFT Levels", icon: Layers },
     ],
   },
   {
-    group: "Exams",
+    group: "Reports",
     items: [
-      { key: "levels", label: "JLPT / JFT Levels" },
-      { key: "mock", label: "Mock Examinations" },
+      { key: "learning", label: "Learning Analytics", icon: TrendingUp },
+      { key: "usage", label: "Usage Analytics", icon: BarChart3 },
     ],
   },
   {
-    group: "Platform Control",
+    group: "Settings",
     items: [
-      { key: "settings", label: "General Settings" },
-      { key: "features", label: "Feature Control" },
-      { key: "language", label: "Language Settings" },
+      { key: "settings", label: "General Settings", icon: Settings },
+      { key: "features", label: "Feature Control", icon: ToggleRight },
+      { key: "language", label: "Language Settings", icon: Languages },
+      { key: "page-content", label: "Page Content", icon: FileText },
     ],
   },
   {
-    group: "Analytics",
+    group: "Security & system",
     items: [
-      { key: "usage", label: "Usage Analytics" },
-      { key: "learning", label: "Learning Analytics" },
-    ],
-  },
-  {
-    group: "System & Security",
-    items: [
-      { key: "security", label: "My Security (MFA)" },
-      { key: "audit-logs", label: "Administrator Audit Logs" },
-      { key: "app-logs", label: "Application Logs" },
-      { key: "health", label: "System Health" },
+      { key: "roles", label: "Roles & Permissions", icon: UserCog },
+      { key: "security", label: "My Security (MFA)", icon: ShieldCheck },
+      { key: "audit-logs", label: "Administrator Audit Logs", icon: History },
+      { key: "app-logs", label: "Application Logs", icon: TerminalSquare },
+      { key: "health", label: "System Health", icon: HeartPulse },
     ],
   },
 ];
