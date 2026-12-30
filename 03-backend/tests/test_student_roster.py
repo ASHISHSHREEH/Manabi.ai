@@ -64,6 +64,9 @@ def test_roster_flags_quiet_students_and_puts_them_first(env):  # noqa: F811
     assert by[ids["never"]]["last_studied_at"] is None
     busy = by[ids["busy"]]
     assert (busy["answered_7d"], busy["accuracy_7d"]) == (10, 70.0)
+    # No level was chosen, so it is the one they practise.
+    assert busy["level"] == "N2"
+    assert by[ids["never"]]["level"] is None
     # Two listening answers are too few to call listening the weak section.
     assert (busy["weakest_section"], busy["weakest_accuracy_pct"]) == ("grammar", 40.0)
     assert by[ids["quiet"]]["answered_7d"] == 0

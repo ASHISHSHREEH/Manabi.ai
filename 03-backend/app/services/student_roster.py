@@ -70,21 +70,21 @@ def last_active(db: Session, studied: dict[str, datetime] | None = None) -> dict
     return active
 
 
-def _weakest(user: User, rows: list[LearningProgress]) -> LearningProgress | None:
-    """Lowest-accuracy section of the level the student is preparing for. Without a chosen
-    level (or answers in it), the level they have practised most."""
-    if not rows:
-        return None
-    answers_by_exam: dict[str, int] = {}
+def _level(user: User, rows: list[LearningProgress]) -> str | None:
+    """The level the student is preparing for. The website does not save a chosen level yet,
+    so without one this is the level they have answered most."""
+    if user.target_exam:
+        return user.target_exam
+    answers: dict[str, int] = {}
     for lp in rows:
-        answers_by_exam[lp.exam_code] = answers_by_exam.get(lp.exam_code, 0) + lp.attempts_count
-    exam = (
-        user.target_exam
-        if user.target_exam in answers_by_exam
-        else max(answers_by_exam, key=answers_by_exam.__getitem__)
-    )
+        answers[lp.exam_code] = answers.get(lp.exam_code, 0) + lp.attempts_count
+    return max(answers, key=answers.__getitem__, default=None)
+
+
+def _weakest(level: str | None, rows: list[LearningProgress]) -> LearningProgress | None:
+    """Lowest-accuracy section of that level."""
     enough = [
-        lp for lp in rows if lp.exam_code == exam and lp.attempts_count >= MIN_ANSWERS_FOR_WEAKEST
+        lp for lp in rows if lp.exam_code == level and lp.attempts_count >= MIN_ANSWERS_FOR_WEAKEST
     ]
     return min(enough, key=lambda lp: lp.accuracy_pct, default=None)
 
@@ -130,7 +130,8 @@ def build_student_roster(db: Session) -> list[AdminStudentRow]:
     rows: list[AdminStudentRow] = []
     for u in students:
         answered, correct = week.get(u.id, (0, 0))
-        weakest = _weakest(u, progress.get(u.id, []))
+        level = _level(u, progress.get(u.id, []))
+        weakest = _weakest(level, progress.get(u.id, []))
         mock = newest_mock.get(u.id)
         result = mock.result if mock else None
         when = studied.get(u.id)
@@ -139,7 +140,7 @@ def build_student_roster(db: Session) -> list[AdminStudentRow]:
                 id=u.id,
                 email=u.email,
                 display_name=u.display_name,
-                target_exam=u.target_exam,
+                level=level,
                 created_at=u.created_at,
                 last_active_at=active.get(u.id),
                 last_studied_at=when,

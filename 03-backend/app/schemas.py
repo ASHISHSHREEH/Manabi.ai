@@ -708,7 +708,8 @@ class AdminStudentRow(BaseModel):
     id: str
     email: str
     display_name: str
-    target_exam: str | None = None
+    # Chosen level, or else the one they have answered most. Null before any answer.
+    level: str | None = None
     created_at: datetime
     last_active_at: datetime | None = None
     last_studied_at: datetime | None = None
