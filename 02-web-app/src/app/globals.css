@@ -39,6 +39,29 @@ body {
 }
 
 /*
+ * iPhone and iPad zoom the whole page in when you tap a field whose text is under 16px,
+ * and stay zoomed in afterwards. Left outside any @layer on purpose, so it wins over
+ * text-sm / text-xs on every field. Do not swap this for maximum-scale or
+ * user-scalable=no: students need pinch zoom to enlarge kanji.
+ */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Two quick taps on a button (Next, Next) must not count as a double-tap zoom. Pinch still works. */
+button,
+a,
+label,
+summary,
+[role="button"] {
+  touch-action: manipulation;
+}
+
+/*
  * Japanese-text helper. Apply to any element rendering questions, stems, or
  * explanations in JP so kanji/hiragana/katakana keep generous line-height
  * without OpenType palt squishing full-width brackets (e.g. 【】).
