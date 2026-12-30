@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CartesianGrid,
   Line,
@@ -10,314 +10,389 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Award, GraduationCap, Info, RefreshCw, Target } from "lucide-react";
+import { Check, ChevronDown, TriangleAlert } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
-import { StatsCard } from "@/components/admin/StatsCard";
-import type { AdminLearningAnalytics } from "@/components/admin/types";
+import {
+  AnalyticsToolbar,
+  AXIS_TICK,
+  Bar,
+  Empty,
+  LoadingCards,
+  NumberCard,
+  Panel,
+  Pill,
+  TooltipBox,
+  useAnalytics,
+  useMounted,
+} from "@/components/admin/AnalyticsParts";
+import type {
+  AdminLearningAnalytics,
+  LearningSection,
+  MissedQuestion,
+  MissedQuestionDetail,
+} from "@/components/admin/types";
+import { chartPoints, percent, plural, shortDate, type ChartPoint } from "@/lib/adminAnalytics";
 
-interface LearningAnalyticsViewProps {
-  token: string;
-}
+const LEVEL_ORDER = ["JFT", "N5", "N4", "N3", "N2", "N1"];
+/** Fewer answers than this before is too little to say whether students improved. */
+const MIN_TO_COMPARE = 20;
 
-const RANGES = [7, 30, 90] as const;
-
-function accuracyTone(pct: number): string {
-  if (pct >= 75) return "text-emerald-700";
-  if (pct >= 50) return "text-amber-700";
-  return "text-rose-700";
-}
-
-export function LearningAnalyticsView({ token }: LearningAnalyticsViewProps) {
-  const [data, setData] = useState<AdminLearningAnalytics | null>(null);
-  const [days, setDays] = useState<number>(30);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const load = useCallback(
-    async (window: number) => {
-      setLoading(true);
-      setError("");
-      try {
-        const d = await adminRequest<AdminLearningAnalytics>(
-          `/api/v1/admin/learning-analytics?days=${window}`,
-          token,
-        );
-        setData(d);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load learning analytics.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [token],
+/** What students get wrong, so it can be taught or fixed. */
+export function LearningAnalyticsView({ token }: { token: string }) {
+  const page = useAnalytics<AdminLearningAnalytics>("/api/v1/admin/learning-analytics", token, (d) =>
+    Array.isArray(d.sections),
   );
-
-  useEffect(() => {
-    load(days);
-  }, [load, days]);
-
-  const cards = data
-    ? [
-        {
-          title: "Study accuracy",
-          value: `${data.overall_accuracy_pct}%`,
-          badge: `${data.total_correct}/${data.total_answered} answered`,
-          icon: Target,
-        },
-        {
-          title: "Mock pass rate",
-          value: `${data.overall_pass_rate_pct}%`,
-          badge: `${data.mock_passed}/${data.mock_completed} passed`,
-          icon: Award,
-        },
-        {
-          title: `Questions (${data.window_days}d)`,
-          value: data.total_answered,
-          badge: "Study answers",
-          icon: GraduationCap,
-        },
-        {
-          title: "Mocks completed",
-          value: data.mock_completed,
-          badge: `${data.window_days}d window`,
-          icon: GraduationCap,
-        },
-      ]
-    : [];
-
-  const maxSectionAttempts = data
-    ? Math.max(1, ...data.section_mastery.map((s) => s.attempts))
-    : 1;
-
+  const { data } = page;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setDays(r)}
-              className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                days === r
-                  ? "bg-brand text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              {r} days
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => load(days)}
-          disabled={loading}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
+      <AnalyticsToolbar {...page} />
+      {data ? <Learning data={data} token={token} /> : page.loading && <LoadingCards />}
+    </div>
+  );
+}
+
+function barColor(s: LearningSection): string {
+  if (!s.enough_answers) return "bg-slate-300";
+  if (s.accuracy_pct < 50) return "bg-rose-600";
+  return s.accuracy_pct < 75 ? "bg-amber-500" : "bg-emerald-600";
+}
+
+function accuracyNote(data: AdminLearningAnalytics): string {
+  const { overall_accuracy_pct: now, previous_accuracy_pct: before, window_days: days } = data;
+  if (now === null) return "Nothing answered yet";
+  const answered = data.total_answered - data.total_blank;
+  if (before === null || data.previous_answered < MIN_TO_COMPARE || answered < MIN_TO_COMPARE) {
+    return `${data.total_correct} of ${answered} answers`;
+  }
+  const change = Math.round((now - before) * 10) / 10;
+  if (change === 0) return `Same as the ${days} days before`;
+  return `${change > 0 ? "Up" : "Down"} from ${before}% in the ${days} days before`;
+}
+
+function Learning({ data, token }: { data: AdminLearningAnalytics; token: string }) {
+  const [level, setLevel] = useState("ALL");
+  const days = data.window_days;
+  const levels = LEVEL_ORDER.filter(
+    (l) =>
+      data.sections.some((s) => s.exam_code === l) || data.mocks_by_exam.some((m) => m.exam_code === l),
+  );
+  // The chosen level can have no data in a newly chosen period.
+  const shown = levels.includes(level) ? level : "ALL";
+  const inLevel = (row: { exam_code: string }) => shown === "ALL" || row.exam_code === shown;
+
+  const weakest = data.sections.find((s) => s.enough_answers);
+  const worst = data.missed_questions[0];
+  const sections = data.sections.filter(inLevel);
+  const missed = data.missed_questions.filter(inLevel).slice(0, 10);
+  const mocks = data.mocks_by_exam.filter(inLevel);
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <NumberCard
+          title="Weakest section"
+          value={weakest ? `${weakest.exam_code} ${weakest.section}` : "–"}
+          note={
+            weakest
+              ? `${weakest.accuracy_pct}% right`
+              : `Needs ${data.min_answers_for_section} answers in one section`
+          }
+        />
+        <NumberCard
+          title="Most missed question"
+          value={worst ? worst.question_id : "–"}
+          note={
+            worst
+              ? `${worst.students_missed} of ${plural(worst.students_tried, "student")} got it wrong`
+              : "Nobody has missed a question"
+          }
+        />
+        <NumberCard
+          title="Right answers"
+          value={percent(data.overall_accuracy_pct)}
+          note={accuracyNote(data)}
+        />
+        <NumberCard
+          title="Full mocks passed"
+          value={`${data.mock_passed} of ${data.mock_completed}`}
+          note={
+            data.mock_completed === 0
+              ? "No full mock was finished"
+              : `${percent(data.overall_pass_rate_pct)} passed`
+          }
+        />
       </div>
 
-      {error && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-          {error}
-        </p>
+      <AccuracyChart data={data} />
+
+      {levels.length > 1 && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Level">
+          {["ALL", ...levels].map((l) => (
+            <Pill key={l} active={shown === l} onClick={() => setLevel(l)}>
+              {l === "ALL" ? "All levels" : l}
+            </Pill>
+          ))}
+        </div>
       )}
 
-      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-        <span>
-          Cross-student <strong>learning outcomes</strong> from real data — no individual&apos;s
-          answers are shown. Hardest questions rank by accuracy among questions seen at least{" "}
-          {data?.min_attempts_for_hardest ?? 5} times across all students.
-        </span>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel
+          title="Sections, weakest first"
+          hint="Each student's latest answer to each question. Blank mock questions are left out."
+        >
+          {sections.length === 0 ? (
+            <Empty>No answers in the last {days} days.</Empty>
+          ) : (
+            <ul className="space-y-3">
+              {sections.map((s) => (
+                <li key={`${s.exam_code} ${s.section}`} className="flex items-center gap-3 text-xs">
+                  <span className="w-28 shrink-0 font-semibold text-slate-700">
+                    {s.exam_code} {s.section}
+                  </span>
+                  <Bar share={s.right / s.answers} className={barColor(s)} />
+                  <span className="w-28 shrink-0 text-right tabular-nums text-slate-600">
+                    {s.enough_answers ? (
+                      <>
+                        <strong className="text-slate-900">{s.accuracy_pct}%</strong> of {s.answers}
+                      </>
+                    ) : (
+                      `Only ${plural(s.answers, "answer")}`
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title="Full mock results"
+          hint={
+            data.section_mocks > 0
+              ? `${plural(data.section_mocks, "single-section mock")} not counted here.`
+              : undefined
+          }
+        >
+          {mocks.length === 0 ? (
+            <Empty>No full mock was finished in the last {days} days.</Empty>
+          ) : (
+            <table className="w-full text-left text-xs tabular-nums text-slate-700">
+              <thead className="text-slate-500">
+                <tr>
+                  <th className="pb-2 font-semibold">Level</th>
+                  <th className="pb-2 text-right font-semibold">Passed</th>
+                  <th className="pb-2 text-right font-semibold">Average score</th>
+                  <th className="pb-2 text-right font-semibold">Left blank</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {mocks.map((m) => (
+                  <tr key={m.exam_code}>
+                    <td className="py-2 font-semibold">{m.exam_code}</td>
+                    <td className="py-2 text-right">
+                      {m.passed} of {m.finished}
+                    </td>
+                    <td className="py-2 text-right">{m.avg_score_pct}%</td>
+                    <td className="py-2 text-right">
+                      {m.questions > 0 ? `${Math.round((m.blank / m.questions) * 100)}%` : "–"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
       </div>
 
-      {loading && !data ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="admin-card h-32 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : data ? (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map((c) => (
-              <StatsCard
-                key={c.title}
-                title={c.title}
-                value={c.value}
-                badge={c.badge}
-                icon={c.icon}
-              />
+      <Panel
+        title="Most missed questions"
+        hint="Students whose latest answer was wrong. Open one to see the answers they chose."
+      >
+        {missed.length === 0 ? (
+          <Empty>No missed questions in the last {days} days.</Empty>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {missed.map((q) => (
+              <MissedRow key={`${q.question_id} ${days}`} question={q} days={days} token={token} />
             ))}
-          </div>
+          </ul>
+        )}
+      </Panel>
+    </>
+  );
+}
 
-          <div className="admin-card rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-nav">Accuracy per day</h2>
-            {data.total_answered === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                No study activity recorded in this period.
-              </p>
-            ) : (
-              <div className="mt-4 h-56 w-full min-w-0">
-                {mounted ? (
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart
-                      data={data.accuracy_by_day}
-                      margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
-                    >
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                      <XAxis
-                        dataKey="date"
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{ fontSize: 11, fill: "#64748b" }}
-                      />
-                      <YAxis
-                        domain={[0, 100]}
-                        tickLine={false}
-                        axisLine={false}
-                        tick={{ fontSize: 12, fill: "#64748b" }}
-                        unit="%"
-                      />
-                      <Tooltip
-                        cursor={{ stroke: "#e2e8f0" }}
-                        contentStyle={{
-                          borderRadius: "12px",
-                          border: "1px solid #e2e8f0",
-                          backgroundColor: "#ffffff",
-                          color: "#0f172a",
-                          fontSize: "12px",
-                        }}
-                        formatter={(v) => [`${v}%`, "Accuracy"]}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="accuracy_pct"
-                        name="Accuracy"
-                        stroke="#4f46e5"
-                        strokeWidth={2}
-                        dot={false}
-                      />
-                    </LineChart>
-                  </ResponsiveContainer>
-                ) : (
-                  <div className="h-full w-full rounded-xl bg-slate-50" />
-                )}
-              </div>
+function AccuracyChart({ data }: { data: AdminLearningAnalytics }) {
+  const mounted = useMounted();
+  const points = chartPoints(data.accuracy_by_day);
+  return (
+    <Panel
+      title={data.window_days > 31 ? "Right answers per week" : "Right answers per day"}
+      hint="All levels together. Days without study have no dot."
+    >
+      {data.overall_accuracy_pct === null ? (
+        <Empty>No answers in the last {data.window_days} days.</Empty>
+      ) : (
+        <div className="h-48 w-full min-w-0">
+          {mounted && (
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={points} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+                <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                <XAxis
+                  dataKey="date"
+                  tickFormatter={shortDate}
+                  tickLine={false}
+                  axisLine={false}
+                  minTickGap={16}
+                  tick={AXIS_TICK}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  ticks={[0, 25, 50, 75, 100]}
+                  unit="%"
+                  tickLine={false}
+                  axisLine={false}
+                  tick={AXIS_TICK}
+                />
+                <Tooltip
+                  cursor={{ stroke: "#cbd5e1" }}
+                  content={({ active, payload }) => {
+                    const p = payload?.[0]?.payload as ChartPoint | undefined;
+                    if (!active || !p || p.accuracy === null) return null;
+                    return (
+                      <TooltipBox point={p}>
+                        <p>
+                          {p.accuracy}% right ({p.right} of {p.right + p.wrong})
+                        </p>
+                      </TooltipBox>
+                    );
+                  }}
+                />
+                <Line
+                  dataKey="accuracy"
+                  stroke="#4f46e5"
+                  strokeWidth={2}
+                  dot={{ r: 4, fill: "#4f46e5", stroke: "#ffffff", strokeWidth: 2 }}
+                  connectNulls
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+function MissedRow({
+  question,
+  days,
+  token,
+}: {
+  question: MissedQuestion;
+  days: number;
+  token: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [detail, setDetail] = useState<MissedQuestionDetail | null>(null);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (!open || detail) return;
+    let wanted = true;
+    setError("");
+    adminRequest<MissedQuestionDetail>(
+      `/api/v1/admin/learning-analytics/questions/${encodeURIComponent(question.question_id)}?days=${days}`,
+      token,
+    )
+      .then((d) => wanted && setDetail(d))
+      .catch((e) => {
+        if (wanted) setError(e instanceof Error ? e.message : "Could not load the question.");
+      });
+    return () => {
+      wanted = false;
+    };
+  }, [open, detail, question.question_id, days, token]);
+
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className="flex w-full cursor-pointer items-center gap-3 py-3 text-left hover:bg-slate-50"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm text-slate-900">{question.prompt}</span>
+          <span className="mt-0.5 block text-xs text-slate-500">
+            {question.question_id} · {question.exam_code} {question.section}
+          </span>
+        </span>
+        <span className="shrink-0 text-right text-xs tabular-nums text-slate-600">
+          <strong className="block text-sm text-slate-900">
+            {question.students_missed} of {question.students_tried}
+          </strong>
+          got it wrong
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="pb-4 text-sm">
+          {error && <p className="font-medium text-rose-700">{error}</p>}
+          {!detail && !error && <div className="h-24 animate-pulse rounded-xl bg-slate-100" />}
+          {detail && <QuestionDetail detail={detail} />}
+        </div>
+      )}
+    </li>
+  );
+}
+
+function QuestionDetail({ detail }: { detail: MissedQuestionDetail }) {
+  return (
+    <div className="space-y-3 rounded-xl border border-slate-200 p-4">
+      {detail.doubt_key && (
+        <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+          <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+          More students chose a wrong answer than the right one. Check that the answer key is correct.
+        </p>
+      )}
+      <p className="whitespace-pre-line text-slate-900">{detail.prompt}</p>
+      <ul className="space-y-1.5">
+        {detail.options.map((o, i) => (
+          <li
+            key={i}
+            className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${
+              o.is_correct ? "border-emerald-300 bg-emerald-50" : "border-slate-200"
+            }`}
+          >
+            <span className="min-w-0 flex-1 text-slate-900">{o.text}</span>
+            {o.is_correct && (
+              <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-emerald-800">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Right answer
+              </span>
             )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="admin-card rounded-2xl p-6">
-              <h2 className="text-sm font-bold text-nav">Mastery by section</h2>
-              {data.section_mastery.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">No section data yet.</p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {data.section_mastery.map((s) => (
-                    <li key={s.section} className="flex items-center gap-3">
-                      <span className="w-24 shrink-0 text-xs font-semibold capitalize text-slate-700">
-                        {s.section}
-                      </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-2.5 rounded-full bg-nav"
-                          style={{ width: `${(s.attempts / maxSectionAttempts) * 100}%` }}
-                        />
-                      </div>
-                      <span
-                        className={`w-28 shrink-0 text-right text-xs font-semibold tabular-nums ${accuracyTone(s.accuracy_pct)}`}
-                      >
-                        {s.accuracy_pct}% · {s.attempts} att
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
-            <div className="admin-card rounded-2xl p-6">
-              <h2 className="text-sm font-bold text-nav">Mock pass rate by exam</h2>
-              {data.pass_rate_by_exam.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">
-                  No completed mock exams in this period.
-                </p>
-              ) : (
-                <ul className="mt-4 space-y-3">
-                  {data.pass_rate_by_exam.map((m) => (
-                    <li key={m.exam_code} className="flex items-center gap-3">
-                      <span className="w-16 shrink-0 text-xs font-semibold text-slate-700">
-                        {m.exam_code}
-                      </span>
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                        <div
-                          className="h-2.5 rounded-full bg-brand"
-                          style={{ width: `${m.pass_rate_pct}%` }}
-                        />
-                      </div>
-                      <span className="w-28 shrink-0 text-right text-xs font-semibold tabular-nums text-slate-600">
-                        {m.pass_rate_pct}% · {m.passed}/{m.completed}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-
-          <div className="admin-card rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-nav">Hardest questions</h2>
-            {data.hardest_questions.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                Not enough answers yet to rank question difficulty.
-              </p>
-            ) : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
-                    <tr>
-                      <th className="px-4 py-2.5 font-semibold">Prompt</th>
-                      <th className="px-4 py-2.5 font-semibold">Exam</th>
-                      <th className="px-4 py-2.5 font-semibold">Section</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">Seen</th>
-                      <th className="px-4 py-2.5 text-right font-semibold">Accuracy</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.hardest_questions.map((q) => (
-                      <tr key={q.question_id} className="hover:bg-slate-50/70">
-                        <td className="max-w-[280px] px-4 py-2.5">
-                          <p className="truncate text-nav" title={q.prompt}>
-                            {q.prompt}
-                          </p>
-                        </td>
-                        <td className="px-4 py-2.5 text-slate-700">{q.exam_code}</td>
-                        <td className="px-4 py-2.5 capitalize text-slate-700">{q.section}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                          {q.seen}
-                        </td>
-                        <td
-                          className={`px-4 py-2.5 text-right font-semibold tabular-nums ${accuracyTone(q.accuracy_pct)}`}
-                        >
-                          {q.accuracy_pct}%
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            {detail.mock_answers > 0 && (
+              <span className="shrink-0 text-xs tabular-nums text-slate-600">
+                chosen {o.picks === 1 ? "once" : `${o.picks} times`}
+              </span>
             )}
-          </div>
-        </>
-      ) : null}
+          </li>
+        ))}
+      </ul>
+      <p className="text-xs text-slate-500">
+        {detail.mock_answers > 0
+          ? "Choices are counted from mocks only. Practice saves right or wrong, not the choice."
+          : "It was missed in practice, which saves right or wrong but not the choice."}
+        {detail.mock_blank > 0 && ` Left blank ${plural(detail.mock_blank, "time")}.`}
+      </p>
+      {detail.explanation && (
+        <p className="whitespace-pre-line text-xs text-slate-700">{detail.explanation}</p>
+      )}
     </div>
   );
 }

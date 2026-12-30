@@ -147,51 +147,60 @@ export interface AdminMockOverview {
   generated_at: string;
 }
 
-export interface LearningSectionMastery {
+export interface LearningSection {
+  exam_code: string;
   section: string;
-  attempts: number;
-  correct: number;
+  answers: number;
+  right: number;
   accuracy_pct: number;
+  enough_answers: boolean;
 }
 
-export interface HardestQuestion {
+export interface MissedQuestion {
   question_id: string;
   exam_code: string;
   section: string;
   prompt: string;
-  seen: number;
-  correct: number;
-  accuracy_pct: number;
+  students_tried: number;
+  students_missed: number;
 }
 
-export interface LearningDayPoint {
-  date: string;
-  answered: number;
-  correct: number;
-  accuracy_pct: number;
+export interface MissedQuestionDetail {
+  question_id: string;
+  prompt: string;
+  explanation: string;
+  options: { text: string; is_correct: boolean; picks: number }[];
+  mock_answers: number;
+  mock_blank: number;
+  doubt_key: boolean;
 }
 
-export interface MockPassRate {
+export interface MockLevelResult {
   exam_code: string;
-  attempts: number;
-  completed: number;
+  finished: number;
   passed: number;
-  pass_rate_pct: number;
+  avg_score_pct: number;
+  questions: number;
+  blank: number;
 }
 
 export interface AdminLearningAnalytics {
   window_days: number;
   total_answered: number;
   total_correct: number;
-  overall_accuracy_pct: number;
+  total_blank: number;
+  overall_accuracy_pct: number | null;
+  previous_accuracy_pct: number | null;
+  previous_answered: number;
   mock_completed: number;
   mock_passed: number;
-  overall_pass_rate_pct: number;
-  min_attempts_for_hardest: number;
-  section_mastery: LearningSectionMastery[];
-  hardest_questions: HardestQuestion[];
-  accuracy_by_day: LearningDayPoint[];
-  pass_rate_by_exam: MockPassRate[];
+  overall_pass_rate_pct: number | null;
+  section_mocks: number;
+  min_answers_for_section: number;
+  sections: LearningSection[];
+  missed_questions: MissedQuestion[];
+  accuracy_by_day: { date: string; right: number; wrong: number }[];
+  mocks_by_exam: MockLevelResult[];
   generated_at: string;
 }
 
@@ -354,38 +363,43 @@ export interface AppLogPage {
   total: number;
 }
 
-export interface AnalyticsDayPoint {
-  date: string;
-  answered: number;
-  correct: number;
-}
-
-export interface AnalyticsRegistrationDay {
-  date: string;
-  count: number;
-}
-
-export interface AnalyticsSection {
+export interface AnalyticsContentUse {
+  exam_code: string;
   section: string;
-  attempts: number;
-  correct: number;
-  accuracy_pct: number;
+  questions: number;
+  questions_tried: number;
+  students: number;
+}
+
+export interface AnalyticsMockUse {
+  exam_code: string;
+  started: number;
+  finished: number;
+  still_open: number;
+  given_up: number;
 }
 
 export interface AdminAnalytics {
   window_days: number;
   registered_students: number;
   new_registrations: number;
+  previous_new_registrations: number;
   active_students: number;
+  previous_active_students: number;
+  never_studied: number;
   questions_answered: number;
+  previous_questions_answered: number;
   questions_correct: number;
-  accuracy_pct: number;
+  questions_blank: number;
+  accuracy_pct: number | null;
   mock_started: number;
   mock_completed: number;
-  completion_rate: number;
-  activity_by_day: AnalyticsDayPoint[];
-  registrations_by_day: AnalyticsRegistrationDay[];
-  top_sections: AnalyticsSection[];
+  completion_rate: number | null;
+  activity_by_day: { date: string; right: number; wrong: number; blank: number; students: number }[];
+  registrations_by_day: { date: string; count: number }[];
+  study_habits: { label: string; students: number }[];
+  content_use: AnalyticsContentUse[];
+  mocks_by_exam: AnalyticsMockUse[];
   guest_tracking_enabled: boolean;
   generated_at: string;
 }

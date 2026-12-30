@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  Bar,
+  Bar as ChartBar,
   BarChart,
   CartesianGrid,
   ResponsiveContainer,
@@ -11,282 +11,265 @@ import {
   YAxis,
 } from "recharts";
 import {
-  Activity,
-  Award,
-  CheckCircle2,
-  ClipboardCheck,
-  ClipboardList,
-  Info,
-  RefreshCw,
-  UserPlus,
-  Users,
-} from "lucide-react";
-import { adminRequest } from "@/components/admin/adminApi";
-import { StatsCard } from "@/components/admin/StatsCard";
+  AnalyticsToolbar,
+  AXIS_TICK,
+  Bar,
+  Empty,
+  LoadingCards,
+  NumberCard,
+  OUTCOMES,
+  Panel,
+  TooltipBox,
+  useAnalytics,
+  useMounted,
+} from "@/components/admin/AnalyticsParts";
 import type { AdminAnalytics } from "@/components/admin/types";
+import {
+  chartPoints,
+  comparedWithBefore,
+  percent,
+  plural,
+  shortDate,
+  type ChartPoint,
+} from "@/lib/adminAnalytics";
 
-interface AnalyticsViewProps {
-  token: string;
-}
+const CONTENT_ROWS = 8;
 
-const RANGES = [7, 30, 90] as const;
-
-export function AnalyticsView({ token }: AnalyticsViewProps) {
-  const [data, setData] = useState<AdminAnalytics | null>(null);
-  const [days, setDays] = useState<number>(30);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  // recharts' ResponsiveContainer measures the DOM, so defer it to the client to avoid a
-  // zero-width first paint / hydration mismatch (same guard as StudentActivityView).
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const load = useCallback(
-    async (window: number) => {
-      setLoading(true);
-      setError("");
-      try {
-        const d = await adminRequest<AdminAnalytics>(
-          `/api/v1/admin/analytics?days=${window}`,
-          token,
-        );
-        setData(d);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load analytics.");
-      } finally {
-        setLoading(false);
-      }
-    },
-    [token],
+/** Is anyone using the site, how often, and which content. */
+export function AnalyticsView({ token }: { token: string }) {
+  const page = useAnalytics<AdminAnalytics>("/api/v1/admin/analytics", token, (d) =>
+    Array.isArray(d.content_use),
   );
-
-  useEffect(() => {
-    load(days);
-  }, [load, days]);
-
-  const cards = data
-    ? [
-        {
-          title: "Registered students",
-          value: data.registered_students,
-          badge: "Total accounts",
-          icon: Users,
-        },
-        {
-          title: `New sign-ups (${data.window_days}d)`,
-          value: data.new_registrations,
-          badge: "Window growth",
-          icon: UserPlus,
-        },
-        {
-          title: `Active students (${data.window_days}d)`,
-          value: data.active_students,
-          badge: "Answered ≥1 Q",
-          icon: Activity,
-        },
-        {
-          title: `Questions (${data.window_days}d)`,
-          value: data.questions_answered,
-          badge: `${data.questions_correct} correct`,
-          icon: CheckCircle2,
-        },
-        {
-          title: "Accuracy",
-          value: `${data.accuracy_pct}%`,
-          badge: "Registered study",
-          icon: Award,
-        },
-        {
-          title: `Mocks started (${data.window_days}d)`,
-          value: data.mock_started,
-          badge: "Timed sessions",
-          icon: ClipboardList,
-        },
-        {
-          title: `Mocks completed (${data.window_days}d)`,
-          value: data.mock_completed,
-          badge: `${data.completion_rate}% completion`,
-          icon: ClipboardCheck,
-        },
-      ]
-    : [];
-
-  const maxSection = data
-    ? Math.max(1, ...data.top_sections.map((s) => s.attempts))
-    : 1;
-
+  const { data } = page;
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => setDays(r)}
-              className={`cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                days === r
-                  ? "bg-brand text-white"
-                  : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900"
-              }`}
-            >
-              {r} days
-            </button>
-          ))}
-        </div>
-        <button
-          type="button"
-          onClick={() => load(days)}
-          disabled={loading}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </button>
-      </div>
-
-      {error && (
-        <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-          {error}
-        </p>
-      )}
-
-      {/* Honest measurement note — guests persist nothing server-side. */}
-      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-        <span>
-          Metrics cover <strong>registered students</strong> only. <strong>Active</strong>{" "}
-          = answered ≥1 question in the period. Guest usage is not tracked server-side, so
-          no guest numbers are estimated.
-        </span>
-      </div>
-
-      {loading && !data ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="admin-card h-32 animate-pulse rounded-2xl" />
-          ))}
-        </div>
-      ) : data ? (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map((c) => (
-              <StatsCard
-                key={c.title}
-                title={c.title}
-                value={c.value}
-                badge={c.badge}
-                icon={c.icon}
-              />
-            ))}
-          </div>
-
-          <div className="admin-card rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-nav">Questions answered per day</h2>
-            {data.questions_answered === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">
-                No study activity recorded in this period.
-              </p>
-            ) : (
-              <>
-                <div className="mt-3 flex items-center gap-4 text-xs font-medium text-slate-600">
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-nav" aria-hidden="true" />
-                    Answered
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden="true" />
-                    Correct
-                  </span>
-                </div>
-                <div className="mt-4 h-56 w-full min-w-0">
-                  {mounted ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={data.activity_by_day}
-                        margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
-                      >
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                        <XAxis
-                          dataKey="date"
-                          tickLine={false}
-                          axisLine={false}
-                          tick={{ fontSize: 11, fill: "#64748b" }}
-                        />
-                        <YAxis
-                          allowDecimals={false}
-                          tickLine={false}
-                          axisLine={false}
-                          tick={{ fontSize: 12, fill: "#64748b" }}
-                        />
-                        <Tooltip
-                          cursor={{ fill: "#f1f5f9" }}
-                          contentStyle={{
-                            borderRadius: "12px",
-                            border: "1px solid #e2e8f0",
-                            backgroundColor: "#ffffff",
-                            color: "#0f172a",
-                            fontSize: "12px",
-                          }}
-                        />
-                        <Bar
-                          dataKey="answered"
-                          name="Answered"
-                          fill="#0e1a38"
-                          radius={[6, 6, 0, 0]}
-                          maxBarSize={36}
-                        />
-                        <Bar
-                          dataKey="correct"
-                          name="Correct"
-                          fill="#4f46e5"
-                          radius={[6, 6, 0, 0]}
-                          maxBarSize={36}
-                        />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  ) : (
-                    <div className="h-full w-full rounded-xl bg-slate-50" />
-                  )}
-                </div>
-                <p className="mt-2 text-[11px] text-slate-400">
-                  {data.activity_by_day[0]?.date} →{" "}
-                  {data.activity_by_day[data.activity_by_day.length - 1]?.date} (UTC)
-                </p>
-              </>
-            )}
-          </div>
-
-          <div className="admin-card rounded-2xl p-6">
-            <h2 className="text-sm font-bold text-nav">Most-practiced sections</h2>
-            {data.top_sections.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-500">No section activity yet.</p>
-            ) : (
-              <ul className="mt-4 space-y-3">
-                {data.top_sections.map((s) => (
-                  <li key={s.section} className="flex items-center gap-3">
-                    <span className="w-24 shrink-0 text-xs font-semibold capitalize text-slate-700">
-                      {s.section}
-                    </span>
-                    <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
-                      <div
-                        className="h-2.5 rounded-full bg-nav"
-                        style={{ width: `${(s.attempts / maxSection) * 100}%` }}
-                      />
-                    </div>
-                    <span className="w-28 shrink-0 text-right text-xs font-medium tabular-nums text-slate-600">
-                      {s.attempts} att · {s.accuracy_pct}%
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
-      ) : null}
+      <AnalyticsToolbar {...page} />
+      {data ? <Usage data={data} /> : page.loading && <LoadingCards />}
     </div>
+  );
+}
+
+function Usage({ data }: { data: AdminAnalytics }) {
+  const mounted = useMounted();
+  const [allContent, setAllContent] = useState(false);
+  const days = data.window_days;
+  const points = chartPoints(data.activity_by_day);
+  const used = data.content_use.filter((c) => c.students > 0);
+  const unused = data.content_use.filter((c) => c.students === 0);
+  const mostStudents = Math.max(1, ...data.study_habits.map((h) => h.students));
+  const stillOpen = data.mocks_by_exam.reduce((n, m) => n + m.still_open, 0);
+
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <NumberCard
+          title="Students who studied"
+          value={`${data.active_students} of ${data.registered_students}`}
+          note={comparedWithBefore(data.active_students, data.previous_active_students, days)}
+        />
+        <NumberCard
+          title="Questions"
+          value={data.questions_answered.toLocaleString("en")}
+          note={
+            data.questions_blank > 0
+              ? `${data.questions_blank.toLocaleString("en")} of them left blank in mocks`
+              : comparedWithBefore(data.questions_answered, data.previous_questions_answered, days)
+          }
+        />
+        <NumberCard
+          title="Mocks finished"
+          value={`${data.mock_completed} of ${data.mock_started}`}
+          note={
+            data.mock_started === 0
+              ? "No mock was started"
+              : stillOpen > 0
+                ? `${stillOpen} still open`
+                : `${percent(data.completion_rate)} of the mocks started`
+          }
+        />
+        <NumberCard
+          title="New sign-ups"
+          value={String(data.new_registrations)}
+          note={
+            data.never_studied > 0
+              ? `${plural(data.never_studied, "student")} in total never answered a question`
+              : "Every student has answered at least one question"
+          }
+        />
+      </div>
+
+      <Panel
+        title={days > 31 ? "Questions per week" : "Questions per day"}
+        hint="Practice and finished mocks together."
+      >
+        {data.questions_answered === 0 ? (
+          <Empty>Nobody studied in the last {days} days.</Empty>
+        ) : (
+          <>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-slate-600">
+              {OUTCOMES.map((o) => (
+                <li key={o.key} className="inline-flex items-center gap-1.5">
+                  <span
+                    className="h-2.5 w-2.5 rounded-sm"
+                    style={{ backgroundColor: o.color }}
+                    aria-hidden="true"
+                  />
+                  {o.label}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 h-56 w-full min-w-0">
+              {mounted && (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={points} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
+                    <XAxis
+                      dataKey="date"
+                      tickFormatter={shortDate}
+                      tickLine={false}
+                      axisLine={false}
+                      minTickGap={16}
+                      tick={AXIS_TICK}
+                    />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={AXIS_TICK} />
+                    <Tooltip
+                      cursor={{ fill: "#f1f5f9" }}
+                      content={({ active, payload }) => {
+                        const p = payload?.[0]?.payload as ChartPoint | undefined;
+                        if (!active || !p) return null;
+                        return (
+                          <TooltipBox point={p}>
+                            <p>{p.right} right</p>
+                            <p>{p.wrong} wrong</p>
+                            {p.blank > 0 && <p>{p.blank} left blank</p>}
+                          </TooltipBox>
+                        );
+                      }}
+                    />
+                    {OUTCOMES.map((o) => (
+                      <ChartBar
+                        key={o.key}
+                        dataKey={o.key}
+                        stackId="questions"
+                        fill={o.color}
+                        stroke="#ffffff"
+                        strokeWidth={1}
+                        maxBarSize={28}
+                        isAnimationActive={false}
+                      />
+                    ))}
+                  </BarChart>
+                </ResponsiveContainer>
+              )}
+            </div>
+          </>
+        )}
+      </Panel>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Panel title="How often students study" hint={`Days with study in the last ${days} days.`}>
+          {data.registered_students === 0 ? (
+            <Empty>No students yet.</Empty>
+          ) : (
+            <ul className="space-y-3">
+              {data.study_habits.map((h, i) => (
+                <li key={h.label} className="flex items-center gap-3 text-xs">
+                  <span className="w-28 shrink-0 font-semibold text-slate-700">{h.label}</span>
+                  <Bar
+                    share={h.students / mostStudents}
+                    className={i === 0 ? "bg-slate-400" : "bg-brand"}
+                  />
+                  <span className="w-20 shrink-0 text-right tabular-nums text-slate-600">
+                    {plural(h.students, "student")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel
+          title="What happened to mocks"
+          hint="Not finished means the student left and can no longer go back to it."
+        >
+          {data.mocks_by_exam.length === 0 ? (
+            <Empty>No mock was started in the last {days} days.</Empty>
+          ) : (
+            <table className="w-full text-left text-xs tabular-nums text-slate-700">
+              <thead className="text-slate-500">
+                <tr>
+                  <th className="pb-2 font-semibold">Level</th>
+                  <th className="pb-2 text-right font-semibold">Started</th>
+                  <th className="pb-2 text-right font-semibold">Finished</th>
+                  <th className="pb-2 text-right font-semibold">Open now</th>
+                  <th className="pb-2 text-right font-semibold">Not finished</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {data.mocks_by_exam.map((m) => (
+                  <tr key={m.exam_code}>
+                    <td className="py-2 font-semibold">{m.exam_code}</td>
+                    <td className="py-2 text-right">{m.started}</td>
+                    <td className="py-2 text-right">{m.finished}</td>
+                    <td className="py-2 text-right">{m.still_open}</td>
+                    <td
+                      className={`py-2 text-right ${m.given_up > 0 ? "font-semibold text-rose-700" : ""}`}
+                    >
+                      {m.given_up}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        title="What students practise"
+        hint="The bar shows how much of each section's question bank has been tried."
+      >
+        {used.length === 0 ? (
+          <Empty>No question was answered in the last {days} days.</Empty>
+        ) : (
+          <>
+            <ul className="space-y-3">
+              {(allContent ? used : used.slice(0, CONTENT_ROWS)).map((c) => (
+                <li
+                  key={`${c.exam_code} ${c.section}`}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
+                >
+                  <span className="w-28 shrink-0 font-semibold text-slate-700">
+                    {c.exam_code} {c.section}
+                  </span>
+                  <Bar share={c.questions_tried / c.questions} />
+                  <span className="w-full text-slate-600 tabular-nums sm:w-60 sm:text-right">
+                    {plural(c.students, "student")} · {c.questions_tried} of {c.questions} questions
+                  </span>
+                </li>
+              ))}
+            </ul>
+            {used.length > CONTENT_ROWS && (
+              <button
+                type="button"
+                onClick={() => setAllContent(!allContent)}
+                className="mt-4 cursor-pointer text-xs font-semibold text-brand hover:underline"
+              >
+                {allContent ? "Show fewer" : `Show all ${used.length}`}
+              </button>
+            )}
+            {unused.length > 0 && (
+              <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
+                Nobody practised: {unused.map((c) => `${c.exam_code} ${c.section}`).join(", ")}.
+              </p>
+            )}
+          </>
+        )}
+      </Panel>
+
+      <p className="text-xs text-slate-500">
+        Only students with an account are counted. Guests are not saved on the server.
+      </p>
+    </>
   );
 }
