@@ -71,6 +71,10 @@ function formatWhen(iso: string | null): string {
   });
 }
 
+function isExpired(a: AdminAnnouncement): boolean {
+  return a.ends_at !== null && new Date(a.ends_at).getTime() <= Date.now();
+}
+
 /** Human summary of an announcement's live visibility, computed client-side for display
  *  only — the backend is the authority on what students actually receive. */
 function windowLabel(a: AdminAnnouncement): string {
@@ -79,7 +83,7 @@ function windowLabel(a: AdminAnnouncement): string {
   const starts = a.starts_at ? new Date(a.starts_at).getTime() : null;
   const ends = a.ends_at ? new Date(a.ends_at).getTime() : null;
   if (starts && starts > now) return `Scheduled · from ${formatWhen(a.starts_at)}`;
-  if (ends && ends <= now) return `Expired · ended ${formatWhen(a.ends_at)}`;
+  if (isExpired(a)) return `Expired · ended ${formatWhen(a.ends_at)} · students can't see it`;
   if (ends) return `Live · until ${formatWhen(a.ends_at)}`;
   return "Live now";
 }
@@ -143,6 +147,12 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
     const ends = fromLocalInput(draft.ends_at);
     if (starts && ends && new Date(ends) <= new Date(starts)) {
       setFormError("End time must be after the start time.");
+      return;
+    }
+    if (draft.is_published && ends && new Date(ends).getTime() <= Date.now()) {
+      setFormError(
+        "The end time has already passed, so students would not see this. Choose a later time or clear it.",
+      );
       return;
     }
     setSaving(true);
@@ -298,7 +308,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
           </div>
 
           <p className="text-xs text-slate-500">
-            An announcement shows to students only while <strong>published</strong> and
+            Students see it as a banner at the top of their dashboard. It shows only while <strong>published</strong> and
             within the optional start/end window. Leave both blank for “show until I
             unpublish”. Times are in your local timezone.
           </p>
@@ -394,7 +404,11 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
                   )}
                   <p
                     className={`mt-1.5 text-[11px] font-medium ${
-                      a.is_published ? "text-emerald-700" : "text-slate-400"
+                      !a.is_published
+                        ? "text-slate-400"
+                        : isExpired(a)
+                          ? "text-rose-700"
+                          : "text-emerald-700"
                     }`}
                   >
                     {windowLabel(a)}
