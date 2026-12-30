@@ -1,170 +1,227 @@
-"""Admin learning-outcome analytics.
+"""Admin learning analytics: what students get wrong, so it can be taught or fixed.
 
-Where admin_analytics answers "how much is the platform used", this answers "how well are
-students doing". Everything is a cross-student aggregate from real tables — per-section
-mastery (learning_progress), day-by-day accuracy (student_daily_activity), mock pass rates
-(exam_results), and the hardest questions (student_question_progress). No individual's
-private answers are ever exposed; the hardest-question ranking only considers questions
-seen enough times across all students to be statistically meaningful.
+Sections and questions are judged on each student's latest answer to each question, so one
+student repeating a question twenty times does not outweigh everybody else, and a question
+that was missed once and then learned stops counting against anyone.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
-from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy import case, func, select
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import (
-    ExamAttempt,
-    ExamResult,
-    LearningProgress,
-    Question,
-    StudentDailyActivity,
-    StudentQuestionProgress,
-)
+from app.models import ExamAttempt, Question, StudentAnswer, StudentQuestionProgress, User
 from app.schemas import (
     AdminLearningAnalytics,
-    HardestQuestion,
     LearningDayPoint,
-    LearningSectionMastery,
-    MockPassRate,
+    LearningSection,
+    MissedQuestion,
+    MissedQuestionDetail,
+    MissedQuestionOption,
+    MockLevelResult,
 )
-from app.services.day_window import recent_dates
+from app.services.analytics_data import (
+    IS_STUDENT,
+    Window,
+    daily_totals,
+    day_of,
+    latest_answers,
+    mock_attempts,
+    pct,
+)
 
-# A question must have been seen at least this many times (summed across students) before
-# it can appear in the "hardest questions" ranking — stops a single wrong answer on a
-# rarely-seen item from topping the list.
-MIN_ATTEMPTS_FOR_HARDEST = 5
-HARDEST_LIMIT = 10
+# With fewer answers than this a section is not called weak or strong.
+MIN_ANSWERS_FOR_SECTION = 10
+# Most-missed questions sent per level.
+MISSED_PER_LEVEL = 10
+# Reading questions carry a whole passage; the list needs only the start.
+PROMPT_PREVIEW = 200
+# This many picks of one wrong choice, and more than the marked answer got, suggests the
+# answer key itself may be wrong.
+MIN_PICKS_TO_DOUBT_KEY = 3
 
 
-def _as_utc(dt: datetime) -> datetime:
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+def _answers_by_question(db: Session, window: Window) -> list:
+    """Per question: students who tried it, and how many got it right the last time."""
+    right = func.sum(case((StudentQuestionProgress.last_correct.is_(True), 1), else_=0))
+    return list(
+        db.execute(
+            select(
+                Question.id,
+                Question.exam_code,
+                Question.section,
+                Question.is_active,
+                func.count().label("tried"),
+                right.label("right"),
+                func.sum(
+                    StudentQuestionProgress.times_seen - StudentQuestionProgress.times_correct
+                ).label("times_wrong"),
+            )
+            .join(StudentQuestionProgress, StudentQuestionProgress.question_id == Question.id)
+            .join(User, User.id == StudentQuestionProgress.user_id)
+            .where(*latest_answers(window))
+            .group_by(Question.id, Question.exam_code, Question.section, Question.is_active)
+        ).all()
+    )
+
+
+def _sections(rows: list) -> list[LearningSection]:
+    totals: dict[tuple[str, str], list[int]] = {}
+    for r in rows:
+        t = totals.setdefault((r.exam_code, r.section), [0, 0])
+        t[0] += r.tried
+        t[1] += r.right
+    out = [
+        LearningSection(
+            exam_code=exam,
+            section=section,
+            answers=answers,
+            right=right,
+            accuracy_pct=pct(right, answers),
+            enough_answers=answers >= MIN_ANSWERS_FOR_SECTION,
+        )
+        for (exam, section), (answers, right) in totals.items()
+    ]
+    # Weakest first; sections with too few answers to judge go last.
+    out.sort(key=lambda s: (not s.enough_answers, s.accuracy_pct, s.exam_code, s.section))
+    return out
+
+
+def _most_missed(db: Session, rows: list) -> list[MissedQuestion]:
+    """Worst first. The score is students who missed it x the share who missed it: 15 of 20
+    beats both 2 of 2 (hardly any evidence) and 40 of 200 (most people know it)."""
+
+    def order(r):
+        missed = r.tried - r.right
+        return (-missed * missed / r.tried, -r.times_wrong, r.id)
+
+    per_level: dict[str, int] = {}
+    chosen = []
+    for r in sorted((r for r in rows if r.is_active and r.right < r.tried), key=order):
+        per_level[r.exam_code] = per_level.get(r.exam_code, 0) + 1
+        if per_level[r.exam_code] <= MISSED_PER_LEVEL:
+            chosen.append(r)
+    if not chosen:
+        return []
+    prompts = dict(
+        db.execute(
+            select(Question.id, func.substr(Question.prompt, 1, PROMPT_PREVIEW)).where(
+                Question.id.in_([r.id for r in chosen])
+            )
+        ).all()
+    )
+    return [
+        MissedQuestion(
+            question_id=r.id,
+            exam_code=r.exam_code,
+            section=r.section,
+            prompt=prompts.get(r.id, ""),
+            students_tried=r.tried,
+            students_missed=r.tried - r.right,
+        )
+        for r in chosen
+    ]
+
+
+def _mock_results(handed_in: list) -> list[MockLevelResult]:
+    levels: dict[str, list] = {}
+    for m in handed_in:
+        levels.setdefault(m.exam_code, []).append(m)
+    return [
+        MockLevelResult(
+            exam_code=exam,
+            finished=len(ms),
+            passed=sum(1 for m in ms if m.passed),
+            # In percent, because papers without listening are scored out of less.
+            avg_score_pct=round(
+                sum(m.scaled_score / m.max_score * 100 for m in ms if m.max_score) / len(ms), 1
+            ),
+            questions=sum(m.raw_total for m in ms),
+            blank=sum(m.blank for m in ms),
+        )
+        for exam, ms in sorted(levels.items())
+    ]
 
 
 def build_learning_analytics(db: Session, days: int) -> AdminLearningAnalytics:
     now = datetime.now(timezone.utc)
-    window_dates = recent_dates(db, days)
-    window_set = set(window_dates)
-    cutoff = now - timedelta(days=days)
+    window = Window(db, days)
+    mocks = mock_attempts(db, window.previous_start)
+    daily = daily_totals(db, window.previous + window.current, mocks)
+    rows = _answers_by_question(db, window)
 
-    # --- Day-by-day accuracy (study answers) ---
-    day_buckets = {d: [0, 0] for d in window_dates}  # [answered, correct]
-    total_answered = 0
-    total_correct = 0
-    for a in db.scalars(select(StudentDailyActivity)).all():
-        if a.date_key in window_set:
-            day_buckets[a.date_key][0] += a.answered
-            day_buckets[a.date_key][1] += a.correct
-            total_answered += a.answered
-            total_correct += a.correct
-    overall_accuracy = round(total_correct / total_answered * 100, 1) if total_answered else 0.0
-
-    # --- Per-section mastery (aggregate across all students) ---
-    section_totals: dict[str, list[int]] = {}
-    for lp in db.scalars(select(LearningProgress)).all():
-        bucket = section_totals.setdefault(lp.section, [0, 0])
-        bucket[0] += lp.attempts_count
-        bucket[1] += lp.correct_count
-    section_mastery = sorted(
-        (
-            LearningSectionMastery(
-                section=section,
-                attempts=att,
-                correct=cor,
-                accuracy_pct=round(cor / att * 100, 1) if att else 0.0,
-            )
-            for section, (att, cor) in section_totals.items()
-        ),
-        key=lambda s: s.accuracy_pct,
+    right, wrong, blank, _ = (sum(col) for col in zip(*(daily[d] for d in window.current)))
+    right_before, wrong_before, _, _ = (
+        sum(col) for col in zip(*(daily[d] for d in window.previous))
     )
-
-    # --- Mock pass rates (per exam + overall), scoped to results created in the window ---
-    attempt_exam = {a.id: a.exam_code for a in db.scalars(select(ExamAttempt)).all()}
-    exam_stats: dict[str, list[int]] = {}  # exam -> [completed, passed]
-    mock_completed = 0
-    mock_passed = 0
-    for r in db.scalars(select(ExamResult)).all():
-        if _as_utc(r.created_at) < cutoff:
-            continue
-        exam = attempt_exam.get(r.attempt_id, "?")
-        bucket = exam_stats.setdefault(exam, [0, 0])
-        bucket[0] += 1
-        mock_completed += 1
-        if r.passed:
-            bucket[1] += 1
-            mock_passed += 1
-    # Started-in-window attempt counts per exam, for the completion denominator context.
-    started_per_exam: dict[str, int] = {}
-    for a in db.scalars(select(ExamAttempt)).all():
-        if _as_utc(a.started_at) >= cutoff:
-            started_per_exam[a.exam_code] = started_per_exam.get(a.exam_code, 0) + 1
-    pass_rate_by_exam = sorted(
-        (
-            MockPassRate(
-                exam_code=exam,
-                attempts=started_per_exam.get(exam, completed),
-                completed=completed,
-                passed=passed,
-                pass_rate_pct=round(passed / completed * 100, 1) if completed else 0.0,
-            )
-            for exam, (completed, passed) in exam_stats.items()
-        ),
-        key=lambda m: m.exam_code,
-    )
-    overall_pass_rate = round(mock_passed / mock_completed * 100, 1) if mock_completed else 0.0
-
-    # --- Hardest questions (cross-student accuracy on sufficiently-seen questions) ---
-    seen_correct: dict[str, list[int]] = {}  # question_id -> [seen, correct]
-    for sqp in db.scalars(select(StudentQuestionProgress)).all():
-        bucket = seen_correct.setdefault(sqp.question_id, [0, 0])
-        bucket[0] += sqp.times_seen
-        bucket[1] += sqp.times_correct
-    candidates = [
-        (qid, seen, correct)
-        for qid, (seen, correct) in seen_correct.items()
-        if seen >= MIN_ATTEMPTS_FOR_HARDEST
+    handed_in = [
+        m
+        for m in mocks
+        if m.submitted_at is not None
+        and m.raw_total is not None
+        and day_of(m.submitted_at) >= window.first
     ]
-    candidates.sort(key=lambda c: (c[1] and c[2] / c[1], -c[1]))
-    hardest: list[HardestQuestion] = []
-    for qid, seen, correct in candidates[:HARDEST_LIMIT]:
-        q = db.get(Question, qid)
-        if q is None:
-            continue
-        hardest.append(
-            HardestQuestion(
-                question_id=qid,
-                exam_code=q.exam_code,
-                section=q.section,
-                prompt=q.prompt,
-                seen=seen,
-                correct=correct,
-                accuracy_pct=round(correct / seen * 100, 1) if seen else 0.0,
-            )
-        )
+    full = [m for m in handed_in if m.mode == "full"]
+    passed = sum(1 for m in full if m.passed)
 
     return AdminLearningAnalytics(
         window_days=days,
-        total_answered=total_answered,
-        total_correct=total_correct,
-        overall_accuracy_pct=overall_accuracy,
-        mock_completed=mock_completed,
-        mock_passed=mock_passed,
-        overall_pass_rate_pct=overall_pass_rate,
-        min_attempts_for_hardest=MIN_ATTEMPTS_FOR_HARDEST,
-        section_mastery=section_mastery,
-        hardest_questions=hardest,
+        total_answered=right + wrong + blank,
+        total_correct=right,
+        total_blank=blank,
+        overall_accuracy_pct=pct(right, right + wrong),
+        previous_accuracy_pct=pct(right_before, right_before + wrong_before),
+        previous_answered=right_before + wrong_before,
+        mock_completed=len(full),
+        mock_passed=passed,
+        overall_pass_rate_pct=pct(passed, len(full)),
+        section_mocks=len(handed_in) - len(full),
+        min_answers_for_section=MIN_ANSWERS_FOR_SECTION,
+        sections=_sections(rows),
+        missed_questions=_most_missed(db, rows),
         accuracy_by_day=[
-            LearningDayPoint(
-                date=d,
-                answered=day_buckets[d][0],
-                correct=day_buckets[d][1],
-                accuracy_pct=round(day_buckets[d][1] / day_buckets[d][0] * 100, 1)
-                if day_buckets[d][0]
-                else 0.0,
-            )
-            for d in window_dates
+            LearningDayPoint(date=d, right=daily[d][0], wrong=daily[d][1]) for d in window.current
         ],
-        pass_rate_by_exam=pass_rate_by_exam,
+        mocks_by_exam=_mock_results(full),
         generated_at=now,
+    )
+
+
+def build_missed_question(db: Session, question_id: str, days: int) -> MissedQuestionDetail | None:
+    """One question in full, with how often each choice was picked in mocks. Practice stores
+    only right or wrong, so there is nothing to count there."""
+    question = db.scalar(
+        select(Question).options(selectinload(Question.options)).where(Question.id == question_id)
+    )
+    if question is None:
+        return None
+    window = Window(db, days)
+    picks = dict(
+        db.execute(
+            select(StudentAnswer.selected_option_id, func.count())
+            .join(ExamAttempt, ExamAttempt.id == StudentAnswer.attempt_id)
+            .join(User, User.id == ExamAttempt.user_id)
+            .where(
+                *IS_STUDENT,
+                StudentAnswer.question_id == question_id,
+                ExamAttempt.submitted_at >= window.start,
+            )
+            .group_by(StudentAnswer.selected_option_id)
+        ).all()
+    )
+    options = [
+        MissedQuestionOption(text=o.text, is_correct=o.is_correct, picks=picks.get(o.id, 0))
+        for o in question.options
+    ]
+    best_right = max((o.picks for o in options if o.is_correct), default=0)
+    best_wrong = max((o.picks for o in options if not o.is_correct), default=0)
+    return MissedQuestionDetail(
+        question_id=question.id,
+        prompt=question.prompt,
+        explanation=question.explanation or "",
+        options=options,
+        mock_answers=sum(o.picks for o in options),
+        mock_blank=picks.get(None, 0),
+        doubt_key=best_wrong >= MIN_PICKS_TO_DOUBT_KEY and best_wrong > best_right,
     )

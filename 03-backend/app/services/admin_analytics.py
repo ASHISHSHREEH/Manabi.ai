@@ -1,117 +1,181 @@
-"""Admin usage analytics.
+"""Admin usage analytics: is anyone using the site, how often, and which content.
 
-Every number here is aggregated from real tables — registrations (users), per-day study
-activity (student_daily_activity), mock attempts (exam_attempts), and per-section progress
-(learning_progress). Guests persist nothing server-side, so there is NO guest usage to
-report; guest_tracking_enabled is False and the UI says so rather than inventing figures.
-Individual students' private answers are never exposed — only aggregates.
+Registered students only. Guests leave nothing on the server, so guest_tracking_enabled is
+False and the page says so rather than inventing figures.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
 
-from app.config import DEFAULT_USER_ID
-from app.models import ExamAttempt, LearningProgress, StudentDailyActivity, User
+from app.models import Question, StudentDailyActivity, StudentQuestionProgress, User
 from app.schemas import (
     AdminAnalytics,
+    AnalyticsContentUse,
     AnalyticsDayPoint,
+    AnalyticsMockUse,
     AnalyticsRegistrationDay,
-    AnalyticsSection,
+    AnalyticsStudyHabit,
 )
-from app.services.day_window import recent_dates
+from app.services.analytics_data import (
+    IS_STUDENT,
+    Window,
+    daily_totals,
+    day_of,
+    latest_answers,
+    mock_attempts,
+    pct,
+)
+from app.services.exam_engine import is_resumable
+
+# How many different days a student studied: (label, fewest days, most days).
+HABITS = (
+    ("Did not study", 0, 0),
+    ("1 day", 1, 1),
+    ("2 or 3 days", 2, 3),
+    ("4 days or more", 4, None),
+)
 
 
-def _as_utc(dt: datetime) -> datetime:
-    return dt if dt.tzinfo is not None else dt.replace(tzinfo=timezone.utc)
+def _students(db: Session, window: Window) -> list:
+    """One row per student: sign-up time, and on how many days they studied in this window,
+    in the one before, and ever."""
+
+    def days_from(first: str, last: str):
+        return func.coalesce(
+            func.sum(case((StudentDailyActivity.date_key.between(first, last), 1), else_=0)), 0
+        )
+
+    return list(
+        db.execute(
+            select(
+                User.created_at,
+                days_from(window.first, window.last).label("days"),
+                days_from(window.previous[0], window.previous[-1]).label("days_before"),
+                func.count(StudentDailyActivity.id).label("days_ever"),
+            )
+            .outerjoin(
+                StudentDailyActivity,
+                and_(StudentDailyActivity.user_id == User.id, StudentDailyActivity.answered > 0),
+            )
+            .where(*IS_STUDENT)
+            .group_by(User.id, User.created_at)
+        ).all()
+    )
+
+
+def _content_use(db: Session, window: Window) -> list[AnalyticsContentUse]:
+    """Every level and section in the bank, most used first."""
+    bank = db.execute(
+        select(Question.exam_code, Question.section, func.count().label("questions"))
+        .where(Question.is_active.is_(True))
+        .group_by(Question.exam_code, Question.section)
+    ).all()
+    used = {
+        (r.exam_code, r.section): r
+        for r in db.execute(
+            select(
+                Question.exam_code,
+                Question.section,
+                func.count(StudentQuestionProgress.user_id.distinct()).label("students"),
+                func.count(StudentQuestionProgress.question_id.distinct()).label("tried"),
+            )
+            .join(StudentQuestionProgress, StudentQuestionProgress.question_id == Question.id)
+            .join(User, User.id == StudentQuestionProgress.user_id)
+            .where(*latest_answers(window), Question.is_active.is_(True))
+            .group_by(Question.exam_code, Question.section)
+        )
+    }
+    rows = []
+    for b in bank:
+        u = used.get((b.exam_code, b.section))
+        rows.append(
+            AnalyticsContentUse(
+                exam_code=b.exam_code,
+                section=b.section,
+                questions=b.questions,
+                questions_tried=u.tried if u else 0,
+                students=u.students if u else 0,
+            )
+        )
+    rows.sort(key=lambda r: (-r.students, -r.questions_tried, r.exam_code, r.section))
+    return rows
+
+
+def _mock_use(mocks: list, now: datetime) -> list[AnalyticsMockUse]:
+    """What became of the mocks started in the window, per level."""
+    levels: dict[str, AnalyticsMockUse] = {}
+    for m in mocks:
+        row = levels.setdefault(
+            m.exam_code,
+            AnalyticsMockUse(exam_code=m.exam_code, started=0, finished=0, still_open=0, given_up=0),
+        )
+        row.started += 1
+        if m.submitted_at is not None:
+            row.finished += 1
+        elif is_resumable(m, now):
+            row.still_open += 1
+        else:
+            row.given_up += 1
+    return sorted(levels.values(), key=lambda r: (-r.started, r.exam_code))
 
 
 def build_analytics(db: Session, days: int) -> AdminAnalytics:
     now = datetime.now(timezone.utc)
-    # Oldest -> newest window of calendar dates (UTC), one bucket per day.
-    window_dates = recent_dates(db, days)
-    window_set = set(window_dates)
-    cutoff = now - timedelta(days=days)
+    window = Window(db, days)
+    mocks = mock_attempts(db, window.previous_start)
+    daily = daily_totals(db, window.previous + window.current, mocks)
+    students = _students(db, window)
 
-    # --- Registrations (students only) ---
-    users = db.scalars(select(User).where(User.id != DEFAULT_USER_ID)).all()
-    registered_students = sum(1 for u in users if u.role == "student")
-    reg_by_day = {d: 0 for d in window_dates}
-    new_registrations = 0
-    for u in users:
-        if u.role != "student":
-            continue
-        d = _as_utc(u.created_at).date().isoformat()
-        if d in reg_by_day:
-            reg_by_day[d] += 1
-            new_registrations += 1
+    sign_ups = {d: 0 for d in window.previous + window.current}
+    for s in students:
+        day = day_of(s.created_at)
+        if day in sign_ups:
+            sign_ups[day] += 1
 
-    # --- Study activity (per-day answered/correct) ---
-    acts = db.scalars(select(StudentDailyActivity)).all()
-    act_by_day = {d: [0, 0] for d in window_dates}  # [answered, correct]
-    answered = 0
-    correct = 0
-    active_ids: set[str] = set()
-    for a in acts:
-        if a.date_key in window_set:
-            act_by_day[a.date_key][0] += a.answered
-            act_by_day[a.date_key][1] += a.correct
-            answered += a.answered
-            correct += a.correct
-            if a.answered > 0:
-                active_ids.add(a.user_id)
-    accuracy_pct = round(correct / answered * 100, 1) if answered > 0 else 0.0
-
-    # --- Mock attempts ---
-    attempts = db.scalars(select(ExamAttempt)).all()
-    started_in_window = [at for at in attempts if _as_utc(at.started_at) >= cutoff]
-    mock_started = len(started_in_window)
-    mock_completed = sum(1 for at in started_in_window if at.submitted_at is not None)
-    completion_rate = (
-        round(mock_completed / mock_started * 100, 1) if mock_started > 0 else 0.0
-    )
-
-    # --- Most-practiced sections (aggregate across all students) ---
-    section_totals: dict[str, list[int]] = {}
-    for lp in db.scalars(select(LearningProgress)).all():
-        bucket = section_totals.setdefault(lp.section, [0, 0])
-        bucket[0] += lp.attempts_count
-        bucket[1] += lp.correct_count
-    top_sections = sorted(
-        (
-            AnalyticsSection(
-                section=section,
-                attempts=att,
-                correct=cor,
-                accuracy_pct=round(cor / att * 100, 1) if att > 0 else 0.0,
-            )
-            for section, (att, cor) in section_totals.items()
-        ),
-        key=lambda s: s.attempts,
-        reverse=True,
-    )[:6]
+    right, wrong, blank, _ = (sum(col) for col in zip(*(daily[d] for d in window.current)))
+    started = [m for m in mocks if day_of(m.started_at) >= window.first]
+    mock_use = _mock_use(started, now)
+    finished = sum(m.finished for m in mock_use)
+    still_open = sum(m.still_open for m in mock_use)
 
     return AdminAnalytics(
         window_days=days,
-        registered_students=registered_students,
-        new_registrations=new_registrations,
-        active_students=len(active_ids),
-        questions_answered=answered,
-        questions_correct=correct,
-        accuracy_pct=accuracy_pct,
-        mock_started=mock_started,
-        mock_completed=mock_completed,
-        completion_rate=completion_rate,
+        registered_students=len(students),
+        new_registrations=sum(sign_ups[d] for d in window.current),
+        previous_new_registrations=sum(sign_ups[d] for d in window.previous),
+        active_students=sum(1 for s in students if s.days > 0),
+        previous_active_students=sum(1 for s in students if s.days_before > 0),
+        never_studied=sum(1 for s in students if s.days_ever == 0),
+        questions_answered=right + wrong + blank,
+        previous_questions_answered=sum(sum(daily[d][:3]) for d in window.previous),
+        questions_correct=right,
+        questions_blank=blank,
+        accuracy_pct=pct(right, right + wrong),
+        mock_started=len(started),
+        mock_completed=finished,
+        # Mocks someone is still sitting have not been given up on.
+        completion_rate=pct(finished, len(started) - still_open),
         activity_by_day=[
-            AnalyticsDayPoint(date=d, answered=act_by_day[d][0], correct=act_by_day[d][1])
-            for d in window_dates
+            AnalyticsDayPoint(date=d, right=r, wrong=w, blank=b, students=n)
+            for d, (r, w, b, n) in ((d, daily[d]) for d in window.current)
         ],
         registrations_by_day=[
-            AnalyticsRegistrationDay(date=d, count=reg_by_day[d]) for d in window_dates
+            AnalyticsRegistrationDay(date=d, count=sign_ups[d]) for d in window.current
         ],
-        top_sections=top_sections,
+        study_habits=[
+            AnalyticsStudyHabit(
+                label=label,
+                students=sum(
+                    1 for s in students if s.days >= low and (high is None or s.days <= high)
+                ),
+            )
+            for label, low, high in HABITS
+        ],
+        content_use=_content_use(db, window),
+        mocks_by_exam=mock_use,
         guest_tracking_enabled=False,
         generated_at=now,
     )
