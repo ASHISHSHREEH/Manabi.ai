@@ -204,3 +204,31 @@ def test_empty_mock_questions_are_not_wrong_answers(env):  # noqa: F811
     a = client.get(f"/api/v1/admin/users/{ids['kei']}/activity", headers=admin).json()
     assert (a["total_answered"], a["total_blank"]) == (6, 15)
     assert _page(client, admin, ids["kei"])["counts"]["still_wrong"] == 1
+
+
+def test_every_page_gives_the_same_percentage(env):  # noqa: F811
+    """One student with right, wrong and empty answers: the student pages and both analytics
+    pages must agree, or an admin cannot trust any of them."""
+    client, Session, students, ids, options, admin = _setup(env, "uma")
+    with Session() as db:
+        key = {q.id: {o.is_correct: o.id for o in q.options} for q in db.scalars(select(Question))}
+    _mock(
+        client, students["uma"],
+        lambda i, q: key[q["question_id"]][i < 4] if i < 7 else None, count=10,  # 4 right, 3 wrong, 3 empty
+    )
+    q1, q2 = list(options)[:2]
+    _answer(client, students["uma"], q1, options[q1][0])
+    _answer(client, students["uma"], q2, options[q2][1][0])
+
+    get = lambda path: client.get(f"/api/v1/admin/{path}", headers=admin).json()  # noqa: E731
+    row = get("students")["students"][0]
+    student = get(f"users/{ids['uma']}/activity?days=7")
+    usage = get("analytics?days=7")
+    learning = get("learning-analytics?days=7")
+    assert (row["answered_7d"], row["accuracy_7d"]) == (9, 55.6)
+    assert (student["total_answered"], student["total_blank"], student["accuracy_pct"]) == (9, 3, 55.6)
+    assert (usage["questions_blank"], usage["accuracy_pct"]) == (3, 55.6)
+    assert (learning["total_blank"], learning["overall_accuracy_pct"]) == (3, 55.6)
+    assert {(s["exam_code"], s["attempts"], s["accuracy_pct"]) for s in student["sections"]} == {
+        (s["exam_code"], s["answers"], s["accuracy_pct"]) for s in learning["sections"]
+    }
