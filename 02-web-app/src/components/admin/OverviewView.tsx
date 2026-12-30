@@ -10,6 +10,7 @@ import {
   Users,
 } from "lucide-react";
 import { StatsCard } from "@/components/admin/StatsCard";
+import { StudentRoster } from "@/components/admin/StudentRoster";
 import type { AdminOverview } from "@/components/admin/types";
 
 interface OverviewViewProps {
@@ -17,6 +18,8 @@ interface OverviewViewProps {
   loading: boolean;
   error: string;
   onRefresh: () => void;
+  token: string;
+  onViewStudent: (userId: string) => void;
 }
 
 function formatWhen(iso: string): string {
@@ -30,7 +33,14 @@ function formatWhen(iso: string): string {
   });
 }
 
-export function OverviewView({ data, loading, error, onRefresh }: OverviewViewProps) {
+export function OverviewView({
+  data,
+  loading,
+  error,
+  onRefresh,
+  token,
+  onViewStudent,
+}: OverviewViewProps) {
   if (error) {
     return (
       <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-800">
@@ -80,7 +90,7 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
     {
       title: "Active now",
       value: data.active_now,
-      badge: "Live sessions",
+      badge: "Last 15 minutes",
       icon: Activity,
     },
     {
@@ -127,6 +137,8 @@ export function OverviewView({ data, loading, error, onRefresh }: OverviewViewPr
           Refresh
         </button>
       </div>
+
+      <StudentRoster token={token} refreshKey={data.generated_at} onViewStudent={onViewStudent} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => (

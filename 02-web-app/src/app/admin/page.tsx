@@ -294,9 +294,11 @@ export default function AdminPage() {
       users={users}
       onViewStudent={handleViewStudent}
     >
-      {view === "overview" && (
+      {view === "overview" && token && (
         <OverviewView
           data={overview}
+          token={token}
+          onViewStudent={handleViewStudent}
           loading={loading}
           error={error}
           onRefresh={() => token && loadConsole(token)}

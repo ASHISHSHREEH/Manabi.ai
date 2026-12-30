@@ -7,6 +7,7 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from app.config import DEFAULT_USER_ID
 from app.database import get_db
 from app.models import (
     AdminActivityLog,
@@ -25,6 +26,7 @@ from app.schemas import (
     AdminMockOverview,
     AdminOverview,
     AdminOverviewExamCount,
+    AdminStudentRow,
     AdminUserItem,
     AdminMfaResponse,
     AdminMfaRevealRequest,
@@ -87,6 +89,7 @@ from app.services import platform_flags
 from app.services.app_logs import list_app_logs
 from app.services.auth import get_current_admin, utcnow
 from app.services.student_activity import build_student_activity
+from app.services.student_roster import ACTIVE_NOW, build_student_roster, last_active
 from app.services.questions_admin import (
     create_question,
     csv_template,
@@ -150,7 +153,9 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     now = utcnow()
 
     total_students = db.scalar(
-        select(func.count()).select_from(User).where(User.role == "student")
+        select(func.count())
+        .select_from(User)
+        .where(User.role == "student", User.id != DEFAULT_USER_ID)
     ) or 0
     total_admins = db.scalar(
         select(func.count()).select_from(User).where(User.role == "admin")
@@ -161,15 +166,9 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     total_exams = db.scalar(select(func.count()).select_from(Exam)) or 0
     attempts_total = db.scalar(select(func.count()).select_from(ExamAttempt)) or 0
 
-    # active_now + attempts_last_7d compare timestamps in Python so SQLite (naive) and
-    # Postgres (aware) behave identically.
-    sessions = db.scalars(select(UserSession)).all()
-    active_user_ids = {
-        s.user_id
-        for s in sessions
-        if s.revoked_at is None and _as_utc(s.expires_at) > now
-    }
+    active_now = sum(1 for when in last_active(db).values() if now - when <= ACTIVE_NOW)
 
+    # Compared in Python so SQLite (naive) and Postgres (aware) behave identically.
     cutoff = now - timedelta(days=7)
     attempt_times = db.scalars(select(ExamAttempt.started_at)).all()
     attempts_last_7d = sum(1 for t in attempt_times if _as_utc(t) > cutoff)
@@ -187,7 +186,7 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     return AdminOverview(
         total_students=total_students,
         total_admins=total_admins,
-        active_now=len(active_user_ids),
+        active_now=active_now,
         total_questions=total_questions,
         total_exams=total_exams,
         attempts_total=attempts_total,
@@ -195,6 +194,13 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
         questions_by_exam=questions_by_exam,
         generated_at=now,
     )
+
+
+@router.get("/student-roster", response_model=list[AdminStudentRow])
+def student_roster(db: Session = Depends(get_db)) -> list[AdminStudentRow]:
+    """Every active student with last study time, this week's work, weakest section and
+    newest mock. Quiet students come first."""
+    return build_student_roster(db)
 
 
 @router.get("/settings", response_model=PlatformSettingsResponse)
@@ -771,6 +777,7 @@ def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
     users = db.scalars(select(User).order_by(User.created_at.desc())).all()
     sessions = db.scalars(select(UserSession)).all()
     now = utcnow()
+    active_at = last_active(db)
 
     by_user: dict[str, list[UserSession]] = {}
     for s in sessions:
@@ -783,6 +790,7 @@ def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
     for u in users:
         user_sessions = by_user.get(u.id, [])
         last_login = max((s.created_at for s in user_sessions), default=None)
+        seen = active_at.get(u.id)
         active = sum(
             1
             for s in user_sessions
@@ -797,6 +805,8 @@ def list_users(db: Session = Depends(get_db)) -> list[AdminUserItem]:
                 is_active=u.is_active,
                 created_at=u.created_at,
                 last_login_at=last_login,
+                last_active_at=seen,
+                active_now=seen is not None and now - seen <= ACTIVE_NOW,
                 total_logins=len(user_sessions),
                 active_sessions=active,
                 admin_role=perms.effective_role(u) if u.role == "admin" else None,

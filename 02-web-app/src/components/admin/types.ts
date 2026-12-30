@@ -33,6 +33,10 @@ export interface AdminUser {
   is_active: boolean;
   created_at: string;
   last_login_at: string | null;
+  /** Last sign-in, answer or mock, whichever is newest. */
+  last_active_at: string | null;
+  /** Did something in the last 15 minutes. */
+  active_now: boolean;
   total_logins: number;
   active_sessions: number;
   admin_role?: string | null;
@@ -374,4 +378,21 @@ export interface AdminAnalytics {
   top_sections: AnalyticsSection[];
   guest_tracking_enabled: boolean;
   generated_at: string;
+}
+
+/** One student on the Overview list (GET /api/v1/admin/student-roster). */
+export interface AdminStudentRow {
+  id: string;
+  email: string;
+  display_name: string;
+  target_exam: string | null;
+  created_at: string;
+  last_active_at: string | null;
+  last_studied_at: string | null;
+  is_quiet: boolean;
+  answered_7d: number;
+  accuracy_7d: number | null;
+  weakest_section: string | null;
+  weakest_accuracy_pct: number | null;
+  last_mock: StudentMockAttemptItem | null;
 }

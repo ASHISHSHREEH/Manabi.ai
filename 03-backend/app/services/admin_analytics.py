@@ -13,6 +13,7 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.config import DEFAULT_USER_ID
 from app.models import ExamAttempt, LearningProgress, StudentDailyActivity, User
 from app.schemas import (
     AdminAnalytics,
@@ -20,6 +21,7 @@ from app.schemas import (
     AnalyticsRegistrationDay,
     AnalyticsSection,
 )
+from app.services.day_window import recent_dates
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -28,14 +30,13 @@ def _as_utc(dt: datetime) -> datetime:
 
 def build_analytics(db: Session, days: int) -> AdminAnalytics:
     now = datetime.now(timezone.utc)
-    today = now.date()
     # Oldest -> newest window of calendar dates (UTC), one bucket per day.
-    window_dates = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    window_dates = recent_dates(db, days)
     window_set = set(window_dates)
     cutoff = now - timedelta(days=days)
 
     # --- Registrations (students only) ---
-    users = db.scalars(select(User)).all()
+    users = db.scalars(select(User).where(User.id != DEFAULT_USER_ID)).all()
     registered_students = sum(1 for u in users if u.role == "student")
     reg_by_day = {d: 0 for d in window_dates}
     new_registrations = 0

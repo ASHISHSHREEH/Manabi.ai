@@ -296,9 +296,9 @@ export function StudentSupportView({
                   >
                     {selected.is_active ? "active" : "suspended"}
                   </span>
-                  {selected.active_sessions > 0 && (
+                  {selected.active_now && (
                     <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      ● {selected.active_sessions} online
+                      ● active now
                     </span>
                   )}
                 </div>
@@ -374,7 +374,7 @@ export function StudentSupportView({
                   <Activity className="h-3.5 w-3.5" aria-hidden="true" /> Sessions
                 </dt>
                 <dd className="mt-1 text-sm font-medium text-slate-800">
-                  {selected.active_sessions} live · {selected.total_logins} total
+                  {selected.active_sessions} signed in · {selected.total_logins} total
                 </dd>
               </div>
               <div>

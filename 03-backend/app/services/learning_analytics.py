@@ -29,6 +29,7 @@ from app.schemas import (
     LearningSectionMastery,
     MockPassRate,
 )
+from app.services.day_window import recent_dates
 
 # A question must have been seen at least this many times (summed across students) before
 # it can appear in the "hardest questions" ranking — stops a single wrong answer on a
@@ -43,8 +44,7 @@ def _as_utc(dt: datetime) -> datetime:
 
 def build_learning_analytics(db: Session, days: int) -> AdminLearningAnalytics:
     now = datetime.now(timezone.utc)
-    today = now.date()
-    window_dates = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    window_dates = recent_dates(db, days)
     window_set = set(window_dates)
     cutoff = now - timedelta(days=days)
 
