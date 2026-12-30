@@ -175,6 +175,31 @@ export function Bar({ share, className = "bg-brand" }: { share: number; classNam
   );
 }
 
+/** Rows a long list shows before "Show all". */
+export const ROWS = 8;
+
+export function ShowAll({
+  total,
+  open,
+  onToggle,
+}: {
+  total: number;
+  open: boolean;
+  onToggle: (open: boolean) => void;
+}) {
+  if (total <= ROWS) return null;
+  return (
+    <button
+      type="button"
+      onClick={() => onToggle(!open)}
+      aria-expanded={open}
+      className="mt-4 cursor-pointer text-xs font-semibold text-brand hover:underline"
+    >
+      {open ? "Show fewer" : `Show all ${total}`}
+    </button>
+  );
+}
+
 export function TooltipBox({ point, children }: { point: ChartPoint; children: ReactNode }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 shadow-sm">
