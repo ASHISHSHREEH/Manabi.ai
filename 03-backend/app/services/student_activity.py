@@ -8,7 +8,7 @@ session-token hashes, and never raw answer text.
 """
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
@@ -26,6 +26,7 @@ from app.schemas import (
     StudentActivitySection,
     StudentMockAttemptItem,
 )
+from app.services.day_window import recent_dates
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -38,9 +39,8 @@ def build_student_activity(db: Session, user_id: str, days: int = 30) -> Student
         raise ValueError("No account with that id")
 
     now = datetime.now(timezone.utc)
-    today = now.date()
     # Oldest -> newest window of calendar dates (UTC), one bucket per day.
-    window_dates = [(today - timedelta(days=i)).isoformat() for i in range(days - 1, -1, -1)]
+    window_dates = recent_dates(db, days)
     window_set = set(window_dates)
 
     # --- Identity + last login (newest session creation, like list_users) ---

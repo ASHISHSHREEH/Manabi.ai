@@ -265,7 +265,7 @@ export function SystemHealthView({ token }: SystemHealthViewProps) {
           {overview ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <StatsCard
-                title="Active sessions"
+                title="Active now"
                 value={overview.active_now}
                 badge="Live platform data"
                 icon={Activity}

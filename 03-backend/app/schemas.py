@@ -377,6 +377,9 @@ class AdminUserItem(BaseModel):
     is_active: bool
     created_at: datetime
     last_login_at: datetime | None = None
+    # Last sign-in, answer or mock, whichever is newest. An open session is not activity.
+    last_active_at: datetime | None = None
+    active_now: bool = False
     total_logins: int = 0
     active_sessions: int = 0
     # Admin tier (null for students, and for pre-RBAC admins where it means "owner").
@@ -424,8 +427,8 @@ class AdminOverviewExamCount(BaseModel):
 
 class AdminOverview(BaseModel):
     """Real platform summary for the admin Overview. Every number is derived from the
-    live tables — nothing is fabricated. `active_now` counts distinct accounts with a
-    non-revoked, unexpired session (same definition as the Users view)."""
+    live tables — nothing is fabricated. `active_now` counts accounts that signed
+    in, answered or used a mock in the last 15 minutes (same as the Users view)."""
     total_students: int
     total_admins: int
     active_now: int
@@ -698,6 +701,24 @@ class StudentMockAttemptItem(BaseModel):
     max_score: int | None = None
     passed: bool | None = None
     accuracy_pct: float | None = None
+
+
+class AdminStudentRow(BaseModel):
+    """One student on the admin Overview: are they studying, and where are they weak."""
+    id: str
+    email: str
+    display_name: str
+    target_exam: str | None = None
+    created_at: datetime
+    last_active_at: datetime | None = None
+    last_studied_at: datetime | None = None
+    # No studying for a few days (counted from sign-up when they never started).
+    is_quiet: bool
+    answered_7d: int
+    accuracy_7d: float | None = None
+    weakest_section: str | None = None
+    weakest_accuracy_pct: float | None = None
+    last_mock: StudentMockAttemptItem | None = None
 
 
 class StudentActivityResponse(BaseModel):

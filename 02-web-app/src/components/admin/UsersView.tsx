@@ -198,7 +198,7 @@ export function UsersView({
               <th className="px-4 py-3 font-semibold">Name</th>
               <th className="px-4 py-3 font-semibold">Role</th>
               <th className="px-4 py-3 font-semibold">Status</th>
-              <th className="px-4 py-3 font-semibold">Last login</th>
+              <th className="px-4 py-3 font-semibold">Last active</th>
               <th className="px-4 py-3 text-right font-semibold">Actions</th>
             </tr>
           </thead>
@@ -219,9 +219,9 @@ export function UsersView({
                 <tr key={u.id} className="hover:bg-slate-50/80">
                   <td className="px-4 py-3 font-medium text-nav">
                     {u.email}
-                    {u.active_sessions > 0 && (
+                    {u.active_now && (
                       <span className="ml-2 inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        ● online
+                        ● active now
                       </span>
                     )}
                   </td>
@@ -246,7 +246,7 @@ export function UsersView({
                       {u.is_active ? "active" : "disabled"}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-slate-500">{formatWhen(u.last_login_at)}</td>
+                  <td className="px-4 py-3 text-slate-500">{formatWhen(u.last_active_at)}</td>
                   <td className="px-4 py-3">
                     {isSelf ? (
                       <div className="text-right text-xs text-slate-400">you</div>
