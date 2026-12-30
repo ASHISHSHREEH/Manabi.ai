@@ -72,3 +72,29 @@ body {
   border: 1px solid #e2e8f0;
   box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.04);
 }
+
+/* Something new: the bell rings for about a second, then again every 12 seconds until the
+   student opens Notifications. The resting bell leans to the right. */
+.bell {
+  transform: rotate(18deg);
+  transform-origin: 50% 10%;
+  translate: 2px 0; /* leaning from the top moves it left of the circle's middle */
+}
+
+@keyframes bell-ring {
+  0%, 10%, 100% { transform: rotate(18deg); }
+  1.5%, 4.5%, 7.5% { transform: rotate(36deg); }
+  3%, 6% { transform: rotate(-4deg); }
+}
+
+.bell-ring {
+  animation: bell-ring 12s ease-in-out infinite;
+}
+
+/* No movement for people who turned it off: a filled bell is their sign instead. */
+@media (prefers-reduced-motion: reduce) {
+  .bell-ring {
+    animation: none;
+    fill: currentColor;
+  }
+}

@@ -9,13 +9,14 @@ export interface PublicAnnouncement {
   body: string;
   level: "info" | "warning" | "success";
   starts_at: string | null;
+  updated_at?: string | null;
 }
 
 /**
  * Active announcements for the current viewer. Sends the student's bearer token when they
  * have one (so a signed-in student still sees announcements even if guest access is off),
  * but works for guests too. Any non-OK response (guest access disabled, maintenance, or a
- * transient error) resolves to an empty list so the banner simply renders nothing.
+ * transient error) resolves to null, so the bell keeps what it already has.
  */
 export interface PublicConfig {
   features: Record<string, boolean>;
@@ -48,16 +49,16 @@ export async function fetchPublicConfig(): Promise<PublicConfig> {
   }
 }
 
-export async function fetchActiveAnnouncements(): Promise<PublicAnnouncement[]> {
+export async function fetchActiveAnnouncements(): Promise<PublicAnnouncement[] | null> {
   const token = loadAuthToken();
   try {
     const res = await backendFetch("/api/v1/content/announcements", {
       credentials: "include",
       headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     });
-    if (!res.ok) return [];
+    if (!res.ok) return null;
     return (await res.json()) as PublicAnnouncement[];
   } catch {
-    return [];
+    return null;
   }
 }

@@ -106,3 +106,25 @@ export function buildBackupJson(progress: ProgressMap, studyState: UserStudyStat
     2
   );
 }
+
+const SEEN_NOTIFICATIONS_KEY = "manabi-seen-notifications-v1";
+
+/** Notifications already looked at on this device (see notificationKey). UI state only. */
+export function loadSeenNotifications(): string[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(SEEN_NOTIFICATIONS_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed.map(String) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveSeenNotifications(keys: string[]): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(SEEN_NOTIFICATIONS_KEY, JSON.stringify(keys));
+  } catch {
+    // Ignore storage errors
+  }
+}

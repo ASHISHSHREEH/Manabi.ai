@@ -3,6 +3,7 @@
 import { BookOpenCheck, Download, Flame, LogIn, LogOut, UserPlus } from "lucide-react";
 import type { AppView } from "@/types/question";
 import { useI18n, type TranslationKey } from "@/lib/i18n";
+import { NotificationBell } from "@/components/layout/NotificationBell";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { featureEnabled, type PublicConfig } from "@/lib/contentApi";
 import { usePublicConfig } from "@/lib/usePublicConfig";
@@ -103,6 +104,8 @@ export function TopNav({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
+          {/* Never during questions or mock exams. */}
+          {(activeView === "hub" || activeView === "stats") && <NotificationBell />}
           <LanguageSwitcher />
 
           {isAuthenticated ? (
