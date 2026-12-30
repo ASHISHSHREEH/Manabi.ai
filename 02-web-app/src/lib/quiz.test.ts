@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  choiceFeedback,
   filterQuestions,
   hasSpokenOnlyChoices,
   hideListeningSpoilers,
@@ -9,7 +10,7 @@ import {
   splitListeningPrompt,
   stripChoiceLabel,
 } from "./quiz.ts";
-import type { Question } from "../types/question.ts";
+import type { PracticeGrade, Question } from "../types/question.ts";
 
 const sampleQuestion: Question = {
   id: "001",
@@ -120,4 +121,78 @@ test("hideListeningSpoilers hides the N2/N3 topic, and the 概要理解 question
   );
   const n4 = "【N4 聴解 問題4 即時応答｜さそい】\n\nこの発言に対する返事として、最もよいものはどれか。";
   assert.equal(hideListeningSpoilers(n4), n4);
+});
+
+const sampleGrade: PracticeGrade = {
+  question_id: "001",
+  is_correct: false,
+  correct_option_id: "001::opt-3",
+  explanation: "た + としても = even if.",
+  options: [
+    { id: "001::opt-0", text: "のに", is_correct: false, explanation: "のに = although." },
+    { id: "001::opt-1", text: "から", is_correct: false, explanation: null },
+    { id: "001::opt-3", text: "ても", is_correct: true, explanation: "ても = even if." },
+  ],
+};
+
+test("choiceFeedback reveals nothing before the question is graded", () => {
+  assert.equal(choiceFeedback(undefined, "001::opt-3", undefined), null);
+  // The tapped choice, while the server is still checking it.
+  assert.equal(choiceFeedback(undefined, "001::opt-3", "001::opt-3"), null);
+});
+
+test("choiceFeedback puts each reason in its own box and the rule in the correct one", () => {
+  assert.deepEqual(choiceFeedback(sampleGrade, "001::opt-0", "001::opt-0"), {
+    tone: "picked-wrong",
+    tag: "Your pick · Wrong",
+    reason: "のに = although.",
+    rule: "",
+  });
+  assert.deepEqual(choiceFeedback(sampleGrade, "001::opt-1", "001::opt-0"), {
+    tone: "other",
+    tag: null,
+    reason: "",
+    rule: "",
+  });
+  assert.deepEqual(choiceFeedback(sampleGrade, "001::opt-3", "001::opt-0"), {
+    tone: "correct",
+    tag: "Correct answer",
+    reason: "ても = even if.",
+    rule: "た + としても = even if.",
+  });
+});
+
+test("choiceFeedback marks a right pick and does not print the same text twice", () => {
+  const fb = choiceFeedback(
+    { ...sampleGrade, is_correct: true, explanation: "ても = even if." },
+    "001::opt-3",
+    "001::opt-3"
+  );
+  assert.equal(fb?.tag, "Your pick · Correct");
+  assert.equal(fb?.rule, "");
+});
+
+test("choiceFeedback still shows the rule when choices have no reasons of their own", () => {
+  const bare = {
+    ...sampleGrade,
+    options: sampleGrade.options.map((o) => ({ ...o, explanation: null })),
+  };
+  const fb = choiceFeedback(bare, "001::opt-3", "001::opt-0");
+  assert.equal(fb?.reason, "");
+  assert.equal(fb?.rule, "た + としても = even if.");
+});
+
+test("choiceFeedback drops the leading Correct that the tag already says", () => {
+  const reasonFor = (explanation: string) =>
+    choiceFeedback(
+      {
+        ...sampleGrade,
+        options: [{ id: "001::opt-3", text: "ても", is_correct: true, explanation }],
+      },
+      "001::opt-3",
+      undefined
+    )?.reason;
+  assert.equal(reasonFor("Correct: she means it is optional."), "She means it is optional.");
+  assert.equal(reasonFor("Correct."), "");
+  assert.equal(reasonFor("Correctness matters."), "Correctness matters.");
 });

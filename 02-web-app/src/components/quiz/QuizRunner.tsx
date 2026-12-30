@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, RotateCcw } from "lucide-react";
+import { ArrowLeft, Check, RotateCcw, X } from "lucide-react";
 import {
+  choiceFeedback,
   hasSpokenOnlyChoices,
   prepareSessionQuestions,
   shuffleQuestionChoices,
@@ -72,14 +73,6 @@ export function QuizRunner({
   const scenePicture = currentQuestion
     ? getScenePicture(currentQuestion.id, currentQuestion.question)
     : null;
-
-  const gradeByOptionId = useMemo(() => {
-    const map = new Map<string, PracticeGrade["options"][number]>();
-    if (currentGrade) {
-      for (const o of currentGrade.options) map.set(o.id, o);
-    }
-    return map;
-  }, [currentGrade]);
 
   const correctAnswerDisplay = useMemo(() => {
     if (!currentGrade) return "";
@@ -219,34 +212,78 @@ export function QuizRunner({
           <div className="flex flex-col gap-2.5">
             {currentSessionItem.choices.map((choice, idx) => {
               const isSelected = pickedId === choice.optionId;
-              const graded = gradeByOptionId.get(choice.optionId);
+              const feedback = choiceFeedback(currentGrade, choice.optionId, pickedId);
+              const number = (
+                <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
+                  {idx + 1}
+                </span>
+              );
 
-              let style =
-                "border-slate-200 bg-white text-slate-900 hover:border-indigo-300 active:bg-slate-50";
-              if (hasAnswered) {
-                if (graded?.is_correct) {
-                  style = "border-emerald-500 bg-emerald-50 text-emerald-950";
-                } else if (isSelected) {
-                  style = "border-rose-500 bg-rose-50 text-rose-950";
-                } else {
-                  style = "border-slate-200 bg-slate-50 text-slate-400";
-                }
-              } else if (grading && isSelected) {
-                style = "border-indigo-500 bg-indigo-50 text-indigo-950";
+              if (feedback) {
+                const { tone, tag, reason, rule } = feedback;
+                const boxStyle = {
+                  correct:
+                    "border-emerald-500 bg-emerald-50 text-emerald-950 ring-1 ring-emerald-500",
+                  "picked-wrong": "border-rose-500 bg-rose-50 text-rose-950",
+                  other: "border-slate-200 bg-white text-slate-600",
+                }[tone];
+                return (
+                  <div
+                    key={choice.optionId}
+                    className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-sm sm:text-base ${boxStyle}`}
+                  >
+                    {number}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-medium">
+                        <span className="jp-text">{choice.displayText}</span>
+                        {tag && (
+                          <span
+                            className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
+                              tone === "correct"
+                                ? "bg-emerald-700 text-white"
+                                : "bg-rose-100 text-rose-800"
+                            }`}
+                          >
+                            {tone === "correct" ? (
+                              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                            ) : (
+                              <X className="h-3.5 w-3.5" aria-hidden="true" />
+                            )}
+                            {tag}
+                          </span>
+                        )}
+                      </div>
+                      {reason && (
+                        <p className="jp-text mt-1 whitespace-pre-wrap text-sm">{reason}</p>
+                      )}
+                      {rule && (
+                        <p
+                          className={`jp-text whitespace-pre-wrap text-sm ${
+                            reason ? "mt-2 border-t border-emerald-200 pt-2" : "mt-1"
+                          }`}
+                        >
+                          {rule}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
               }
 
               return (
                 <button
                   key={choice.optionId}
                   type="button"
-                  disabled={hasAnswered || grading}
+                  disabled={grading}
                   aria-label={hideChoiceText ? `Choice ${idx + 1}` : undefined}
                   onClick={() => handleSelectChoice(choice.optionId)}
-                  className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition disabled:cursor-not-allowed sm:text-base ${style}`}
+                  className={`flex min-h-12 w-full items-start gap-3 rounded-xl border px-4 py-3 text-left text-sm font-medium transition disabled:cursor-not-allowed sm:text-base ${
+                    grading && isSelected
+                      ? "border-indigo-500 bg-indigo-50 text-indigo-950"
+                      : "border-slate-200 bg-white text-slate-900 hover:border-indigo-300 active:bg-slate-50"
+                  }`}
                 >
-                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
-                    {idx + 1}
-                  </span>
+                  {number}
                   {!hideChoiceText && (
                     <span className="jp-text">{choice.displayText}</span>
                   )}
@@ -255,6 +292,14 @@ export function QuizRunner({
             })}
           </div>
 
+          {/* The boxes show the result; this says it to screen readers. */}
+          <p role="status" className="sr-only">
+            {currentGrade &&
+              (currentGrade.is_correct
+                ? "Correct!"
+                : `Wrong. Answer: ${correctAnswerDisplay}`)}
+          </p>
+
           {grading && (
             <p className="text-center text-xs font-medium text-slate-400">Checking…</p>
           )}
@@ -262,82 +307,6 @@ export function QuizRunner({
             <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-center text-xs font-medium text-rose-700">
               {gradeError}
             </p>
-          )}
-
-          {hasAnswered && currentGrade && (
-            <div
-              className={`rounded-2xl border p-4 text-sm ${
-                currentGrade.is_correct
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-950"
-                  : "border-rose-200 bg-rose-50 text-rose-950"
-              }`}
-            >
-              <p className="font-semibold">
-                {currentGrade.is_correct
-                  ? "Correct!"
-                  : `Wrong — Answer: ${correctAnswerDisplay}`}
-              </p>
-
-              {currentGrade.explanation && (
-                <p className="jp-text mt-2 whitespace-pre-wrap">
-                  {currentGrade.explanation}
-                </p>
-              )}
-
-              {currentGrade.options.some((o) => o.explanation) && (
-                <div className="mt-3.5 border-t border-current/15 pt-3">
-                  <p className="text-xs font-medium opacity-75">
-                    All options (English breakdown)
-                  </p>
-                  <ul className="mt-2 space-y-2">
-                    {currentSessionItem.choices.map((choice, idx) => {
-                      const graded = gradeByOptionId.get(choice.optionId);
-                      const isUserWrongPick =
-                        !graded?.is_correct && pickedId === choice.optionId;
-                      const itemStyle = graded?.is_correct
-                        ? "border-emerald-300/80 bg-white/90 text-slate-900"
-                        : isUserWrongPick
-                          ? "border-rose-300/80 bg-white/90 text-slate-900"
-                          : "border-slate-200/80 bg-white/75 text-slate-800";
-                      const tagStyle = graded?.is_correct
-                        ? "bg-emerald-100 text-emerald-800"
-                        : isUserWrongPick
-                          ? "bg-rose-100 text-rose-800"
-                          : "bg-slate-100 text-slate-600";
-                      const tagLabel = graded?.is_correct
-                        ? "Correct"
-                        : isUserWrongPick
-                          ? "Your pick · Wrong"
-                          : "Wrong";
-
-                      return (
-                        <li
-                          key={`breakdown-${choice.optionId}`}
-                          className={`rounded-xl border px-3 py-2 text-xs leading-relaxed sm:text-sm ${itemStyle}`}
-                        >
-                          <div className="flex flex-wrap items-center gap-1.5 font-semibold">
-                            <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-slate-300 text-[11px] text-slate-600">
-                              {idx + 1}
-                            </span>
-                            <span>{choice.displayText}</span>
-                            <span
-                              className={`ml-auto rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${tagStyle}`}
-                            >
-                              {tagLabel}
-                            </span>
-                          </div>
-                          {graded?.explanation && (
-                            <p className="mt-1 pl-6 text-slate-600">
-                              {graded.explanation}
-                            </p>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              )}
-            </div>
           )}
 
           <div className="flex gap-2 pt-1">
