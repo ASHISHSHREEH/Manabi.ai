@@ -1,4 +1,4 @@
-import type { Question } from "@/types/question";
+import type { PracticeGrade, Question } from "@/types/question";
 
 export interface ShuffledChoice {
   /** Backend option id used to grade this choice: `${question.id}::opt-${originalIndex}`. */
@@ -123,4 +123,48 @@ const SPOKEN_CHOICES_RE = /聴解.*(発話表現|概要理解|即時応答|統�
  */
 export function hasSpokenOnlyChoices(prompt: string, audioUrl?: string | null): boolean {
   return Boolean(audioUrl) && SPOKEN_CHOICES_RE.test(prompt.split("\n")[0]);
+}
+
+export interface ChoiceFeedback {
+  tone: "correct" | "picked-wrong" | "other";
+  /** Short label for the box, so the result never depends on color alone. */
+  tag: string | null;
+  /** Why this choice is right or wrong. */
+  reason: string;
+  /** The question's general rule, given only to the correct choice. */
+  rule: string;
+}
+
+/**
+ * What to show inside one answer box once the backend has graded the question. Returns
+ * null until then, so nothing about the answer can appear before the student commits.
+ */
+export function choiceFeedback(
+  grade: PracticeGrade | undefined,
+  optionId: string,
+  pickedId: string | undefined
+): ChoiceFeedback | null {
+  if (!grade) return null;
+  const graded = grade.options.find((o) => o.id === optionId);
+  const isPicked = pickedId === optionId;
+  const reason = graded?.explanation?.trim() ?? "";
+  if (graded?.is_correct) {
+    // Most stored reasons start with "Correct:", which the tag already says.
+    const why = reason
+      .replace(/^Correct(?:[.:]\s*|$)/, "")
+      .replace(/^[a-z]/, (c) => c.toUpperCase());
+    const rule = grade.explanation?.trim() ?? "";
+    return {
+      tone: "correct",
+      tag: isPicked ? "Your pick · Correct" : "Correct answer",
+      reason: why,
+      rule: rule === why ? "" : rule,
+    };
+  }
+  return {
+    tone: isPicked ? "picked-wrong" : "other",
+    tag: isPicked ? "Your pick · Wrong" : null,
+    reason,
+    rule: "",
+  };
 }
