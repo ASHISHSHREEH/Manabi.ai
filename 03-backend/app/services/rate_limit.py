@@ -5,9 +5,11 @@ import time
 from collections import defaultdict, deque
 from collections.abc import Callable
 
-from fastapi import HTTPException, Request, status
+from fastapi import Depends, HTTPException, Request, status
 
 from app.config import CLIENT_IP_HEADER
+from app.models import User
+from app.services.auth import get_optional_user
 
 # Registry of every limiter created in this process, so tests can reset state between
 # cases (the limiters are module-level singletons shared across requests by design).
@@ -50,7 +52,9 @@ class SlidingWindowRateLimiter:
         for k in stale:
             del self._hits[k]
 
-    def check(self, key: str) -> None:
+    def check(self, key: str, *, count: bool = True) -> None:
+        """Refuse when ``key`` is over budget. ``count=False`` only looks, for callers that
+        spend the budget on failures alone (they call ``record`` afterwards)."""
         now = time.monotonic()
         cutoff = now - self.window_seconds
         with self._lock:
@@ -68,7 +72,12 @@ class SlidingWindowRateLimiter:
                     detail="Too many requests. Please slow down and try again shortly.",
                     headers={"Retry-After": str(retry_after)},
                 )
-            hits.append(now)
+            if count:
+                hits.append(now)
+
+    def record(self, key: str) -> None:
+        with self._lock:
+            self._hits[key].append(time.monotonic())
 
 
 def client_key(request: Request) -> str:
@@ -96,5 +105,27 @@ def rate_limit(max_requests: int, window_seconds: float, scope: str) -> Callable
 
     def dependency(request: Request) -> None:
         limiter.check(f"{scope}:{client_key(request)}")
+
+    return dependency
+
+
+def rate_limit_per_student(
+    per_student: int, per_guest_address: int, window_seconds: float, scope: str
+) -> Callable[..., None]:
+    """Like ``rate_limit``, but a signed-in student has their own budget, so a class on one
+    Wi-Fi does not use up each other's. Guests still share one per address: nothing else about
+    them can be trusted. Only a token that really belongs to an account counts as signed in, so
+    made-up tokens do not buy a fresh budget.
+
+    This runs a query, so on read-only routes list it after ``Depends(read_only)``."""
+    students = SlidingWindowRateLimiter(per_student, window_seconds)
+    guests = SlidingWindowRateLimiter(per_guest_address, window_seconds)
+    _ALL_LIMITERS.extend((students, guests))
+
+    def dependency(request: Request, user: User | None = Depends(get_optional_user)) -> None:
+        if user is not None:
+            students.check(f"{scope}:user:{user.id}")
+        else:
+            guests.check(f"{scope}:{client_key(request)}")
 
     return dependency

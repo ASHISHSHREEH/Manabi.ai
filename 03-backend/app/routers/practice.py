@@ -23,29 +23,29 @@ from app.services.blueprints import get_blueprint
 from app.services.gating import platform_gate
 from app.services.mock_paper import distribute_limit
 from app.services.practice_tokens import issue_grade_token, verify_grade_token
-from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit
+from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit_per_student
 
 router = APIRouter(prefix="/api/v1/practice", tags=["practice"])
 
 # Content protection: sessions hand out small, rate-limited batches — never the whole
 # bank — so scraping the full question set is impractical. Grading is generous because
 # a normal practice run fires one grade call per answered question.
-# A whole class can share one address, and each student's home page alone asks for one or two
-# sessions and the index, so these two leave room for 40 students opening the site together.
-_session_rl = rate_limit(max_requests=120, window_seconds=60.0, scope="practice_session")
-_grade_rl = rate_limit(max_requests=300, window_seconds=60.0, scope="practice_grade")
-_index_rl = rate_limit(max_requests=90, window_seconds=60.0, scope="practice_index")
-# Guests (no account) get a generous daily grading budget per client; a person studying
-# hard answers a few hundred questions a day at most. Signed-in students are not capped
+# A whole class can share one address, so signed-in students are counted one by one and the
+# guest budgets leave room for 40 people on the same Wi-Fi.
+_session_rl = rate_limit_per_student(40, 240, window_seconds=60.0, scope="practice_session")
+_grade_rl = rate_limit_per_student(120, 600, window_seconds=60.0, scope="practice_grade")
+_index_rl = rate_limit_per_student(30, 200, window_seconds=60.0, scope="practice_index")
+# Guests (no account) share a daily grading budget per address: about 125 answers each for a
+# room of 40. Signed-in students are not capped
 # here (their per-minute limit above still applies).
-_guest_daily_grades = SlidingWindowRateLimiter(max_requests=500, window_seconds=24 * 60 * 60.0)
+_guest_daily_grades = SlidingWindowRateLimiter(max_requests=5000, window_seconds=24 * 60 * 60.0)
 _ALL_LIMITERS.append(_guest_daily_grades)
 
 
 @router.get(
     "/index",
     response_model=list[QuestionMetaItem],
-    dependencies=[Depends(_index_rl), Depends(read_only), Depends(platform_gate)],
+    dependencies=[Depends(read_only), Depends(_index_rl), Depends(platform_gate)],
 )
 def question_index(db: Session = Depends(get_db)) -> list[QuestionMetaItem]:
     """Content-free index (id/exam/section) of active questions. Drives the client's
@@ -75,7 +75,7 @@ def _public_question(q: Question) -> PracticePublicQuestion:
 @router.post(
     "/session",
     response_model=PracticeSessionResponse,
-    dependencies=[Depends(_session_rl), Depends(read_only), Depends(platform_gate)],
+    dependencies=[Depends(read_only), Depends(_session_rl), Depends(platform_gate)],
 )
 def create_practice_session(
     payload: PracticeSessionRequest,
@@ -167,7 +167,7 @@ def create_practice_session(
 @router.post(
     "/grade",
     response_model=PracticeGradeResponse,
-    dependencies=[Depends(_grade_rl), Depends(read_only), Depends(platform_gate)],
+    dependencies=[Depends(read_only), Depends(_grade_rl), Depends(platform_gate)],
 )
 def grade_practice_answer(
     payload: PracticeGradeRequest,
