@@ -19,6 +19,8 @@ import {
   NumberCard,
   OUTCOMES,
   Panel,
+  ROWS,
+  ShowAll,
   TooltipBox,
   useAnalytics,
   useMounted,
@@ -32,8 +34,6 @@ import {
   shortDate,
   type ChartPoint,
 } from "@/lib/adminAnalytics";
-
-const CONTENT_ROWS = 8;
 
 /** Is anyone using the site, how often, and which content. */
 export function AnalyticsView({ token }: { token: string }) {
@@ -64,7 +64,7 @@ function Usage({ data }: { data: AdminAnalytics }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <NumberCard
           title="Students who studied"
-          value={`${data.active_students} of ${data.registered_students}`}
+          value={`${data.active_students.toLocaleString("en")} of ${data.registered_students.toLocaleString("en")}`}
           note={comparedWithBefore(data.active_students, data.previous_active_students, days)}
         />
         <NumberCard
@@ -234,7 +234,7 @@ function Usage({ data }: { data: AdminAnalytics }) {
         ) : (
           <>
             <ul className="space-y-3">
-              {(allContent ? used : used.slice(0, CONTENT_ROWS)).map((c) => (
+              {(allContent ? used : used.slice(0, ROWS)).map((c) => (
                 <li
                   key={`${c.exam_code} ${c.section}`}
                   className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs"
@@ -249,15 +249,7 @@ function Usage({ data }: { data: AdminAnalytics }) {
                 </li>
               ))}
             </ul>
-            {used.length > CONTENT_ROWS && (
-              <button
-                type="button"
-                onClick={() => setAllContent(!allContent)}
-                className="mt-4 cursor-pointer text-xs font-semibold text-brand hover:underline"
-              >
-                {allContent ? "Show fewer" : `Show all ${used.length}`}
-              </button>
-            )}
+            <ShowAll total={used.length} open={allContent} onToggle={setAllContent} />
             {unused.length > 0 && (
               <p className="mt-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
                 Nobody practised: {unused.map((c) => `${c.exam_code} ${c.section}`).join(", ")}.

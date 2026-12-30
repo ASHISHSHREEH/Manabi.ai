@@ -21,6 +21,8 @@ import {
   NumberCard,
   Panel,
   Pill,
+  ROWS,
+  ShowAll,
   TooltipBox,
   useAnalytics,
   useMounted,
@@ -71,6 +73,7 @@ function accuracyNote(data: AdminLearningAnalytics): string {
 
 function Learning({ data, token }: { data: AdminLearningAnalytics; token: string }) {
   const [level, setLevel] = useState("ALL");
+  const [allSections, setAllSections] = useState(false);
   const days = data.window_days;
   const levels = LEVEL_ORDER.filter(
     (l) =>
@@ -81,7 +84,8 @@ function Learning({ data, token }: { data: AdminLearningAnalytics; token: string
   const inLevel = (row: { exam_code: string }) => shown === "ALL" || row.exam_code === shown;
 
   const weakest = data.sections.find((s) => s.enough_answers);
-  const worst = data.missed_questions[0];
+  // One student's mistake says nothing about the question itself.
+  const worst = data.missed_questions.find((q) => q.students_missed > 1);
   const sections = data.sections.filter(inLevel);
   const missed = data.missed_questions.filter(inLevel).slice(0, 10);
   const mocks = data.mocks_by_exam.filter(inLevel);
@@ -104,7 +108,7 @@ function Learning({ data, token }: { data: AdminLearningAnalytics; token: string
           note={
             worst
               ? `${worst.students_missed} of ${plural(worst.students_tried, "student")} got it wrong`
-              : "Nobody has missed a question"
+              : "No question was missed by 2 students yet"
           }
         />
         <NumberCard
@@ -144,7 +148,7 @@ function Learning({ data, token }: { data: AdminLearningAnalytics; token: string
             <Empty>No answers in the last {days} days.</Empty>
           ) : (
             <ul className="space-y-3">
-              {sections.map((s) => (
+              {(allSections ? sections : sections.slice(0, ROWS)).map((s) => (
                 <li key={`${s.exam_code} ${s.section}`} className="flex items-center gap-3 text-xs">
                   <span className="w-28 shrink-0 font-semibold text-slate-700">
                     {s.exam_code} {s.section}
@@ -163,6 +167,7 @@ function Learning({ data, token }: { data: AdminLearningAnalytics; token: string
               ))}
             </ul>
           )}
+          <ShowAll total={sections.length} open={allSections} onToggle={setAllSections} />
         </Panel>
 
         <Panel
@@ -357,7 +362,7 @@ function QuestionDetail({ detail }: { detail: MissedQuestionDetail }) {
       {detail.doubt_key && (
         <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
           <TriangleAlert className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
-          More students chose a wrong answer than the right one. Check that the answer key is correct.
+          A wrong answer was chosen more often than the right one. Check that the answer key is correct.
         </p>
       )}
       <p className="whitespace-pre-line text-slate-900">{detail.prompt}</p>
