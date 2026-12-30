@@ -27,6 +27,7 @@ from app.schemas import (
     StudentMockAttemptItem,
 )
 from app.services.day_window import recent_dates
+from app.services.mock_blanks import MockBlanks, really_answered
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -54,33 +55,37 @@ def build_student_activity(db: Session, user_id: str, days: int = 30) -> Student
         select(StudentDailyActivity).where(StudentDailyActivity.user_id == user.id)
     ).all()
     act_by_day = {d: [0, 0] for d in window_dates}  # [answered, correct]
+    blanks = MockBlanks(db, [user.id])
     total_answered = 0
+    total_blank = 0
     total_correct = 0
     for a in acts:
         if a.date_key in window_set:
-            act_by_day[a.date_key][0] += a.answered
+            answered = really_answered(a.answered, a.correct, blanks.on_day(user.id, a.date_key))
+            act_by_day[a.date_key][0] += answered
             act_by_day[a.date_key][1] += a.correct
-            total_answered += a.answered
+            total_answered += answered
+            total_blank += a.answered - answered
             total_correct += a.correct
     accuracy_pct = round(total_correct / total_answered * 100, 1) if total_answered > 0 else 0.0
 
     # --- Per-section progress (this student), most attempts first ---
-    sections = sorted(
-        (
+    sections = []
+    for lp in db.scalars(select(LearningProgress).where(LearningProgress.user_id == user.id)).all():
+        blank = blanks.in_section(user.id, lp.exam_code, lp.section)
+        answered = really_answered(lp.attempts_count, lp.correct_count, blank)
+        if answered == 0:
+            continue  # only ever left empty
+        sections.append(
             StudentActivitySection(
                 exam_code=lp.exam_code,
                 section=lp.section,
-                attempts=lp.attempts_count,
+                attempts=answered,
                 correct=lp.correct_count,
-                accuracy_pct=lp.accuracy_pct,
+                accuracy_pct=round(lp.correct_count / answered * 100, 1),
             )
-            for lp in db.scalars(
-                select(LearningProgress).where(LearningProgress.user_id == user.id)
-            ).all()
-        ),
-        key=lambda s: s.attempts,
-        reverse=True,
-    )
+        )
+    sections.sort(key=lambda s: s.attempts, reverse=True)
 
     # --- Recent mock attempts (newest first, capped), score fields from ExamResult ---
     attempts = db.scalars(
@@ -116,6 +121,7 @@ def build_student_activity(db: Session, user_id: str, days: int = 30) -> Student
         window_days=days,
         total_answered=total_answered,
         total_correct=total_correct,
+        total_blank=total_blank,
         accuracy_pct=accuracy_pct,
         activity_by_day=[
             StudentActivityDay(date=d, answered=act_by_day[d][0], correct=act_by_day[d][1])

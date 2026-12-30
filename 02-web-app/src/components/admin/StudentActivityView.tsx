@@ -91,7 +91,7 @@ function StudentDetail({
         {
           title: `Answered (${data.window_days}d)`,
           value: data.total_answered,
-          badge: "Study volume",
+          badge: data.total_blank > 0 ? `${data.total_blank} more left empty in mocks` : "Study volume",
           icon: ClipboardList,
         },
         {

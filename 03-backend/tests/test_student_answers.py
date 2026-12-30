@@ -58,7 +58,7 @@ def test_practice_shows_the_wrong_choice_and_groups(env):  # noqa: F811
     _answer(client, students["ben"], q1, options[q1][1][0])
 
     page = _page(client, admin, ids["aya"])
-    assert page["counts"] == {"all": 4, "wrong": 3, "still_wrong": 2}
+    assert page["counts"] == {"all": 4, "wrong": 3, "still_wrong": 2, "blank": 0}
     assert [a["question_id"] for a in page["answers"]] == [q4, q3, q2, q1]  # newest first
     by = {a["question_id"]: a for a in page["answers"]}
     assert {a["student_id"] for a in page["answers"]} == {ids["aya"]}  # never Ben's
@@ -127,6 +127,11 @@ def test_mock_answers_and_blanks(env):  # noqa: F811
     assert by[right]["wrong_choice"] == "none"
     assert (by[wrong]["wrong_choice"], by[wrong]["wrong_option_id"]) == ("chosen", key(wrong, False))
     assert by[blank]["wrong_choice"] == "blank"
+    page = _page(client, admin, ids["mia"], group="blank")
+    assert page["counts"] == {"all": 3, "wrong": 1, "still_wrong": 1, "blank": 1}
+    assert [a["question_id"] for a in page["answers"]] == [blank]
+    recent = client.get("/api/v1/admin/recent-answers", headers=admin).json()
+    assert blank not in {a["question_id"] for a in recent}
 
     # A later practice mistake without a saved choice must not still say "left blank".
     _answer(client, students["mia"], blank)
@@ -174,4 +179,28 @@ def test_students_cannot_read_any_of_it(env):  # noqa: F811
         assert client.get(f"/api/v1/admin/{path}").status_code == 401, path
     assert client.get("/api/v1/admin/users/nobody/answers", headers=admin).status_code == 404
     # A new student has an empty page, not an error.
-    assert _page(client, admin, ids["sam"])["counts"] == {"all": 0, "wrong": 0, "still_wrong": 0}
+    assert _page(client, admin, ids["sam"])["counts"] == {"all": 0, "wrong": 0, "still_wrong": 0, "blank": 0}
+
+
+def test_empty_mock_questions_are_not_wrong_answers(env):  # noqa: F811
+    client, Session, students, ids, options, admin = _setup(env, "kei")
+    with Session() as db:
+        right = {q.id: next(o.id for o in q.options if o.is_correct) for q in db.scalars(select(Question))}
+    # 5 right in a mock, 5 never reached.
+    _mock(client, students["kei"], lambda i, q: right[q["question_id"]] if i < 5 else None, count=10)
+    q1 = list(options)[0]
+    _answer(client, students["kei"], q1, options[q1][1][0])  # one wrong answer in practice
+
+    row = client.get("/api/v1/admin/students", headers=admin).json()["students"][0]
+    assert (row["answered_7d"], row["accuracy_7d"]) == (6, 83.3)
+    assert (row["weakest_section"], row["weakest_accuracy_pct"]) == ("grammar", 100.0)
+    a = client.get(f"/api/v1/admin/users/{ids['kei']}/activity", headers=admin).json()
+    assert (a["total_answered"], a["total_correct"], a["total_blank"], a["accuracy_pct"]) == (6, 5, 5, 83.3)
+    assert sum(d["answered"] for d in a["activity_by_day"]) == 6
+    assert {(s["exam_code"], s["attempts"], s["accuracy_pct"]) for s in a["sections"]} == {("JFT", 5, 100.0), ("N2", 1, 0.0)}
+
+    # A mock handed in empty is not studying badly: no answers at all.
+    _mock(client, students["kei"], lambda i, q: None, count=10)
+    a = client.get(f"/api/v1/admin/users/{ids['kei']}/activity", headers=admin).json()
+    assert (a["total_answered"], a["total_blank"]) == (6, 15)
+    assert _page(client, admin, ids["kei"])["counts"]["still_wrong"] == 1

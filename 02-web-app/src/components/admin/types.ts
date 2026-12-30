@@ -232,6 +232,8 @@ export interface StudentActivity {
   window_days: number;
   total_answered: number;
   total_correct: number;
+  /** Left empty in mocks; not counted as answers. */
+  total_blank: number;
   accuracy_pct: number;
   activity_by_day: StudentActivityDay[];
   sections: StudentActivitySection[];
@@ -416,7 +418,7 @@ export interface AdminStudentPage {
   students: AdminStudentRow[];
 }
 
-export type AnswerGroup = "all" | "wrong" | "still_wrong";
+export type AnswerGroup = "all" | "wrong" | "still_wrong" | "blank";
 
 /** One question a student answered, with their newest result. */
 export interface AdminStudentAnswer {
