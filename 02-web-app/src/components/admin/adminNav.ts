@@ -1,9 +1,9 @@
 import {
-  Activity,
   BarChart3,
   BookOpenCheck,
   ClipboardList,
   FileText,
+  GraduationCap,
   HeartPulse,
   History,
   Languages,
@@ -45,7 +45,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     group: "Every day",
     items: [
       { key: "overview", label: "Overview", icon: LayoutDashboard },
-      { key: "student-activity", label: "Student Activity", icon: Activity },
+      { key: "student-activity", label: "Students", icon: GraduationCap },
       { key: "support", label: "Student Support", icon: LifeBuoy },
       { key: "announcements", label: "Announcements", icon: Megaphone },
       { key: "users", label: "Users & Accounts", icon: Users },

@@ -14,7 +14,7 @@ interface AdminCommandPaletteProps {
   onLogout: () => void;
   /** Roster used for the student quick-search (only surfaced once the admin types). */
   users: AdminUser[];
-  /** Jump to Student Activity focused on the chosen account. */
+  /** Open the Students screen on the chosen account. */
   onViewStudent: (userId: string) => void;
 }
 

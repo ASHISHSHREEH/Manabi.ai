@@ -6,10 +6,12 @@ days, so an open one says nothing about whether the student is there.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import Session, defer, selectinload
 
 from app.config import DEFAULT_USER_ID
 from app.models import (
@@ -20,14 +22,24 @@ from app.models import (
     User,
     UserSession,
 )
-from app.schemas import AdminStudentRow, StudentMockAttemptItem
+from app.schemas import (
+    AdminStudentCounts,
+    AdminStudentPage,
+    AdminStudentRow,
+    StudentMockAttemptItem,
+)
 
 # Seen doing something this recently counts as "active now".
 ACTIVE_NOW = timedelta(minutes=15)
+# Studied this recently counts as "today". A plain 24 hours, because students live in
+# different time zones and have no shared midnight.
+STUDIED_TODAY = timedelta(hours=24)
 # No studying for this many days flags the student as quiet.
 QUIET_AFTER = timedelta(days=3)
 # Fewer answers than this in a section is too little to call it a weakness.
 MIN_ANSWERS_FOR_WEAKEST = 5
+
+StudentGroup = Literal["all", "quiet", "active_now", "studied_today"]
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -89,20 +101,95 @@ def _weakest(level: str | None, rows: list[LearningProgress]) -> LearningProgres
     return min(enough, key=lambda lp: lp.accuracy_pct, default=None)
 
 
-def build_student_roster(db: Session) -> list[AdminStudentRow]:
-    """Active student accounts: quiet ones first (longest silence on top), then the rest."""
+@dataclass
+class _Student:
+    user: User
+    studied: datetime | None
+    active: datetime | None
+    now: datetime
+
+    @property
+    def is_quiet(self) -> bool:
+        """A deactivated account cannot study, so it is never a student to chase."""
+        since = self.studied or _as_utc(self.user.created_at)
+        return self.user.is_active and self.now - since >= QUIET_AFTER
+
+    def is_in(self, group: StudentGroup) -> bool:
+        if group == "quiet":
+            return self.is_quiet
+        if group == "active_now":
+            return self.active is not None and self.now - self.active <= ACTIVE_NOW
+        if group == "studied_today":
+            return self.studied is not None and self.now - self.studied <= STUDIED_TODAY
+        return True
+
+
+def _all_students(db: Session) -> list[_Student]:
     now = datetime.now(timezone.utc)
-    students = db.scalars(
-        select(User).where(
-            User.role == "student", User.is_active.is_(True), User.id != DEFAULT_USER_ID
-        )
-    ).all()
     studied = last_studied(db)
     active = last_active(db, studied)
+    return [
+        _Student(user=u, studied=studied.get(u.id), active=active.get(u.id), now=now)
+        for u in db.scalars(
+            select(User).where(User.role == "student", User.id != DEFAULT_USER_ID)
+        ).all()
+    ]
 
+
+def _count(students: list[_Student]) -> AdminStudentCounts:
+    return AdminStudentCounts(
+        **{g: sum(s.is_in(g) for s in students) for g in AdminStudentCounts.model_fields}
+    )
+
+
+def count_students(db: Session) -> AdminStudentCounts:
+    return _count(_all_students(db))
+
+
+def build_student_page(
+    db: Session, *, q: str = "", group: StudentGroup = "all", limit: int = 25, offset: int = 0
+) -> AdminStudentPage:
+    """One page of students. Everyone: quiet ones first (longest silence on top), then the
+    rest, deactivated accounts last. Active now / studied today: the newest first."""
+    students = _all_students(db)
+    counts = _count(students)
+    needle = q.strip().casefold()
+    found = [
+        s
+        for s in students
+        if s.is_in(group)
+        and (needle in s.user.email.casefold() or needle in s.user.display_name.casefold())
+    ]
+    if group == "active_now":
+        found.sort(key=lambda s: (s.active, s.user.id), reverse=True)
+    elif group == "studied_today":
+        found.sort(key=lambda s: (s.studied, s.user.id), reverse=True)
+    else:
+        found.sort(
+            key=lambda s: (
+                not s.user.is_active,
+                not s.is_quiet,
+                s.studied or _as_utc(s.user.created_at),
+                s.user.id,
+            )
+        )
+    return AdminStudentPage(
+        counts=counts,
+        total=len(found),
+        limit=limit,
+        offset=offset,
+        students=_rows(db, found[offset : offset + limit]),
+    )
+
+
+def _rows(db: Session, students: list[_Student]) -> list[AdminStudentRow]:
+    """Study details, read only for the students on this page."""
+    if not students:
+        return []
+    ids = [s.user.id for s in students]
     # Days are the student's own calendar days, so in Japan or Nepal "today" can already be
     # tomorrow in UTC. No upper bound, or this morning's work would be missing.
-    since = (now.date() - timedelta(days=6)).isoformat()
+    since = (students[0].now.date() - timedelta(days=6)).isoformat()
     week = {
         user_id: (answered, correct)
         for user_id, answered, correct in db.execute(
@@ -111,45 +198,47 @@ def build_student_roster(db: Session) -> list[AdminStudentRow]:
                 func.sum(StudentDailyActivity.answered),
                 func.sum(StudentDailyActivity.correct),
             )
-            .where(StudentDailyActivity.date_key >= since)
+            .where(StudentDailyActivity.date_key >= since, StudentDailyActivity.user_id.in_(ids))
             .group_by(StudentDailyActivity.user_id)
         ).all()
     }
     progress: dict[str, list[LearningProgress]] = {}
-    for lp in db.scalars(select(LearningProgress)).all():
+    for lp in db.scalars(select(LearningProgress).where(LearningProgress.user_id.in_(ids))).all():
         progress.setdefault(lp.user_id, []).append(lp)
     newest_mock: dict[str, ExamAttempt] = {}
     for at in db.scalars(
         select(ExamAttempt)
-        .options(selectinload(ExamAttempt.result))
-        .where(ExamAttempt.status != "abandoned")
+        .options(selectinload(ExamAttempt.result), defer(ExamAttempt.question_snapshot_json))
+        .where(ExamAttempt.status != "abandoned", ExamAttempt.user_id.in_(ids))
         .order_by(ExamAttempt.started_at.desc())
     ).all():
         newest_mock.setdefault(at.user_id, at)
 
     rows: list[AdminStudentRow] = []
-    for u in students:
+    for s in students:
+        u = s.user
         answered, correct = week.get(u.id, (0, 0))
         level = _level(u, progress.get(u.id, []))
         weakest = _weakest(level, progress.get(u.id, []))
         mock = newest_mock.get(u.id)
         result = mock.result if mock else None
-        when = studied.get(u.id)
         rows.append(
             AdminStudentRow(
                 id=u.id,
                 email=u.email,
                 display_name=u.display_name,
+                is_active=u.is_active,
                 level=level,
                 created_at=u.created_at,
-                last_active_at=active.get(u.id),
-                last_studied_at=when,
-                is_quiet=now - (when or _as_utc(u.created_at)) >= QUIET_AFTER,
+                last_active_at=s.active,
+                last_studied_at=s.studied,
+                is_quiet=s.is_quiet,
                 answered_7d=answered,
                 accuracy_7d=round(correct / answered * 100, 1) if answered else None,
                 weakest_section=weakest.section if weakest else None,
                 weakest_accuracy_pct=weakest.accuracy_pct if weakest else None,
                 last_mock=StudentMockAttemptItem(
+                    id=mock.id,
                     exam_code=mock.exam_code,
                     mode=mock.mode,
                     status=mock.status,
@@ -164,5 +253,4 @@ def build_student_roster(db: Session) -> list[AdminStudentRow]:
                 else None,
             )
         )
-    rows.sort(key=lambda r: (not r.is_quiet, _as_utc(r.last_studied_at or r.created_at)))
     return rows

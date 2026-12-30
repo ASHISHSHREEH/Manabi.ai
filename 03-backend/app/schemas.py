@@ -427,11 +427,15 @@ class AdminOverviewExamCount(BaseModel):
 
 class AdminOverview(BaseModel):
     """Real platform summary for the admin Overview. Every number is derived from the
-    live tables — nothing is fabricated. `active_now` counts accounts that signed
-    in, answered or used a mock in the last 15 minutes (same as the Users view)."""
+    live tables — nothing is fabricated. `active_now` counts students who
+    signed in, answered or used a mock in the last 15 minutes (same as the student list)."""
     total_students: int
     total_admins: int
     active_now: int
+    # Students who answered or used a mock in the last 24 hours.
+    studied_today: int
+    # Active accounts that have not studied for 3 days or more.
+    quiet_students: int
     total_questions: int
     total_exams: int
     attempts_total: int
@@ -692,6 +696,7 @@ class StudentActivitySection(BaseModel):
 
 
 class StudentMockAttemptItem(BaseModel):
+    id: str
     exam_code: str
     mode: str
     status: str
@@ -708,6 +713,7 @@ class AdminStudentRow(BaseModel):
     id: str
     email: str
     display_name: str
+    is_active: bool = True
     # Chosen level, or else the one they have answered most. Null before any answer.
     level: str | None = None
     created_at: datetime
@@ -720,6 +726,62 @@ class AdminStudentRow(BaseModel):
     weakest_section: str | None = None
     weakest_accuracy_pct: float | None = None
     last_mock: StudentMockAttemptItem | None = None
+
+
+class AdminStudentCounts(BaseModel):
+    """How many students are in each group of the admin list. Counted by the same rules as
+    the list itself, so a number on the Overview always matches what it opens."""
+    all: int
+    quiet: int
+    active_now: int
+    studied_today: int
+
+
+class AdminStudentPage(BaseModel):
+    counts: AdminStudentCounts
+    # Students matching the chosen group and search, across all pages.
+    total: int
+    limit: int
+    offset: int
+    students: list[AdminStudentRow]
+
+
+class AdminStudentAnswerItem(BaseModel):
+    """One question a student has answered, with their newest result. Practice and mock
+    answers to the same question are counted together."""
+    student_id: str
+    student_name: str
+    question_id: str
+    exam_code: str
+    section: str
+    prompt: str
+    explanation: str
+    audio_url: str | None = None
+    options: list[GradedOptionReview]
+    times_seen: int
+    times_correct: int
+    last_correct: bool
+    last_answered_at: datetime
+    # The newest wrong choice. "none": never wrong. "blank": left empty in a mock.
+    # "unknown": practice did not save the choice before 2026-12-31, or it was removed.
+    wrong_choice: Literal["none", "chosen", "blank", "unknown"]
+    wrong_option_id: str | None = None
+
+
+class AdminStudentAnswerCounts(BaseModel):
+    all: int
+    # Got it wrong at least once.
+    wrong: int
+    # Got it wrong the last time they saw it.
+    still_wrong: int
+
+
+class AdminStudentAnswerPage(BaseModel):
+    counts: AdminStudentAnswerCounts
+    total: int
+    limit: int
+    offset: int
+    answers: list[AdminStudentAnswerItem]
 
 
 class StudentActivityResponse(BaseModel):
