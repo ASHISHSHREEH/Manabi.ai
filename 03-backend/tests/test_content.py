@@ -153,7 +153,8 @@ def test_announcement_window_and_publish_gate_visibility(env):
         },
     )
 
-    public = client.get("/api/v1/content/announcements")
+    student = _student_header(client)
+    public = client.get("/api/v1/content/announcements", headers=student)
     assert public.status_code == 200, public.text
     titles = [a["title"] for a in public.json()]
     assert titles == ["Live now"]
@@ -161,6 +162,24 @@ def test_announcement_window_and_publish_gate_visibility(env):
     assert set(public.json()[0].keys()) == {
         "id", "title", "body", "level", "starts_at", "updated_at"
     }
+
+
+def test_guests_cannot_read_announcements(env):
+    client, Session = env
+    client.post(
+        "/api/v1/admin/announcements",
+        headers=_admin_header(client, Session),
+        json={"title": "Students only", "body": "Secret", "is_published": True},
+    )
+    client.cookies.clear()  # signing in left a session cookie behind
+
+    guest = client.get("/api/v1/content/announcements")
+    assert guest.status_code == 401
+    assert "Students only" not in guest.text
+    stale = client.get(
+        "/api/v1/content/announcements", headers={"Authorization": "Bearer not-a-token"}
+    )
+    assert stale.status_code == 401
 
 
 def test_announcement_rejects_inverted_window(env):
