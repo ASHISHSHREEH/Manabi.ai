@@ -6,7 +6,7 @@
 
 /*
  * Manabi Prep design tokens.
- * Navy chrome (nav/header) + indigo-blue accent on a light slate canvas.
+ * Pale indigo student header, navy admin chrome + indigo-blue accent on a light slate canvas.
  * Use these utilities (bg-nav, text-brand, …) instead of hard-coded hexes so the
  * palette stays consistent across every page.
  */

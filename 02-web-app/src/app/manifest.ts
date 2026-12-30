@@ -11,8 +11,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Study JFT-Basic and JLPT (N3–N1) with mock exams, a mistake bank, and progress tracking.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0e1a38",
-    theme_color: "#0e1a38",
+    background_color: "#eef2ff",
+    theme_color: "#eef2ff",
     icons: [
       {
         src: "/icon.svg",

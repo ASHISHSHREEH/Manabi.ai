@@ -67,17 +67,17 @@ export function TopNav({
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-nav-border bg-nav pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-30 border-b border-indigo-100 bg-brand-soft pt-[env(safe-area-inset-top)]">
       <div className="mx-auto flex h-[54px] max-w-5xl items-center justify-between gap-2 px-4 md:gap-5 md:px-6">
         <button
           type="button"
           onClick={() => onSelectView("hub")}
           className="flex shrink-0 cursor-pointer items-center gap-2.5 text-left"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-bright text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand text-white">
             <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-[15px] font-semibold tracking-tight text-white">
+          <span className="text-[15px] font-semibold tracking-tight text-slate-900">
             Manabi Prep
           </span>
         </button>
@@ -93,8 +93,8 @@ export function TopNav({
                 onClick={() => handleNavClick(item.key)}
                 className={`cursor-pointer rounded-full px-3.5 py-2 text-sm font-semibold transition-colors ${
                   active
-                    ? "bg-white/10 text-white"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
+                    ? "bg-white text-brand-strong"
+                    : "text-slate-600 hover:bg-white/60 hover:text-slate-900"
                 }`}
               >
                 {t(item.labelKey)}
@@ -111,7 +111,7 @@ export function TopNav({
           {isAuthenticated ? (
             <>
               <span
-                className="hidden items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-[13px] font-semibold text-amber-300 sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1.5 text-[13px] font-semibold text-amber-800 sm:inline-flex"
                 title={`${streakDays} day streak`}
               >
                 <Flame className="h-3.5 w-3.5" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function TopNav({
                 onClick={onExportBackup}
                 aria-label={t("action.export")}
                 title={t("action.exportTitle")}
-                className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 transition-colors hover:border-white/25 hover:bg-white/10 hover:text-white md:flex"
+                className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900 md:flex"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -133,7 +133,7 @@ export function TopNav({
                 onClick={onOpenProfile}
                 aria-label={t("action.profile")}
                 title={`${profileName} · Student Account`}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand-bright text-sm font-semibold text-white transition-colors hover:bg-brand-strong"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand text-sm font-semibold text-white transition-colors hover:bg-brand-strong"
               >
                 {initial}
               </button>
@@ -142,7 +142,7 @@ export function TopNav({
                 type="button"
                 onClick={onLogout}
                 title="Log out"
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-2.5 text-xs font-semibold text-slate-200 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
               >
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                 <span className="hidden sm:inline">Log Out</span>
@@ -150,13 +150,13 @@ export function TopNav({
             </>
           ) : (
             <>
-              <span className="hidden rounded-full border border-white/15 bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-300 sm:inline-flex">
+              <span className="hidden rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 sm:inline-flex">
                 Guest
               </span>
               <button
                 type="button"
                 onClick={() => onOpenAuth("login")}
-                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3 text-xs font-semibold text-white transition-colors hover:bg-white/15"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
               >
                 <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Log In</span>
@@ -164,7 +164,7 @@ export function TopNav({
               <button
                 type="button"
                 onClick={() => onOpenAuth("signup")}
-                className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-bright sm:inline-flex"
+                className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-semibold text-white transition-colors hover:bg-brand-strong sm:inline-flex"
               >
                 <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Sign Up</span>
@@ -205,7 +205,7 @@ export function MobileBottomNav({
     <nav
       aria-label="Mobile Main"
       style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
-      className="sticky bottom-0 z-30 mt-auto grid h-16 border-t border-nav-border bg-nav pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="sticky bottom-0 z-30 mt-auto grid h-16 border-t border-indigo-100 bg-brand-soft pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {items.map((item) => {
         const active = activeView === item.key;
@@ -216,12 +216,12 @@ export function MobileBottomNav({
             aria-current={active ? "page" : undefined}
             onClick={() => handleNavClick(item.key)}
             className={`flex cursor-pointer flex-col items-center justify-center gap-1 text-xs font-semibold transition-colors ${
-              active ? "text-white" : "text-slate-400"
+              active ? "text-brand-strong" : "text-slate-600"
             }`}
           >
             <span
               className={`h-1 w-5 rounded-full ${
-                active ? "bg-brand-bright" : "bg-transparent"
+                active ? "bg-brand" : "bg-transparent"
               }`}
             />
             <span>{t(item.mobileLabelKey ?? item.labelKey)}</span>
