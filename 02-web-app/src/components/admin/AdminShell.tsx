@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { LogOut, Menu, Search } from "lucide-react";
 import { ADMIN_NAV } from "@/components/admin/adminNav";
+import { AdminBell } from "@/components/admin/AdminBell";
 import { AdminCommandPalette } from "@/components/admin/AdminCommandPalette";
 import type { AdminIdentity, AdminUser } from "@/components/admin/types";
 
@@ -25,6 +26,9 @@ interface AdminShellProps {
   onLogout: () => void;
   users: AdminUser[];
   onViewStudent: (userId: string) => void;
+  token: string;
+  /** Changes when announcements were edited here, so the bell looks again at once. */
+  bellVersion: number;
   children: ReactNode;
 }
 
@@ -39,6 +43,8 @@ export function AdminShell({
   onLogout,
   users,
   onViewStudent,
+  token,
+  bellVersion,
   children,
 }: AdminShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -80,7 +86,7 @@ export function AdminShell({
 
       <div className="md:pl-[261px]">
         {/* Top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm md:px-6">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 md:px-6">
           <div className="flex items-center gap-2.5">
             <button
               type="button"
@@ -108,6 +114,7 @@ export function AdminShell({
                 ⌘K
               </kbd>
             </button>
+            <AdminBell key={bellVersion} token={token} />
             <div className="hidden text-right leading-tight sm:block">
               <p className="text-xs font-semibold text-slate-900">{identity.display_name}</p>
               <p className="text-[11px] text-slate-500">{identity.email}</p>

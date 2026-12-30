@@ -96,3 +96,11 @@ body {
     animation: none;
   }
 }
+
+/* An announcement in a colour the admin chose (see AnnouncementBanner). The thin edge keeps
+   very light colours visible on white. */
+.tone-custom .astryx-banner {
+  background-color: var(--tone-bg);
+  color: var(--tone-ink);
+  box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.14);
+}

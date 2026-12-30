@@ -2,9 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
-import { Banner } from "@astryxdesign/core/Banner";
-import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { AnnouncementBanner } from "@/components/layout/AnnouncementBanner";
+import { customTone } from "@/lib/announcementTone";
 import type { PublicAnnouncement } from "@/lib/contentApi";
 import { useI18n } from "@/lib/i18n";
 import { notificationKey } from "@/lib/notifications";
@@ -43,6 +42,12 @@ export function NotificationPanel({ items, fresh, onClose }: NotificationPanelPr
     return d.toDateString() === new Date().toDateString()
       ? d.toLocaleTimeString(locale, { hour: "numeric", minute: "2-digit" })
       : d.toLocaleDateString(locale, { month: "short", day: "numeric" });
+  }
+
+  /** Text before the date: a tone's name, since colour alone says nothing to some readers. */
+  function toneOf(n: PublicAnnouncement): string {
+    const tone = customTone(n);
+    return tone ? `${tone.name} · ` : "";
   }
 
   return (
@@ -88,51 +93,49 @@ export function NotificationPanel({ items, fresh, onClose }: NotificationPanelPr
         </div>
 
         <div className="mt-3 min-h-0 overflow-y-auto">
-          <Theme theme={neutralTheme} mode="light">
-            {opened ? (
-              <Banner
-                status={opened.level}
-                title={<span className="break-words">{opened.title}</span>}
-                description={dateOf(opened)}
-                collapsible={false}
-              >
-                {opened.body ? (
-                  <p className="m-0 whitespace-pre-line break-words text-sm leading-relaxed text-slate-800">
-                    {opened.body}
-                  </p>
-                ) : null}
-              </Banner>
-            ) : items.length === 0 ? (
-              <p className="m-0 py-8 text-center text-sm text-slate-500">{t("notif.empty")}</p>
-            ) : (
-              <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                {items.map((n) => (
-                  <li key={n.id} className="relative">
-                    <Banner
-                      status={n.level}
-                      title={<span className="line-clamp-1 break-all">{n.title}</span>}
-                      description={
-                        <span className="line-clamp-1 break-all">
-                          {fresh.includes(notificationKey(n)) && (
-                            <strong className="font-semibold capitalize">{t("notif.new")} · </strong>
-                          )}
-                          {dateOf(n)}
-                          {n.body && ` · ${n.body}`}
-                        </span>
-                      }
-                    />
-                    {/* Covers the banner, which cannot be a button itself. */}
-                    <button
-                      type="button"
-                      onClick={() => setOpenedId(n.id)}
-                      aria-label={n.title}
-                      className="absolute inset-0 cursor-pointer rounded-xl transition-colors hover:bg-slate-900/5"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Theme>
+          {opened ? (
+            <AnnouncementBanner
+              tone={opened}
+              title={<span className="break-words">{opened.title}</span>}
+              description={<span className="break-words">{`${toneOf(opened)}${dateOf(opened)}`}</span>}
+            >
+              {opened.body ? (
+                <p className="m-0 whitespace-pre-line break-words text-sm leading-relaxed text-slate-800">
+                  {opened.body}
+                </p>
+              ) : null}
+            </AnnouncementBanner>
+          ) : items.length === 0 ? (
+            <p className="m-0 py-8 text-center text-sm text-slate-500">{t("notif.empty")}</p>
+          ) : (
+            <ul className="m-0 flex list-none flex-col gap-2 p-0">
+              {items.map((n) => (
+                <li key={n.id} className="relative">
+                  <AnnouncementBanner
+                    tone={n}
+                    title={<span className="line-clamp-1 break-all">{n.title}</span>}
+                    description={
+                      <span className="line-clamp-1 break-all">
+                        {fresh.includes(notificationKey(n)) && (
+                          <strong className="font-semibold capitalize">{t("notif.new")} · </strong>
+                        )}
+                        {toneOf(n)}
+                        {dateOf(n)}
+                        {n.body && ` · ${n.body}`}
+                      </span>
+                    }
+                  />
+                  {/* Covers the banner, which cannot be a button itself. */}
+                  <button
+                    type="button"
+                    onClick={() => setOpenedId(n.id)}
+                    aria-label={n.title}
+                    className="absolute inset-0 cursor-pointer rounded-xl transition-colors hover:bg-slate-900/5"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </>

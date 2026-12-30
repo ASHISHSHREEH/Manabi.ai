@@ -8,6 +8,9 @@ export interface PublicAnnouncement {
   title: string;
   body: string;
   level: "info" | "warning" | "success";
+  /** Set together when an admin made their own tone; shown instead of `level`. */
+  tone_name?: string | null;
+  tone_color?: string | null;
   starts_at: string | null;
   updated_at?: string | null;
 }

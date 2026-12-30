@@ -160,7 +160,7 @@ def test_announcement_window_and_publish_gate_visibility(env):
     assert titles == ["Live now"]
     # Public shape is answer-free: no draft/window/author fields leak.
     assert set(public.json()[0].keys()) == {
-        "id", "title", "body", "level", "starts_at", "updated_at"
+        "id", "title", "body", "level", "tone_name", "tone_color", "starts_at", "updated_at"
     }
 
 

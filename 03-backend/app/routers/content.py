@@ -27,8 +27,9 @@ router = APIRouter(prefix="/api/v1/content", tags=["content"])
     dependencies=[Depends(read_only), Depends(platform_gate), Depends(get_current_user)],
 )
 def active_announcements(db: Session = Depends(get_db)) -> list[PublicAnnouncement]:
-    """Published announcements whose optional time window is currently open, newest first."""
-    return [PublicAnnouncement.model_validate(a) for a in list_active(db)]
+    """Published announcements for students whose optional time window is currently open,
+    newest first. Admin-only ones are never in it, whoever asks."""
+    return [PublicAnnouncement.model_validate(a) for a in list_active(db, reader="students")]
 
 
 @router.get("/config", response_model=PublicConfig)

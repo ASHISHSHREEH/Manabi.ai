@@ -48,6 +48,7 @@ from app.schemas import (
     GrantAdminResponse,
     MissedQuestionDetail,
     PageContentItem,
+    PublicAnnouncement,
     PlatformFlagItem,
     PlatformFlagsResponse,
     PlatformSettingsResponse,
@@ -79,6 +80,7 @@ from app.services.mock_admin import build_mock_overview
 from app.services.announcements import (
     create_announcement,
     delete_announcement,
+    list_active,
     list_announcements,
     set_published,
     update_announcement,
@@ -595,6 +597,12 @@ def list_activity_logs(
 def announcements_list(db: Session = Depends(get_db)) -> list[AnnouncementItem]:
     """Every announcement, drafts included, newest first (admin view)."""
     return [AnnouncementItem.model_validate(a) for a in list_announcements(db)]
+
+
+@router.get("/notifications", response_model=list[PublicAnnouncement])
+def admin_notifications(db: Session = Depends(get_db)) -> list[PublicAnnouncement]:
+    """What the bell in the admin console shows: live announcements for admins or everyone."""
+    return [PublicAnnouncement.model_validate(a) for a in list_active(db, reader="admins")]
 
 
 @router.post("/announcements", response_model=AnnouncementItem)

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useState } from "react";
 import {
   Eye,
@@ -12,17 +13,50 @@ import {
 } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
 import type { AdminAnnouncement } from "@/components/admin/types";
+import {
+  HEX_COLOR,
+  customTone,
+  inkOn,
+  sameTone,
+  usedTones,
+  type CustomTone,
+} from "@/lib/announcementTone";
+
+// The preview brings in Astryx, so it only loads with the form.
+const AnnouncementBanner = dynamic(
+  () => import("@/components/layout/AnnouncementBanner").then((m) => m.AnnouncementBanner),
+  { ssr: false },
+);
 
 interface AnnouncementsViewProps {
   token: string;
+  /** Called after every saved change. */
+  onChanged: () => void;
 }
 
-type Level = "info" | "warning" | "success";
+type Level = AdminAnnouncement["level"];
+type Audience = AdminAnnouncement["audience"];
+
+const LEVELS: { value: Level; label: string }[] = [
+  { value: "info", label: "Info" },
+  { value: "warning", label: "Warning" },
+  { value: "success", label: "Success" },
+];
+
+const AUDIENCES: { value: Audience; label: string; who: string }[] = [
+  { value: "students", label: "Students", who: "students" },
+  { value: "admins", label: "Admins only", who: "admins" },
+  { value: "everyone", label: "Students and admins", who: "students and admins" },
+];
+
+const NEW_TONE: CustomTone = { name: "", color: "#7c3aed" };
 
 interface Draft {
   title: string;
   body: string;
   level: Level;
+  custom: CustomTone | null; // replaces level when set
+  audience: Audience;
   is_published: boolean;
   starts_at: string; // datetime-local value ("" = none)
   ends_at: string;
@@ -32,6 +66,8 @@ const EMPTY_DRAFT: Draft = {
   title: "",
   body: "",
   level: "info",
+  custom: null,
+  audience: "students",
   is_published: false,
   starts_at: "",
   ends_at: "",
@@ -76,19 +112,19 @@ function isExpired(a: AdminAnnouncement): boolean {
 }
 
 /** Human summary of an announcement's live visibility, computed client-side for display
- *  only — the backend is the authority on what students actually receive. */
+ *  only — the backend is the authority on what readers actually receive. */
 function windowLabel(a: AdminAnnouncement): string {
-  if (!a.is_published) return "Draft — hidden from students";
+  if (!a.is_published) return "Draft — nobody can see it";
   const now = Date.now();
   const starts = a.starts_at ? new Date(a.starts_at).getTime() : null;
   const ends = a.ends_at ? new Date(a.ends_at).getTime() : null;
   if (starts && starts > now) return `Scheduled · from ${formatWhen(a.starts_at)}`;
-  if (isExpired(a)) return `Expired · ended ${formatWhen(a.ends_at)} · students can't see it`;
+  if (isExpired(a)) return `Expired · ended ${formatWhen(a.ends_at)} · nobody can see it`;
   if (ends) return `Live · until ${formatWhen(a.ends_at)}`;
   return "Live now";
 }
 
-export function AnnouncementsView({ token }: AnnouncementsViewProps) {
+export function AnnouncementsView({ token, onChanged }: AnnouncementsViewProps) {
   const [items, setItems] = useState<AdminAnnouncement[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -131,6 +167,8 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       title: a.title,
       body: a.body,
       level: a.level,
+      custom: customTone(a),
+      audience: a.audience ?? "students", // a server not updated yet sends none
       is_published: a.is_published,
       starts_at: toLocalInput(a.starts_at),
       ends_at: toLocalInput(a.ends_at),
@@ -143,6 +181,14 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       setFormError("Title is required.");
       return;
     }
+    if (draft.custom && !draft.custom.name.trim()) {
+      setFormError("Give your tone a name.");
+      return;
+    }
+    if (draft.custom && !HEX_COLOR.test(draft.custom.color)) {
+      setFormError("The colour must be # and six digits or letters a to f, like #7c3aed.");
+      return;
+    }
     const starts = fromLocalInput(draft.starts_at);
     const ends = fromLocalInput(draft.ends_at);
     if (starts && ends && new Date(ends) <= new Date(starts)) {
@@ -151,7 +197,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
     }
     if (draft.is_published && ends && new Date(ends).getTime() <= Date.now()) {
       setFormError(
-        "The end time has already passed, so students would not see this. Choose a later time or clear it.",
+        "The end time has already passed, so nobody would see this. Choose a later time or clear it.",
       );
       return;
     }
@@ -161,6 +207,9 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       title: draft.title.trim(),
       body: draft.body,
       level: draft.level,
+      tone_name: draft.custom?.name.trim() ?? null,
+      tone_color: draft.custom?.color ?? null,
+      audience: draft.audience,
       is_published: draft.is_published,
       starts_at: starts,
       ends_at: ends,
@@ -178,6 +227,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
         });
       }
       setEditing(null);
+      onChanged();
       load();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "Could not save.");
@@ -194,6 +244,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
         method: "POST",
         body: JSON.stringify({ is_published: !a.is_published }),
       });
+      onChanged();
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not change publish state.");
@@ -210,6 +261,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       await adminRequest(`/api/v1/admin/announcements/${a.id}`, token, {
         method: "DELETE",
       });
+      onChanged();
       load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not delete.");
@@ -220,6 +272,17 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
 
   // ---- Create / edit form ----
   if (editing !== null) {
+    const custom = draft.custom;
+    const savedTones = usedTones(items);
+    const isNewTone = custom !== null && !savedTones.some((tone) => sameTone(custom, tone));
+    const setCustom = (next: CustomTone | null) => setDraft((d) => ({ ...d, custom: next }));
+    // A half-typed colour keeps the picker and the preview on the last readable default.
+    const shownColor = custom && HEX_COLOR.test(custom.color) ? custom.color : NEW_TONE.color;
+    const who = AUDIENCES.find((x) => x.value === draft.audience)?.who;
+    const pill = (selected: boolean) =>
+      `inline-flex min-h-9 max-w-full cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold ${
+        selected ? "ring-2 ring-brand ring-offset-2" : ""
+      }`;
     return (
       <div className="max-w-2xl space-y-5">
         <div className="flex items-center gap-2">
@@ -252,22 +315,109 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
             />
           </label>
 
+          <fieldset>
+            <legend className="text-sm font-semibold text-nav">Tone</legend>
+            <div className="mt-2.5 flex flex-wrap gap-3">
+              {LEVELS.map((l) => (
+                <button
+                  key={l.value}
+                  type="button"
+                  aria-pressed={!custom && draft.level === l.value}
+                  onClick={() => setDraft((d) => ({ ...d, level: l.value, custom: null }))}
+                  className={`${pill(!custom && draft.level === l.value)} ${LEVEL_STYLE[l.value]}`}
+                >
+                  {l.label}
+                </button>
+              ))}
+              {savedTones.map((tone) => {
+                const selected = custom !== null && sameTone(custom, tone);
+                return (
+                  <button
+                    key={`${tone.name}${tone.color}`}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setCustom(tone)}
+                    style={{ backgroundColor: tone.color, color: inkOn(tone.color) }}
+                    className={`${pill(selected)} border-slate-900/15`}
+                  >
+                    <span className="truncate">{tone.name}</span>
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                aria-pressed={isNewTone}
+                onClick={() => !isNewTone && setCustom(NEW_TONE)}
+                className={`${pill(isNewTone)} border-dashed border-slate-400 bg-white text-slate-700 hover:bg-slate-50`}
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Make your own tone
+              </button>
+            </div>
+
+            {custom && (
+              <div className="mt-4 grid grid-cols-1 gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
+                <label className="block">
+                  <span className="block text-sm font-semibold text-nav">Tone name</span>
+                  <input
+                    type="text"
+                    value={custom.name}
+                    maxLength={40}
+                    placeholder="Holiday, Exam day…"
+                    onChange={(e) => setCustom({ ...custom, name: e.target.value })}
+                    className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                  />
+                </label>
+                <div>
+                  <span className="block text-sm font-semibold text-nav">Colour</span>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label="Pick a colour"
+                      value={shownColor}
+                      onChange={(e) => setCustom({ ...custom, color: e.target.value })}
+                      className="h-10 w-14 shrink-0 cursor-pointer rounded-xl border border-slate-300 bg-white p-1"
+                    />
+                    <input
+                      type="text"
+                      aria-label="Colour code"
+                      value={custom.color}
+                      maxLength={7}
+                      spellCheck={false}
+                      onChange={(e) => setCustom({ ...custom, color: e.target.value.trim() })}
+                      className="w-full min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:ring-2 focus:ring-brand/15 focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-4" data-testid="tone-preview">
+              <AnnouncementBanner
+                tone={{ level: draft.level, tone_name: custom && (custom.name.trim() || "Your tone"), tone_color: custom && shownColor }}
+                title={<span className="break-words">{draft.title.trim() || "Your title"}</span>}
+                description={`${custom ? `${custom.name.trim() || "Your tone"} · ` : ""}How it will look`}
+              />
+            </div>
+          </fieldset>
+
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block">
-              <span className="block text-sm font-semibold text-nav">Tone</span>
+              <span className="block text-sm font-semibold text-nav">Who can see it</span>
               <select
-                value={draft.level}
+                value={draft.audience}
                 onChange={(e) =>
-                  setDraft((d) => ({ ...d, level: e.target.value as Level }))
+                  setDraft((d) => ({ ...d, audience: e.target.value as Audience }))
                 }
                 className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand focus:outline-none"
               >
-                <option value="info">Info (neutral)</option>
-                <option value="warning">Warning (amber)</option>
-                <option value="success">Success (green)</option>
+                {AUDIENCES.map((x) => (
+                  <option key={x.value} value={x.value}>
+                    {x.label}
+                  </option>
+                ))}
               </select>
             </label>
-            <label className="flex items-center gap-2.5 pt-7">
+            <label className="flex items-center gap-2.5 sm:pt-7">
               <input
                 type="checkbox"
                 checked={draft.is_published}
@@ -277,7 +427,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
                 className="h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand/30"
               />
               <span className="text-sm font-medium text-slate-700">
-                Published (visible to students)
+                Published (visible to {who})
               </span>
             </label>
           </div>
@@ -308,7 +458,8 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
           </div>
 
           <p className="text-xs text-slate-500">
-            Students get it as a notification under the bell at the top of the site. It shows only while <strong>published</strong> and
+            Students get it under the bell at the top of the site, admins under the bell at the top
+            of this console. It shows only while <strong>published</strong> and
             within the optional start/end window. Leave both blank for “show until I
             unpublish”. Times are in your local timezone.
           </p>
@@ -383,19 +534,29 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       ) : items.length === 0 ? (
         <div className="admin-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-slate-600">
           <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span>No announcements yet. Create one to send students a notification.</span>
+          <span>No announcements yet. Create one to send students or admins a notification.</span>
         </div>
       ) : (
         <ul className="space-y-3">
-          {items.map((a) => (
+          {items.map((a) => {
+            const tone = customTone(a);
+            return (
             <li key={a.id} className="admin-card rounded-2xl p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${LEVEL_STYLE[a.level]}`}
+                      style={
+                        tone ? { backgroundColor: tone.color, color: inkOn(tone.color) } : undefined
+                      }
+                      className={`max-w-48 truncate rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                        tone ? "border-slate-900/15" : `capitalize ${LEVEL_STYLE[a.level]}`
+                      }`}
                     >
-                      {a.level}
+                      {tone?.name ?? a.level}
+                    </span>
+                    <span className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {AUDIENCES.find((x) => x.value === a.audience)?.label}
                     </span>
                     <h3 className="truncate text-sm font-bold text-nav">{a.title}</h3>
                   </div>
@@ -449,7 +610,8 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
                 </div>
               </div>
             </li>
-          ))}
+            );
+          })}
         </ul>
       )}
     </div>

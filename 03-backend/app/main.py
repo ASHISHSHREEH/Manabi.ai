@@ -51,6 +51,19 @@ def _ensure_runtime_columns() -> None:
                 text("ALTER TABLE exam_attempts ADD COLUMN paused_remaining_sec INTEGER")
             )
 
+    announcement_cols = {c["name"] for c in insp.get_columns("announcements")}
+    # Two servers share this database and may start together: on Postgres the slower one
+    # must find nothing to do instead of failing to start. SQLite lacks IF NOT EXISTS.
+    if_missing = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
+    for name, kind in (
+        ("tone_name", "VARCHAR(40)"),
+        ("tone_color", "VARCHAR(7)"),
+        ("audience", "VARCHAR(16) NOT NULL DEFAULT 'students'"),
+    ):
+        if name not in announcement_cols:
+            with engine.begin() as conn:
+                conn.execute(text(f"ALTER TABLE announcements ADD COLUMN {if_missing}{name} {kind}"))
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):

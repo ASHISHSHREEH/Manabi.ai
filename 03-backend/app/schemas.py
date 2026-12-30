@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from datetime import datetime
 from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 class SectionQuotaSchema(BaseModel):
@@ -949,6 +949,9 @@ class AnnouncementItem(BaseModel):
     title: str
     body: str
     level: str
+    tone_name: str | None = None
+    tone_color: str | None = None
+    audience: str = "students"
     is_published: bool
     starts_at: datetime | None = None
     ends_at: datetime | None = None
@@ -965,6 +968,10 @@ class AnnouncementUpsertRequest(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     body: str = Field(default="", max_length=8000)
     level: Literal["info", "warning", "success"] = "info"
+    tone_name: str | None = Field(default=None, max_length=40)
+    # Goes into a style on every reader's page, so nothing but a plain hex colour.
+    tone_color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
+    audience: Literal["students", "admins", "everyone"] = "students"
     is_published: bool = False
     starts_at: datetime | None = None
     ends_at: datetime | None = None
@@ -977,6 +984,17 @@ class AnnouncementUpsertRequest(BaseModel):
             raise ValueError("title cannot be blank")
         return trimmed
 
+    @field_validator("tone_name")
+    @classmethod
+    def _strip_tone_name(cls, v: str | None) -> str | None:
+        return (v or "").strip() or None
+
+    @model_validator(mode="after")
+    def _tone_is_complete(self) -> "AnnouncementUpsertRequest":
+        if (self.tone_name is None) != (self.tone_color is None):
+            raise ValueError("a custom tone needs both a name and a colour")
+        return self
+
 
 class SetPublishedRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -984,13 +1002,14 @@ class SetPublishedRequest(BaseModel):
 
 
 class PublicAnnouncement(BaseModel):
-    """The answer-free, student-facing shape — only what a student needs to read it
-    as a notification. Draft/window fields and author identity are intentionally omitted."""
+    """What a reader (student or admin) needs to show it as a notification. Draft/window fields and author identity are intentionally omitted."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     title: str
     body: str
     level: str
+    tone_name: str | None = None
+    tone_color: str | None = None
     starts_at: datetime | None = None
     # Lets the app show an edited or re-published announcement as new again.
     updated_at: datetime | None = None
