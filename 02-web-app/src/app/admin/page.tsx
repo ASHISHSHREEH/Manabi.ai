@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { backendFetch } from "@/lib/apiFetch";
 import { I18nProvider } from "@/lib/i18n";
-import { setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
+import { adminRequest, setAdminUnauthorizedHandler } from "@/components/admin/adminApi";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { AnalyticsView } from "@/components/admin/AnalyticsView";
 import { AnnouncementsView } from "@/components/admin/AnnouncementsView";
@@ -30,6 +30,7 @@ import type {
   AdminIdentity,
   AdminOverview,
   AdminUser,
+  StudentGroup,
 } from "@/components/admin/types";
 
 // The admin console is a standalone route, intentionally separate from the student app.
@@ -45,9 +46,13 @@ export default function AdminPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [activeKey, setActiveKey] = useState("overview");
-  // Set only when the command palette jumps to a specific student; cleared on any plain
-  // navigation so arriving at Student Activity via the sidebar never auto-selects someone.
+  // The student open on the Students screen; cleared on any plain navigation, so the menu
+  // always opens the list.
   const [focusStudentId, setFocusStudentId] = useState<string | null>(null);
+  const [studentGroup, setStudentGroup] = useState<StudentGroup>("all");
+  // When the numbers were last asked for, and a count so an old answer cannot replace a newer one.
+  const loadedAt = useRef(0);
+  const loadCount = useRef(0);
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -76,6 +81,8 @@ export default function AdminPage() {
   }
 
   const loadConsole = useCallback(async (tok: string) => {
+    loadedAt.current = Date.now();
+    const load = ++loadCount.current;
     setLoading(true);
     setError("");
 
@@ -114,8 +121,10 @@ export default function AdminPage() {
         adminFetch<AdminUser[]>("/api/v1/admin/users", tok),
         adminFetch<AdminOverview>("/api/v1/admin/overview", tok),
       ]);
-      setUsers(roster);
-      setOverview(ov);
+      if (load === loadCount.current) {
+        setUsers(roster);
+        setOverview(ov);
+      }
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Some panels could not be loaded.",
@@ -142,6 +151,39 @@ export default function AdminPage() {
     }
     return () => setAdminUnauthorizedHandler(null);
   }, [loadConsole]);
+
+  // Keep the numbers current while someone looks at them: "Active now" means the last 15
+  // minutes, so numbers from sign-in an hour ago would be wrong.
+  const signedIn = token !== null && identity !== null;
+  const showsNumbers = activeKey === "overview" || activeKey === "users";
+  useEffect(() => {
+    if (!signedIn || !showsNumbers || !token) return;
+    const refresh = async (olderThanMs: number) => {
+      if (document.hidden || Date.now() - loadedAt.current < olderThanMs) return;
+      loadedAt.current = Date.now();
+      const load = ++loadCount.current;
+      try {
+        const [roster, ov] = await Promise.all([
+          adminRequest<AdminUser[]>("/api/v1/admin/users", token),
+          adminRequest<AdminOverview>("/api/v1/admin/overview", token),
+        ]);
+        if (load !== loadCount.current) return;
+        setUsers(roster);
+        setOverview(ov);
+        setError("");
+      } catch {
+        /* keep the numbers on screen; "updated" says how old they are */
+      }
+    };
+    refresh(5_000);
+    const timer = setInterval(() => refresh(55_000), 60_000);
+    const onVisible = () => refresh(5_000);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [signedIn, showsNumbers, token]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -182,6 +224,7 @@ export default function AdminPage() {
   }
 
   async function handleLogout() {
+    loadCount.current++; // an answer still on its way must not bring data back
     // Revoke the server session (not just the local token) so the 30-day admin session
     // row is actually killed in user_sessions. Best-effort: clear client state regardless
     // of the network result. Bearer + credentials so either auth path is revoked.
@@ -205,6 +248,7 @@ export default function AdminPage() {
 
   function handleNavigate(key: string) {
     setFocusStudentId(null);
+    setStudentGroup("all");
     setActiveKey(key);
   }
 
@@ -213,9 +257,12 @@ export default function AdminPage() {
     setActiveKey("student-activity");
   }
 
-  const isAuthed = token !== null && identity !== null;
+  function handleShowStudents(group: StudentGroup) {
+    handleNavigate("student-activity");
+    setStudentGroup(group);
+  }
 
-  if (!isAuthed) {
+  if (!signedIn) {
     return (
       <main className="admin-canvas flex min-h-dvh items-center justify-center px-4">
         <form
@@ -299,6 +346,8 @@ export default function AdminPage() {
           data={overview}
           token={token}
           onViewStudent={handleViewStudent}
+          onShowStudents={handleShowStudents}
+          onNavigate={handleNavigate}
           loading={loading}
           error={error}
           onRefresh={() => token && loadConsole(token)}
@@ -326,8 +375,9 @@ export default function AdminPage() {
       {view === "student-activity" && token && (
         <StudentActivityView
           token={token}
-          users={users}
-          initialStudentId={focusStudentId}
+          studentId={focusStudentId}
+          initialGroup={studentGroup}
+          onSelect={setFocusStudentId}
         />
       )}
       {view === "support" && token && (

@@ -2,6 +2,9 @@
 // (app/schemas.py). The console is deliberately standalone — separate from the student
 // app — so its types live here rather than in the shared student type modules.
 
+import type { WrongChoice } from "@/lib/studentAnswers";
+import type { MockGradedOptionReview } from "@/types/question";
+
 export interface AdminIdentity {
   id: string;
   email: string;
@@ -50,7 +53,11 @@ export interface AdminOverviewExamCount {
 export interface AdminOverview {
   total_students: number;
   total_admins: number;
+  /** Students seen in the last 15 minutes. */
   active_now: number;
+  /** Students who studied in the last 24 hours. */
+  studied_today: number;
+  quiet_students: number;
   total_questions: number;
   total_exams: number;
   attempts_total: number;
@@ -203,6 +210,7 @@ export interface StudentActivitySection {
 }
 
 export interface StudentMockAttemptItem {
+  id: string;
   exam_code: string;
   mode: string;
   status: string;
@@ -385,6 +393,7 @@ export interface AdminStudentRow {
   id: string;
   email: string;
   display_name: string;
+  is_active: boolean;
   level: string | null;
   created_at: string;
   last_active_at: string | null;
@@ -395,4 +404,43 @@ export interface AdminStudentRow {
   weakest_section: string | null;
   weakest_accuracy_pct: number | null;
   last_mock: StudentMockAttemptItem | null;
+}
+
+export type StudentGroup = "all" | "quiet" | "active_now" | "studied_today";
+
+export interface AdminStudentPage {
+  counts: Record<StudentGroup, number>;
+  total: number;
+  limit: number;
+  offset: number;
+  students: AdminStudentRow[];
+}
+
+export type AnswerGroup = "all" | "wrong" | "still_wrong";
+
+/** One question a student answered, with their newest result. */
+export interface AdminStudentAnswer {
+  student_id: string;
+  student_name: string;
+  question_id: string;
+  exam_code: string;
+  section: string;
+  prompt: string;
+  explanation: string;
+  audio_url: string | null;
+  options: MockGradedOptionReview[];
+  times_seen: number;
+  times_correct: number;
+  last_correct: boolean;
+  last_answered_at: string;
+  wrong_choice: WrongChoice;
+  wrong_option_id: string | null;
+}
+
+export interface AdminStudentAnswerPage {
+  counts: Record<AnswerGroup, number>;
+  total: number;
+  limit: number;
+  offset: number;
+  answers: AdminStudentAnswer[];
 }

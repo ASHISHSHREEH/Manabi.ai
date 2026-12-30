@@ -197,6 +197,7 @@ def record_student_answer(
                     wrong_count=1,
                     consecutive_correct=0,
                     status="active",
+                    last_wrong_option_id=payload.selected_option_id,
                     updated_at=now,
                 )
             )
@@ -204,6 +205,8 @@ def record_student_answer(
             mistake.wrong_count += 1
             mistake.consecutive_correct = 0
             mistake.status = "active"
+            mistake.last_wrong_option_id = payload.selected_option_id
+            mistake.last_attempt_id = None
             mistake.updated_at = now
     elif mistake is not None:
         mistake.consecutive_correct += 1

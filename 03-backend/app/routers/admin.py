@@ -7,7 +7,6 @@ from fastapi.responses import PlainTextResponse
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from app.config import DEFAULT_USER_ID
 from app.database import get_db
 from app.models import (
     AdminActivityLog,
@@ -26,7 +25,9 @@ from app.schemas import (
     AdminMockOverview,
     AdminOverview,
     AdminOverviewExamCount,
-    AdminStudentRow,
+    AdminStudentAnswerItem,
+    AdminStudentAnswerPage,
+    AdminStudentPage,
     AdminUserItem,
     AdminMfaResponse,
     AdminMfaRevealRequest,
@@ -39,6 +40,7 @@ from app.schemas import (
     AdminRolesCatalog,
     AnnouncementItem,
     AnnouncementUpsertRequest,
+    AttemptResultResponse,
     ArchiveQuestionRequest,
     CreateRoleRequest,
     CsvImportRequest,
@@ -89,7 +91,19 @@ from app.services import platform_flags
 from app.services.app_logs import list_app_logs
 from app.services.auth import get_current_admin, utcnow
 from app.services.student_activity import build_student_activity
-from app.services.student_roster import ACTIVE_NOW, build_student_roster, last_active
+from app.services.exam_engine import build_result_response
+from app.services.student_answers import (
+    AnswerGroup,
+    build_recent_answers,
+    build_student_answers,
+)
+from app.services.student_roster import (
+    ACTIVE_NOW,
+    StudentGroup,
+    build_student_page,
+    count_students,
+    last_active,
+)
 from app.services.questions_admin import (
     create_question,
     csv_template,
@@ -152,11 +166,7 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     tables; no metric is invented. If a table is empty the value is simply 0."""
     now = utcnow()
 
-    total_students = db.scalar(
-        select(func.count())
-        .select_from(User)
-        .where(User.role == "student", User.id != DEFAULT_USER_ID)
-    ) or 0
+    students = count_students(db)
     total_admins = db.scalar(
         select(func.count()).select_from(User).where(User.role == "admin")
     ) or 0
@@ -165,8 +175,6 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     ) or 0
     total_exams = db.scalar(select(func.count()).select_from(Exam)) or 0
     attempts_total = db.scalar(select(func.count()).select_from(ExamAttempt)) or 0
-
-    active_now = sum(1 for when in last_active(db).values() if now - when <= ACTIVE_NOW)
 
     # Compared in Python so SQLite (naive) and Postgres (aware) behave identically.
     cutoff = now - timedelta(days=7)
@@ -184,9 +192,11 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     ]
 
     return AdminOverview(
-        total_students=total_students,
+        total_students=students.all,
         total_admins=total_admins,
-        active_now=active_now,
+        active_now=students.active_now,
+        studied_today=students.studied_today,
+        quiet_students=students.quiet,
         total_questions=total_questions,
         total_exams=total_exams,
         attempts_total=attempts_total,
@@ -196,11 +206,26 @@ def overview(db: Session = Depends(get_db)) -> AdminOverview:
     )
 
 
-@router.get("/student-roster", response_model=list[AdminStudentRow])
-def student_roster(db: Session = Depends(get_db)) -> list[AdminStudentRow]:
-    """Every active student with last study time, this week's work, weakest section and
+@router.get("/students", response_model=AdminStudentPage)
+def students(
+    db: Session = Depends(get_db),
+    q: str = Query(default="", max_length=120),
+    group: StudentGroup = Query(default="all"),
+    limit: int = Query(default=25, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> AdminStudentPage:
+    """One page of students with last study time, this week's work, weakest section and
     newest mock. Quiet students come first."""
-    return build_student_roster(db)
+    return build_student_page(db, q=q, group=group, limit=limit, offset=offset)
+
+
+@router.get("/recent-answers", response_model=list[AdminStudentAnswerItem])
+def recent_answers(
+    db: Session = Depends(get_db),
+    limit: int = Query(default=8, ge=1, le=50),
+) -> list[AdminStudentAnswerItem]:
+    """The newest answers across all students: who answered what, and was it right."""
+    return build_recent_answers(db, limit)
 
 
 @router.get("/settings", response_model=PlatformSettingsResponse)
@@ -828,3 +853,31 @@ def user_activity(
         return build_student_activity(db, user_id, days)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@router.get("/users/{user_id}/answers", response_model=AdminStudentAnswerPage)
+def user_answers(
+    user_id: str,
+    db: Session = Depends(get_db),
+    group: AnswerGroup = Query(default="all"),
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> AdminStudentAnswerPage:
+    """Every question this student answered, newest first: right or wrong, how often, and
+    the wrong choice they made."""
+    if db.get(User, user_id) is None:
+        raise HTTPException(status_code=404, detail="No account with that id")
+    return build_student_answers(db, user_id, group=group, limit=limit, offset=offset)
+
+
+@router.get("/users/{user_id}/mocks/{attempt_id}", response_model=AttemptResultResponse)
+def user_mock_result(
+    user_id: str, attempt_id: str, db: Session = Depends(get_db)
+) -> AttemptResultResponse:
+    """One finished mock as the student sees it: section scores and every answer."""
+    attempt = db.get(ExamAttempt, attempt_id)
+    if attempt is None or attempt.user_id != user_id:
+        raise HTTPException(status_code=404, detail="No mock with that id for this student")
+    if attempt.result is None:
+        raise HTTPException(status_code=409, detail="This mock is not finished, so it has no answers to show yet")
+    return build_result_response(db, attempt)

@@ -26,7 +26,7 @@ interface StudentSupportViewProps {
   selfId: string;
   /** Reload the roster after a support action (status/name change). */
   onRefresh: () => void;
-  /** Jump to the full Student Activity view for this account. */
+  /** Open the Students screen on this account. */
   onViewActivity: (userId: string) => void;
 }
 

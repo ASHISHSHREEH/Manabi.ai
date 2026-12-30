@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   Bar,
   BarChart,
@@ -10,21 +10,14 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Award, CheckCircle2, ClipboardList, Info, RefreshCw, Search } from "lucide-react";
-import { adminRequest } from "@/components/admin/adminApi";
+import { ArrowLeft, Award, CheckCircle2, ClipboardList, RefreshCw } from "lucide-react";
+import { ErrorNote } from "@/components/admin/AdminList";
 import { StatsCard } from "@/components/admin/StatsCard";
-import type { AdminUser, StudentActivity } from "@/components/admin/types";
-
-interface StudentActivityViewProps {
-  token: string;
-  users: AdminUser[];
-  /**
-   * When the command palette jumps here with a chosen student, this is their id.
-   * The parent clears it on any plain navigation, so arriving via the sidebar
-   * never auto-selects a stale student.
-   */
-  initialStudentId?: string | null;
-}
+import { StudentAnswers } from "@/components/admin/StudentAnswers";
+import { StudentList } from "@/components/admin/StudentList";
+import { StudentMockResult } from "@/components/admin/StudentMockResult";
+import { useAdminData } from "@/components/admin/useAdminData";
+import type { StudentActivity, StudentGroup } from "@/components/admin/types";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -41,64 +34,57 @@ function formatWhen(iso: string | null): string {
   });
 }
 
+/** The student list, or one student when `studentId` is set. */
 export function StudentActivityView({
   token,
-  users,
-  initialStudentId = null,
-}: StudentActivityViewProps) {
-  const [query, setQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(initialStudentId);
-  const [data, setData] = useState<StudentActivity | null>(null);
-  const [days, setDays] = useState<number>(30);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
-  const [mounted, setMounted] = useState(false);
-
+  studentId,
+  initialGroup,
+  onSelect,
+}: {
+  token: string;
+  studentId: string | null;
+  initialGroup: StudentGroup;
+  onSelect: (studentId: string | null) => void;
+}) {
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    window.scrollTo(0, 0);
+  }, [studentId]);
 
-  // Follow an externally-chosen student (command palette). Fires on mount and whenever
-  // the parent hands down a new id; a null id (plain sidebar navigation) is ignored.
-  useEffect(() => {
-    if (initialStudentId) setSelectedId(initialStudentId);
-  }, [initialStudentId]);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const rows = q
-      ? users.filter(
-          (u) =>
-            u.email.toLowerCase().includes(q) ||
-            u.display_name.toLowerCase().includes(q),
-        )
-      : users;
-    return rows.slice(0, 50);
-  }, [users, query]);
-
-  const load = useCallback(
-    async (id: string, window: number) => {
-      setLoading(true);
-      setError("");
-      try {
-        const d = await adminRequest<StudentActivity>(
-          `/api/v1/admin/users/${id}/activity?days=${window}`,
-          token,
-        );
-        setData(d);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Could not load activity.");
-        setData(null);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [token],
+  return (
+    <>
+      <StudentList
+        token={token}
+        initialGroup={initialGroup}
+        hidden={studentId !== null}
+        onViewStudent={onSelect}
+      />
+      {studentId && (
+        <StudentDetail
+          key={studentId}
+          token={token}
+          studentId={studentId}
+          onBack={() => onSelect(null)}
+        />
+      )}
+    </>
   );
+}
 
-  useEffect(() => {
-    if (selectedId) load(selectedId, days);
-  }, [selectedId, days, load]);
+function StudentDetail({
+  token,
+  studentId,
+  onBack,
+}: {
+  token: string;
+  studentId: string;
+  onBack: () => void;
+}) {
+  const [days, setDays] = useState<number>(30);
+  const [openMock, setOpenMock] = useState<string | null>(null);
+  const { data, error, loading, reload } = useAdminData<StudentActivity>(
+    `/api/v1/admin/users/${studentId}/activity?days=${days}`,
+    token,
+  );
 
   const cards = data
     ? [
@@ -125,53 +111,13 @@ export function StudentActivityView({
 
   return (
     <div className="space-y-6">
-      {/* Student picker */}
-      <div className="admin-card rounded-2xl p-4">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search a student by email or name"
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:bg-white focus:outline-none"
-          />
-        </div>
-        <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white">
-          {filtered.length === 0 ? (
-            <p className="px-3 py-6 text-center text-sm text-slate-400">
-              {users.length === 0 ? "No accounts yet." : "No accounts match your search."}
-            </p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {filtered.map((u) => (
-                <li key={u.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(u.id)}
-                    className={`flex w-full cursor-pointer items-center justify-between gap-3 px-3 py-2.5 text-left text-sm transition-colors ${
-                      selectedId === u.id
-                        ? "bg-brand-soft font-semibold text-nav"
-                        : "text-slate-700 hover:bg-slate-50"
-                    }`}
-                  >
-                    <span className="min-w-0 truncate font-medium">{u.email}</span>
-                    <span className="shrink-0 text-xs text-slate-500">{u.display_name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </div>
-
-      {!selectedId ? (
-        <div className="admin-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-slate-600">
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span>Select a student above to view their activity.</span>
-        </div>
-      ) : (
-        <>
+      <button
+        type="button"
+        onClick={onBack}
+        className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand hover:underline"
+      >
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All students
+      </button>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               {RANGES.map((r) => (
@@ -191,7 +137,7 @@ export function StudentActivityView({
             </div>
             <button
               type="button"
-              onClick={() => selectedId && load(selectedId, days)}
+              onClick={reload}
               disabled={loading}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
@@ -200,11 +146,7 @@ export function StudentActivityView({
             </button>
           </div>
 
-          {error && (
-            <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-medium text-rose-700">
-              {error}
-            </p>
-          )}
+          {error && <ErrorNote message={error} onRetry={reload} />}
 
           {loading && !data ? (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -251,6 +193,8 @@ export function StudentActivityView({
                 ))}
               </div>
 
+              <StudentAnswers token={token} studentId={studentId} refreshKey={data.generated_at} />
+
               {/* Per-day activity chart */}
               <div className="admin-card rounded-2xl p-6">
                 <h2 className="text-sm font-bold text-nav">Questions answered per day</h2>
@@ -271,8 +215,7 @@ export function StudentActivityView({
                       </span>
                     </div>
                     <div className="mt-4 h-56 w-full min-w-0">
-                      {mounted ? (
-                        <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%">
                           <BarChart
                             data={data.activity_by_day}
                             margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
@@ -316,9 +259,6 @@ export function StudentActivityView({
                             />
                           </BarChart>
                         </ResponsiveContainer>
-                      ) : (
-                        <div className="h-full w-full rounded-xl bg-slate-50" />
-                      )}
                     </div>
                     <p className="mt-2 text-[11px] text-slate-400">
                       {data.activity_by_day[0]?.date} →{" "}
@@ -383,12 +323,13 @@ export function StudentActivityView({
                           <th className="px-4 py-2.5 font-semibold">Started</th>
                           <th className="px-4 py-2.5 text-right font-semibold">Score</th>
                           <th className="px-4 py-2.5 text-right font-semibold">Result</th>
+                          <th className="px-4 py-2.5" aria-label="Answers" />
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {data.recent_mocks.map((m, i) => (
+                        {data.recent_mocks.map((m) => (
+                          <Fragment key={m.id}>
                           <tr
-                            key={`${m.exam_code}-${m.started_at}-${i}`}
                             className="hover:bg-slate-50/70"
                           >
                             <td className="px-4 py-2.5 font-semibold text-nav">{m.exam_code}</td>
@@ -417,7 +358,31 @@ export function StudentActivityView({
                                 </span>
                               )}
                             </td>
+                            <td className="px-4 py-2.5 text-right">
+                              {m.scaled_score !== null && (
+                                <button
+                                  type="button"
+                                  aria-expanded={openMock === m.id}
+                                  onClick={() => setOpenMock(openMock === m.id ? null : m.id)}
+                                  className="cursor-pointer text-xs font-semibold text-brand hover:underline"
+                                >
+                                  {openMock === m.id ? "Hide answers" : "See answers"}
+                                </button>
+                              )}
+                            </td>
                           </tr>
+                          {openMock === m.id && (
+                            <tr>
+                              <td colSpan={7} className="px-4 py-3">
+                                <StudentMockResult
+                                  token={token}
+                                  studentId={studentId}
+                                  attemptId={m.id}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                          </Fragment>
                         ))}
                       </tbody>
                     </table>
@@ -426,8 +391,6 @@ export function StudentActivityView({
               </div>
             </>
           ) : null}
-        </>
-      )}
     </div>
   );
 }

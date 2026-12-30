@@ -92,6 +92,7 @@ def build_student_activity(db: Session, user_id: str, days: int = 30) -> Student
     ).all()
     recent_mocks = [
         StudentMockAttemptItem(
+            id=at.id,
             exam_code=at.exam_code,
             mode=at.mode,
             status=at.status,

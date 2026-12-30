@@ -2,16 +2,19 @@
 
 import {
   Activity,
+  BellOff,
   BookOpenCheck,
+  CalendarCheck,
   ClipboardList,
   FileStack,
   RefreshCw,
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { RecentAnswers } from "@/components/admin/RecentAnswers";
 import { StatsCard } from "@/components/admin/StatsCard";
 import { StudentRoster } from "@/components/admin/StudentRoster";
-import type { AdminOverview } from "@/components/admin/types";
+import type { AdminOverview, StudentGroup } from "@/components/admin/types";
 
 interface OverviewViewProps {
   data: AdminOverview | null;
@@ -20,6 +23,8 @@ interface OverviewViewProps {
   onRefresh: () => void;
   token: string;
   onViewStudent: (userId: string) => void;
+  onShowStudents: (group: StudentGroup) => void;
+  onNavigate: (key: string) => void;
 }
 
 function formatWhen(iso: string): string {
@@ -40,6 +45,8 @@ export function OverviewView({
   onRefresh,
   token,
   onViewStudent,
+  onShowStudents,
+  onNavigate,
 }: OverviewViewProps) {
   if (error) {
     return (
@@ -59,8 +66,8 @@ export function OverviewView({
 
   if (loading && !data) {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {Array.from({ length: 7 }).map((_, i) => (
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="admin-card h-32 animate-pulse rounded-2xl" />
         ))}
       </div>
@@ -69,53 +76,64 @@ export function OverviewView({
 
   if (!data) return null;
 
-  const recentShare =
-    data.attempts_total > 0
-      ? `${Math.round((data.attempts_last_7d / data.attempts_total) * 100)}% in last 7d`
-      : undefined;
-
-  const cards = [
+  const studentCards = [
     {
       title: "Registered students",
       value: data.total_students,
-      badge: "Student accounts",
+      badge: "See everyone",
       icon: Users,
-    },
-    {
-      title: "Administrators",
-      value: data.total_admins,
-      badge: "MFA protected",
-      icon: ShieldCheck,
+      onClick: () => onShowStudents("all"),
     },
     {
       title: "Active now",
       value: data.active_now,
       badge: "Last 15 minutes",
       icon: Activity,
+      onClick: () => onShowStudents("active_now"),
+    },
+    {
+      title: "Studied in 24 hours",
+      value: data.studied_today,
+      badge: "Practice or mock",
+      icon: CalendarCheck,
+      onClick: () => onShowStudents("studied_today"),
+    },
+    {
+      title: "Quiet students",
+      value: data.quiet_students,
+      badge: "3 days or more",
+      icon: BellOff,
+      onClick: () => onShowStudents("quiet"),
+    },
+  ];
+  const platformCards = [
+    {
+      title: "Mocks started",
+      value: data.attempts_total,
+      badge: `${data.attempts_last_7d} in the last 7 days`,
+      icon: ClipboardList,
+      onClick: () => onNavigate("mock"),
     },
     {
       title: "Active questions",
       value: data.total_questions,
       badge: "Published bank",
       icon: BookOpenCheck,
+      onClick: () => onNavigate("questions"),
     },
     {
-      title: "Mock exams",
+      title: "Exam levels",
       value: data.total_exams,
-      badge: "Blueprints live",
+      badge: `${data.questions_by_exam.length} have questions`,
       icon: FileStack,
+      onClick: () => onNavigate("levels"),
     },
     {
-      title: "Attempts (all time)",
-      value: data.attempts_total,
-      badge: recentShare,
-      icon: ClipboardList,
-    },
-    {
-      title: "Attempts (7 days)",
-      value: data.attempts_last_7d,
-      badge: "Trailing week",
-      icon: ClipboardList,
+      title: "Administrators",
+      value: data.total_admins,
+      badge: "MFA protected",
+      icon: ShieldCheck,
+      onClick: () => onNavigate("users"),
     },
   ];
 
@@ -138,17 +156,27 @@ export function OverviewView({
         </button>
       </div>
 
-      <StudentRoster token={token} refreshKey={data.generated_at} onViewStudent={onViewStudent} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {studentCards.map((c) => (
+          <StatsCard key={c.title} {...c} />
+        ))}
+      </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((c) => (
-          <StatsCard
-            key={c.title}
-            title={c.title}
-            value={c.value}
-            badge={c.badge}
-            icon={c.icon}
-          />
+      <StudentRoster
+        token={token}
+        refreshKey={data.generated_at}
+        onViewStudent={onViewStudent}
+        onShowAll={() => onShowStudents("all")}
+      />
+      <RecentAnswers
+        token={token}
+        refreshKey={data.generated_at}
+        onViewStudent={onViewStudent}
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        {platformCards.map((c) => (
+          <StatsCard key={c.title} {...c} />
         ))}
       </div>
 
