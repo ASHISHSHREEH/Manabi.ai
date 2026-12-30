@@ -115,9 +115,9 @@ export function AdminShell({
               </kbd>
             </button>
             <AdminBell key={bellVersion} token={token} />
-            <div className="hidden text-right leading-tight sm:block">
-              <p className="text-xs font-semibold text-slate-900">{identity.display_name}</p>
-              <p className="text-[11px] text-slate-500">{identity.email}</p>
+            <div className="hidden max-w-60 text-right leading-tight lg:block">
+              <p className="truncate text-xs font-semibold text-slate-900">{identity.display_name}</p>
+              <p className="truncate text-[11px] text-slate-500">{identity.email}</p>
             </div>
             <button
               type="button"
