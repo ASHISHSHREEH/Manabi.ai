@@ -12,8 +12,7 @@ const NotificationPanel = dynamic(
   { ssr: false },
 );
 
-/** Header bell. It rings now and then while there is something the student has not looked
- *  at. */
+/** Header bell. It swings and shows a red dot until the student opens what is new. */
 export function NotificationBell() {
   const { t } = useI18n();
   const { items, unseen, markAllSeen } = useNotifications();
@@ -47,14 +46,19 @@ export function NotificationBell() {
         aria-label={
           hasNew ? `${t("notif.title")}, ${unseen.length} ${t("notif.new")}` : t("notif.title")
         }
-        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
+        className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
       >
-        {/* The key restarts the ring at once when something new arrives. */}
         <Bell
-          key={unseen.join()}
-          className={`bell h-[18px] w-[18px] ${hasNew ? "bell-ring" : ""}`}
+          className={`bell h-[18px] w-[18px] ${hasNew ? "bell-swing" : ""}`}
           aria-hidden="true"
         />
+        {hasNew && (
+          <span
+            data-testid="bell-dot"
+            aria-hidden="true"
+            className="absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-brand-soft bg-red-600"
+          />
+        )}
       </button>
       {open && <NotificationPanel items={items} fresh={fresh} onClose={closePanel} />}
     </div>
