@@ -12,12 +12,6 @@ export interface PublicAnnouncement {
   updated_at?: string | null;
 }
 
-/**
- * Active announcements for the current viewer. Sends the student's bearer token when they
- * have one (so a signed-in student still sees announcements even if guest access is off),
- * but works for guests too. Any non-OK response (guest access disabled, maintenance, or a
- * transient error) resolves to null, so the bell keeps what it already has.
- */
 export interface PublicConfig {
   features: Record<string, boolean>;
   languages: string[];
@@ -49,6 +43,8 @@ export async function fetchPublicConfig(): Promise<PublicConfig> {
   }
 }
 
+/** Active announcements, for signed-in students only (the backend refuses guests). Any non-OK
+ *  response resolves to null, so the bell keeps what it already has. */
 export async function fetchActiveAnnouncements(): Promise<PublicAnnouncement[] | null> {
   const token = loadAuthToken();
   try {

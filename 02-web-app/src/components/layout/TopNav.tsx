@@ -104,8 +104,8 @@ export function TopNav({
         </nav>
 
         <div className="flex shrink-0 items-center gap-1.5 md:gap-2">
-          {/* Never during questions or mock exams. */}
-          {(activeView === "hub" || activeView === "stats") && <NotificationBell />}
+          {/* Students only, and never during questions or mock exams. */}
+          {isAuthenticated && (activeView === "hub" || activeView === "stats") && <NotificationBell />}
           <LanguageSwitcher />
 
           {isAuthenticated ? (
