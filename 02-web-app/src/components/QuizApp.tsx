@@ -213,6 +213,7 @@ export default function QuizApp() {
         <TopNav
           activeView={activeView}
           isAuthenticated={isAuthenticated}
+          mockInProgress={activeView === "mock" && mockAttemptActive}
           streakDays={summary.streakDays}
           profileName={profileName}
           onSelectView={setActiveView}
@@ -351,7 +352,7 @@ export default function QuizApp() {
 
       {/* The sign-in window covers the page, so it shows its own copy. */}
       {!authModalOpen && (
-        <ServerWakeNotice className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md shadow-lg md:bottom-6" />
+        <ServerWakeNotice className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 mx-auto max-w-md shadow-lg lg:bottom-6" />
       )}
 
       {authModalOpen && (
