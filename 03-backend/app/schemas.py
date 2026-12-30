@@ -769,11 +769,14 @@ class AdminStudentAnswerItem(BaseModel):
 
 
 class AdminStudentAnswerCounts(BaseModel):
+    # Everything they saw, empty ones included.
     all: int
-    # Got it wrong at least once.
+    # Chose a wrong answer at least once.
     wrong: int
-    # Got it wrong the last time they saw it.
+    # Chose a wrong answer the last time they saw it.
     still_wrong: int
+    # Left empty the last time they saw it, in a mock.
+    blank: int
 
 
 class AdminStudentAnswerPage(BaseModel):
@@ -797,6 +800,8 @@ class StudentActivityResponse(BaseModel):
     window_days: int
     total_answered: int
     total_correct: int
+    # Left empty in a mock: not an answer, so not part of the numbers above.
+    total_blank: int
     accuracy_pct: float
     activity_by_day: list[StudentActivityDay]
     sections: list[StudentActivitySection]

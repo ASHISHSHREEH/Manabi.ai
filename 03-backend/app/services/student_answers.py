@@ -8,7 +8,7 @@ from __future__ import annotations
 from datetime import timezone
 from typing import Literal
 
-from sqlalchemy import Select, and_, func, select
+from sqlalchemy import Select, and_, func, not_, select, true
 from sqlalchemy.orm import Session, selectinload
 
 from app.config import DEFAULT_USER_ID
@@ -23,13 +23,26 @@ from app.services.audio import resolve_audio_url
 
 RECENT_PER_STUDENT = 3
 
-AnswerGroup = Literal["all", "wrong", "still_wrong"]
+AnswerGroup = Literal["all", "wrong", "still_wrong", "blank"]
 
+# The newest miss was a mock question left empty. Never null, so it can be negated.
+_missed_empty = and_(
+    MistakeBank.id.is_not(None),
+    MistakeBank.last_wrong_option_id.is_(None),
+    MistakeBank.last_attempt_id.is_not(None),
+)
+_misses = StudentQuestionProgress.times_seen - StudentQuestionProgress.times_correct
+_last_wrong = StudentQuestionProgress.last_correct.is_(False)
 _GROUPS = {
-    "all": True,
-    "wrong": StudentQuestionProgress.times_correct < StudentQuestionProgress.times_seen,
-    "still_wrong": StudentQuestionProgress.last_correct.is_(False),
+    "all": true(),
+    "wrong": and_(_misses > 0, not_(and_(_misses == 1, _missed_empty))),
+    "still_wrong": and_(_last_wrong, not_(_missed_empty)),
+    "blank": and_(_last_wrong, _missed_empty),
 }
+_THEIR_MISTAKE = and_(
+    MistakeBank.user_id == StudentQuestionProgress.user_id,
+    MistakeBank.question_id == StudentQuestionProgress.question_id,
+)
 
 
 def _wrong_choice(
@@ -49,13 +62,7 @@ def _items(db: Session, query: Select) -> list[AdminStudentAnswerItem]:
         query.add_columns(User, Question, MistakeBank)
         .join(User, User.id == StudentQuestionProgress.user_id)
         .join(Question, Question.id == StudentQuestionProgress.question_id)
-        .outerjoin(
-            MistakeBank,
-            and_(
-                MistakeBank.user_id == StudentQuestionProgress.user_id,
-                MistakeBank.question_id == StudentQuestionProgress.question_id,
-            ),
-        )
+        .outerjoin(MistakeBank, _THEIR_MISTAKE)
         .options(selectinload(Question.options))
         # The id makes the order fixed when a mock saves many answers at one moment.
         .order_by(StudentQuestionProgress.updated_at.desc(), StudentQuestionProgress.id)
@@ -104,7 +111,8 @@ def build_recent_answers(db: Session, limit: int) -> list[AdminStudentAnswerItem
             .label("place"),
         )
         .join(User, User.id == StudentQuestionProgress.user_id)
-        .where(User.role == "student", User.id != DEFAULT_USER_ID)
+        .outerjoin(MistakeBank, _THEIR_MISTAKE)
+        .where(User.role == "student", User.id != DEFAULT_USER_ID, not_(_GROUPS["blank"]))
         .subquery()
     )
     newest = select(ranked.c.id).where(ranked.c.place <= RECENT_PER_STUDENT)
@@ -125,7 +133,8 @@ def build_student_answers(
             name: db.scalar(
                 select(func.count())
                 .select_from(StudentQuestionProgress)
-                .where(mine, *([] if rule is True else [rule]))
+                .outerjoin(MistakeBank, _THEIR_MISTAKE)
+                .where(mine, rule)
             )
             or 0
             for name, rule in _GROUPS.items()
@@ -140,7 +149,7 @@ def build_student_answers(
         answers=_items(
             db,
             select(StudentQuestionProgress)
-            .where(mine, *([] if rule is True else [rule]))
+            .where(mine, rule)
             .limit(limit)
             .offset(offset),
         ),

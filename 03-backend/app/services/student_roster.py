@@ -28,6 +28,7 @@ from app.schemas import (
     AdminStudentRow,
     StudentMockAttemptItem,
 )
+from app.services.mock_blanks import MockBlanks, really_answered
 
 # Seen doing something this recently counts as "active now".
 ACTIVE_NOW = timedelta(minutes=15)
@@ -93,12 +94,17 @@ def _level(user: User, rows: list[LearningProgress]) -> str | None:
     return max(answers, key=answers.__getitem__, default=None)
 
 
-def _weakest(level: str | None, rows: list[LearningProgress]) -> LearningProgress | None:
-    """Lowest-accuracy section of that level."""
-    enough = [
-        lp for lp in rows if lp.exam_code == level and lp.attempts_count >= MIN_ANSWERS_FOR_WEAKEST
-    ]
-    return min(enough, key=lambda lp: lp.accuracy_pct, default=None)
+def _weakest(
+    level: str | None, rows: list[LearningProgress], blanks: MockBlanks
+) -> tuple[str, float] | None:
+    """Lowest-accuracy section of that level and its accuracy, empty mock questions apart."""
+    found = []
+    for lp in rows:
+        blank = blanks.in_section(lp.user_id, lp.exam_code, lp.section)
+        answered = really_answered(lp.attempts_count, lp.correct_count, blank)
+        if lp.exam_code == level and answered >= MIN_ANSWERS_FOR_WEAKEST:
+            found.append((lp.section, round(lp.correct_count / answered * 100, 1)))
+    return min(found, key=lambda f: f[1], default=None)
 
 
 @dataclass
@@ -190,18 +196,19 @@ def _rows(db: Session, students: list[_Student]) -> list[AdminStudentRow]:
     # Days are the student's own calendar days, so in Japan or Nepal "today" can already be
     # tomorrow in UTC. No upper bound, or this morning's work would be missing.
     since = (students[0].now.date() - timedelta(days=6)).isoformat()
-    week = {
-        user_id: (answered, correct)
-        for user_id, answered, correct in db.execute(
-            select(
-                StudentDailyActivity.user_id,
-                func.sum(StudentDailyActivity.answered),
-                func.sum(StudentDailyActivity.correct),
-            )
-            .where(StudentDailyActivity.date_key >= since, StudentDailyActivity.user_id.in_(ids))
-            .group_by(StudentDailyActivity.user_id)
-        ).all()
-    }
+    blanks = MockBlanks(db, ids)
+    week: dict[str, tuple[int, int]] = {}
+    for day in db.scalars(
+        select(StudentDailyActivity).where(
+            StudentDailyActivity.date_key >= since, StudentDailyActivity.user_id.in_(ids)
+        )
+    ).all():
+        answered, correct = week.get(day.user_id, (0, 0))
+        blank = blanks.on_day(day.user_id, day.date_key)
+        week[day.user_id] = (
+            answered + really_answered(day.answered, day.correct, blank),
+            correct + day.correct,
+        )
     progress: dict[str, list[LearningProgress]] = {}
     for lp in db.scalars(select(LearningProgress).where(LearningProgress.user_id.in_(ids))).all():
         progress.setdefault(lp.user_id, []).append(lp)
@@ -219,7 +226,7 @@ def _rows(db: Session, students: list[_Student]) -> list[AdminStudentRow]:
         u = s.user
         answered, correct = week.get(u.id, (0, 0))
         level = _level(u, progress.get(u.id, []))
-        weakest = _weakest(level, progress.get(u.id, []))
+        weakest = _weakest(level, progress.get(u.id, []), blanks)
         mock = newest_mock.get(u.id)
         result = mock.result if mock else None
         rows.append(
@@ -235,8 +242,8 @@ def _rows(db: Session, students: list[_Student]) -> list[AdminStudentRow]:
                 is_quiet=s.is_quiet,
                 answered_7d=answered,
                 accuracy_7d=round(correct / answered * 100, 1) if answered else None,
-                weakest_section=weakest.section if weakest else None,
-                weakest_accuracy_pct=weakest.accuracy_pct if weakest else None,
+                weakest_section=weakest[0] if weakest else None,
+                weakest_accuracy_pct=weakest[1] if weakest else None,
                 last_mock=StudentMockAttemptItem(
                     id=mock.id,
                     exam_code=mock.exam_code,

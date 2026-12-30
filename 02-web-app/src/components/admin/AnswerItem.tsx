@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CheckCircle2, ChevronDown, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, CircleDashed, XCircle } from "lucide-react";
 import { reviewSummary } from "@/lib/mockReview";
 import { splitListeningPrompt } from "@/lib/quiz";
 import { getScenePicture } from "@/lib/scenePictures";
@@ -19,7 +19,8 @@ interface AnswerItemProps {
     audio_url?: string | null;
     options: MockGradedOptionReview[];
   };
-  correct: boolean;
+  /** "empty": left without an answer in a mock. */
+  result: "right" | "wrong" | "empty";
   /** The option the student picked, when it is known. */
   pickedId: string | null;
   /** Small text above the question, such as who answered and when. */
@@ -30,7 +31,7 @@ interface AnswerItemProps {
 }
 
 /** One answered question: right or wrong at a glance, the choices when opened. */
-export function AnswerItem({ question: q, correct, pickedId, meta, note, footer }: AnswerItemProps) {
+export function AnswerItem({ question: q, result, pickedId, meta, note, footer }: AnswerItemProps) {
   const [open, setOpen] = useState(false);
   const picture = getScenePicture(q.question_id, q.prompt);
   const prompt = picture?.promptWithoutScene ?? q.prompt;
@@ -44,7 +45,9 @@ export function AnswerItem({ question: q, correct, pickedId, meta, note, footer 
         onClick={() => setOpen(!open)}
         className="flex w-full cursor-pointer items-start gap-2.5 text-left"
       >
-        {correct ? (
+        {result === "empty" ? (
+          <CircleDashed className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-label="Left empty" />
+        ) : result === "right" ? (
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-label="Right" />
         ) : (
           <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-label="Wrong" />

@@ -13,9 +13,10 @@ import type {
 
 const PAGE = 20;
 const GROUPS: { key: AnswerGroup; label: string }[] = [
-  { key: "all", label: "All answers" },
+  { key: "all", label: "All questions" },
   { key: "still_wrong", label: "Still wrong" },
   { key: "wrong", label: "Wrong at least once" },
+  { key: "blank", label: "Left empty" },
 ];
 
 /** Every question one student answered, and what they got wrong. */
@@ -63,7 +64,7 @@ export function StudentAnswers({
         <div className={loading ? "opacity-60" : ""} aria-busy={loading}>
           {data.answers.length === 0 ? (
             <p className="py-8 text-center text-sm text-slate-500">
-              {data.counts.all === 0 ? "No questions answered yet." : "No mistakes here."}
+              {data.counts.all === 0 ? "No questions answered yet." : "Nothing here."}
             </p>
           ) : (
             <ul className="mt-2 divide-y divide-slate-100">
@@ -87,10 +88,11 @@ export function StudentAnswerItem({
   answer: AdminStudentAnswer;
   onViewStudent?: (userId: string) => void;
 }) {
+  const leftEmpty = !a.last_correct && a.wrong_choice === "blank";
   return (
     <AnswerItem
       question={a}
-      correct={a.last_correct}
+      result={leftEmpty ? "empty" : a.last_correct ? "right" : "wrong"}
       pickedId={a.wrong_option_id}
       note={wrongChoiceNote(a.wrong_choice, a.last_correct)}
       footer={
@@ -107,7 +109,7 @@ export function StudentAnswerItem({
       meta={
         <>
           {onViewStudent && <strong className="text-slate-800">{a.student_name} · </strong>}
-          {formatAgo(a.last_answered_at)} · right {a.times_correct} of {a.times_seen}
+          {formatAgo(a.last_answered_at)} · {leftEmpty ? "left empty in a mock" : `right ${a.times_correct} of ${a.times_seen}`}
         </>
       }
     />
