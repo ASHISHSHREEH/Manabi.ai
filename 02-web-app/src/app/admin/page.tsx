@@ -54,6 +54,8 @@ export default function AdminPage() {
   const loadedAt = useRef(0);
   const loadCount = useRef(0);
 
+  const [bellVersion, setBellVersion] = useState(0);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [mfaCode, setMfaCode] = useState("");
@@ -340,6 +342,8 @@ export default function AdminPage() {
       onLogout={handleLogout}
       users={users}
       onViewStudent={handleViewStudent}
+      token={token}
+      bellVersion={bellVersion}
     >
       {view === "overview" && token && (
         <OverviewView
@@ -400,7 +404,9 @@ export default function AdminPage() {
       {view === "app-logs" && token && <AppLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}
       {view === "questions" && token && <QuestionsView token={token} />}
-      {view === "announcements" && token && <AnnouncementsView token={token} />}
+      {view === "announcements" && token && (
+        <AnnouncementsView token={token} onChanged={() => setBellVersion((v) => v + 1)} />
+      )}
       {view === "page-content" && token && <PageContentView token={token} />}
       {view === "health" && token && <SystemHealthView token={token} />}
     </AdminShell>

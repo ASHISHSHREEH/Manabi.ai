@@ -3,7 +3,9 @@
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import { Bell } from "lucide-react";
+import { fetchActiveAnnouncements, type PublicAnnouncement } from "@/lib/contentApi";
 import { useI18n } from "@/lib/i18n";
+import type { NotificationFeed } from "@/lib/storage";
 import { useNotifications } from "@/lib/useNotifications";
 
 // The panel brings in Astryx, so it only loads when the bell is first opened.
@@ -12,10 +14,18 @@ const NotificationPanel = dynamic(
   { ssr: false },
 );
 
-/** Header bell. It swings and shows a red dot until the student opens what is new. */
-export function NotificationBell() {
+interface NotificationBellProps {
+  load?: () => Promise<PublicAnnouncement[] | null>;
+  feed?: NotificationFeed;
+}
+
+/** Header bell. It swings and shows a red dot until what is new is opened. */
+export function NotificationBell({
+  load = fetchActiveAnnouncements,
+  feed = "student",
+}: NotificationBellProps) {
   const { t } = useI18n();
-  const { items, unseen, markAllSeen } = useNotifications();
+  const { items, unseen, markAllSeen } = useNotifications(load, feed);
   const [open, setOpen] = useState(false);
   // What was new when the panel opened, so those rows can still say "new".
   const [fresh, setFresh] = useState<string[]>([]);

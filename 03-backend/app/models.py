@@ -322,18 +322,26 @@ class PlatformSettings(Base):
 
 
 class Announcement(Base):
-    """Admin-authored announcement shown to students. An announcement is visible to the
-    student app only when ``is_published`` is true AND the current time is within the
+    """Admin-authored announcement for students, admins or both (``audience``). It is visible
+    only when ``is_published`` is true AND the current time is within the
     optional ``starts_at``/``ends_at`` window (either bound may be null = open-ended).
     Unpublished rows are drafts; retiring an announcement is a soft toggle, not a delete.
-    This is content, not authoritative scoring data — safe to serve to guests."""
+    Only signed-in accounts get announcements, and only the ones for their audience."""
     __tablename__ = "announcements"
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    # Visual tone the student UI renders: "info" | "warning" | "success".
+    # Visual tone the UI renders: "info" | "warning" | "success".
     level: Mapped[str] = mapped_column(String(16), nullable=False, default="info")
+    # A tone the admin made: a name plus a "#rrggbb" colour. Both are set or neither is; when
+    # set they replace `level` on screen.
+    tone_name: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    tone_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    # "students" | "admins" | "everyone"
+    audience: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="students", server_default="students"
+    )
     is_published: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

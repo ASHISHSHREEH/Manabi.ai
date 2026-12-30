@@ -1,12 +1,13 @@
 """Announcement persistence + the published/in-window visibility rule.
 
-Admin CRUD lives here (each mutation audited); the student-facing read is a pure filter
-over the same table. This module owns persistence and the audit trail only — route-level
+Admin CRUD lives here (each mutation audited); the reads for students and for admins are pure
+filters over the same table. This module owns persistence and the audit trail only — route-level
 gating (maintenance/guest) is applied where the public endpoint is mounted.
 """
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +15,13 @@ from sqlalchemy.orm import Session
 from app.models import Announcement, User
 from app.schemas import AnnouncementUpsertRequest
 from app.services.audit import record_admin_action
+
+
+AUDIENCE_LABEL = {
+    "students": "students",
+    "admins": "admins only",
+    "everyone": "students and admins",
+}
 
 
 def _as_utc(dt: datetime) -> datetime:
@@ -29,13 +37,18 @@ def list_announcements(db: Session) -> list[Announcement]:
     )
 
 
-def list_active(db: Session, now: datetime | None = None) -> list[Announcement]:
-    """Published announcements whose optional [starts_at, ends_at) window contains `now`.
-    Either bound may be null (open-ended). Newest first. This is the student-facing set."""
+def list_active(
+    db: Session, *, reader: Literal["students", "admins"], now: datetime | None = None
+) -> list[Announcement]:
+    """Published announcements for this kind of reader whose optional [starts_at, ends_at)
+    window contains `now`. Either bound may be null (open-ended). Newest first."""
     moment = now or datetime.now(timezone.utc)
     rows = db.scalars(
         select(Announcement)
-        .where(Announcement.is_published.is_(True))
+        .where(
+            Announcement.is_published.is_(True),
+            Announcement.audience.in_((reader, "everyone")),
+        )
         .order_by(Announcement.created_at.desc())
     ).all()
     visible: list[Announcement] = []
@@ -65,6 +78,9 @@ def create_announcement(
         title=data.title,
         body=data.body,
         level=data.level,
+        tone_name=data.tone_name,
+        tone_color=data.tone_color,
+        audience=data.audience,
         is_published=data.is_published,
         starts_at=data.starts_at,
         ends_at=data.ends_at,
@@ -80,7 +96,8 @@ def create_announcement(
         action="announcement.create",
         resource_type="announcement",
         resource_id=row.id,
-        summary=f"Created {'published' if row.is_published else 'draft'} announcement {row.title!r}",
+        summary=f"Created {'published' if row.is_published else 'draft'} announcement {row.title!r}"
+        f" for {AUDIENCE_LABEL[row.audience]}",
     )
     db.commit()
     db.refresh(row)
@@ -97,6 +114,13 @@ def update_announcement(
     row.title = data.title
     row.body = data.body
     row.level = data.level
+    # An admin page loaded before these fields existed does not send them. Keep what is saved,
+    # or its next edit would show an admin-only announcement to students.
+    if "audience" in data.model_fields_set:
+        row.audience = data.audience
+    if data.model_fields_set & {"tone_name", "tone_color"}:
+        row.tone_name = data.tone_name
+        row.tone_color = data.tone_color
     row.is_published = data.is_published
     row.starts_at = data.starts_at
     row.ends_at = data.ends_at
@@ -108,7 +132,7 @@ def update_announcement(
         action="announcement.update",
         resource_type="announcement",
         resource_id=row.id,
-        summary=f"Edited announcement {row.title!r}",
+        summary=f"Edited announcement {row.title!r} for {AUDIENCE_LABEL[row.audience]}",
     )
     db.commit()
     db.refresh(row)

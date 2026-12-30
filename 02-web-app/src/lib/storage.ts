@@ -107,23 +107,29 @@ export function buildBackupJson(progress: ProgressMap, studyState: UserStudyStat
   );
 }
 
-const SEEN_NOTIFICATIONS_KEY = "manabi-seen-notifications-v1";
+/** One list per bell: saving drops whatever that bell no longer shows. */
+export type NotificationFeed = "student" | "admin";
+
+const SEEN_NOTIFICATIONS_KEY: Record<NotificationFeed, string> = {
+  student: "manabi-seen-notifications-v1",
+  admin: "manabi-admin-seen-notifications-v1",
+};
 
 /** Notifications already looked at on this device (see notificationKey). UI state only. */
-export function loadSeenNotifications(): string[] {
+export function loadSeenNotifications(feed: NotificationFeed): string[] {
   if (typeof window === "undefined") return [];
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(SEEN_NOTIFICATIONS_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(SEEN_NOTIFICATIONS_KEY[feed]) ?? "[]");
     return Array.isArray(parsed) ? parsed.map(String) : [];
   } catch {
     return [];
   }
 }
 
-export function saveSeenNotifications(keys: string[]): void {
+export function saveSeenNotifications(feed: NotificationFeed, keys: string[]): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(SEEN_NOTIFICATIONS_KEY, JSON.stringify(keys));
+    window.localStorage.setItem(SEEN_NOTIFICATIONS_KEY[feed], JSON.stringify(keys));
   } catch {
     // Ignore storage errors
   }

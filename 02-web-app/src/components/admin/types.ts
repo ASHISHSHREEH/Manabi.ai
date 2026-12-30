@@ -332,6 +332,9 @@ export interface AdminAnnouncement {
   title: string;
   body: string;
   level: "info" | "warning" | "success";
+  tone_name: string | null;
+  tone_color: string | null;
+  audience: "students" | "admins" | "everyone";
   is_published: boolean;
   starts_at: string | null;
   ends_at: string | null;
