@@ -36,10 +36,12 @@ router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 # Throttle credential endpoints to blunt brute-force and signup abuse.
-# A whole class can share one school or phone-network address, so the per-address budgets
-# leave room for 30+ students at once; guessing ONE account's password stays at 10 a minute.
-_login_rl = rate_limit(max_requests=60, window_seconds=60.0, scope="auth_login")
-_register_rl = rate_limit(max_requests=40, window_seconds=300.0, scope="auth_register")
+# A whole class can share one school or phone-network address. So only FAILED sign-ins use up
+# the address's budget, and sign-ups leave room for 40 students who each need a second try;
+# guessing ONE account's password stays at 10 a minute.
+_failed_login_rl = SlidingWindowRateLimiter(max_requests=60, window_seconds=60.0)
+_ALL_LIMITERS.append(_failed_login_rl)
+_register_rl = rate_limit(max_requests=120, window_seconds=300.0, scope="auth_register")
 _account_login_rl = SlidingWindowRateLimiter(max_requests=10, window_seconds=60.0)
 _ALL_LIMITERS.append(_account_login_rl)
 
@@ -126,7 +128,7 @@ def register(
     return AuthResponse(token=raw_token, user=to_public_user(user))
 
 
-@router.post("/login", response_model=AuthResponse, dependencies=[Depends(_login_rl)])
+@router.post("/login", response_model=AuthResponse)
 def login(
     payload: LoginRequest,
     request: Request,
@@ -134,9 +136,12 @@ def login(
     db: Session = Depends(get_db),
 ) -> AuthResponse:
     email = payload.email.strip().lower()
-    _account_login_rl.check(f"auth_login_account:{client_key(request)}:{email}")
+    address = client_key(request)
+    _failed_login_rl.check(address, count=False)
+    _account_login_rl.check(f"auth_login_account:{address}:{email}")
     user = db.scalar(select(User).where(User.email == email))
     if user is None or not verify_password(payload.password, user.password_hash):
+        _failed_login_rl.record(address)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
@@ -148,6 +153,7 @@ def login(
     if user.mfa_enabled:
         step = totp_matched_step(user.mfa_secret or "", payload.mfa_code or "")
         if step is None:
+            _failed_login_rl.record(address)
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="A valid authentication code is required",
