@@ -873,14 +873,16 @@ class SetPublishedRequest(BaseModel):
 
 
 class PublicAnnouncement(BaseModel):
-    """The answer-free, student-facing shape — only what a student needs to render a
-    banner. Draft/window fields and author identity are intentionally omitted."""
+    """The answer-free, student-facing shape — only what a student needs to read it
+    as a notification. Draft/window fields and author identity are intentionally omitted."""
     model_config = ConfigDict(from_attributes=True)
     id: str
     title: str
     body: str
     level: str
     starts_at: datetime | None = None
+    # Lets the app show an edited or re-published announcement as new again.
+    updated_at: datetime | None = None
 
 
 class PlatformFlagItem(BaseModel):

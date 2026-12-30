@@ -17,7 +17,6 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
-import { AnnouncementBanner } from "@/components/hub/AnnouncementBanner";
 import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import { featureEnabled } from "@/lib/contentApi";
 import { resolveCountdown } from "@/lib/countdown";
@@ -482,9 +481,6 @@ export function StudyHub({
 
   return (
     <div className="flex flex-col gap-5 md:gap-6">
-      {/* Admin-authored announcements (self-fetching; renders nothing when there are none) */}
-      <AnnouncementBanner />
-
       {/* 0. Guest Mode Banner */}
       {!isAuthenticated && (
         guestConfirmed ? (

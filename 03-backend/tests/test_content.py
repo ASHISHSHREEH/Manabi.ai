@@ -158,7 +158,9 @@ def test_announcement_window_and_publish_gate_visibility(env):
     titles = [a["title"] for a in public.json()]
     assert titles == ["Live now"]
     # Public shape is answer-free: no draft/window/author fields leak.
-    assert set(public.json()[0].keys()) == {"id", "title", "body", "level", "starts_at"}
+    assert set(public.json()[0].keys()) == {
+        "id", "title", "body", "level", "starts_at", "updated_at"
+    }
 
 
 def test_announcement_rejects_inverted_window(env):

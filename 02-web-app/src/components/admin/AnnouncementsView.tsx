@@ -308,7 +308,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
           </div>
 
           <p className="text-xs text-slate-500">
-            Students see it as a banner at the top of their dashboard. It shows only while <strong>published</strong> and
+            Students get it as a notification under the bell at the top of the site. It shows only while <strong>published</strong> and
             within the optional start/end window. Leave both blank for “show until I
             unpublish”. Times are in your local timezone.
           </p>
@@ -383,7 +383,7 @@ export function AnnouncementsView({ token }: AnnouncementsViewProps) {
       ) : items.length === 0 ? (
         <div className="admin-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-slate-600">
           <Megaphone className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span>No announcements yet. Create one to show a banner to students.</span>
+          <span>No announcements yet. Create one to send students a notification.</span>
         </div>
       ) : (
         <ul className="space-y-3">
