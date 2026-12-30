@@ -552,8 +552,10 @@ class AdminMfaResponse(BaseModel):
 
 class AnalyticsDayPoint(BaseModel):
     date: str
-    answered: int
-    correct: int
+    right: int
+    wrong: int
+    blank: int
+    students: int
 
 
 class AnalyticsRegistrationDay(BaseModel):
@@ -561,83 +563,125 @@ class AnalyticsRegistrationDay(BaseModel):
     count: int
 
 
-class AnalyticsSection(BaseModel):
+class AnalyticsStudyHabit(BaseModel):
+    label: str
+    students: int
+
+
+class AnalyticsContentUse(BaseModel):
+    exam_code: str
     section: str
-    attempts: int
-    correct: int
-    accuracy_pct: float
+    questions: int
+    questions_tried: int
+    students: int
+
+
+class AnalyticsMockUse(BaseModel):
+    exam_code: str
+    started: int
+    finished: int
+    still_open: int
+    given_up: int
 
 
 class AdminAnalytics(BaseModel):
-    """Privacy-conscious, registered-student usage analytics derived entirely from real
-    tables. Guests persist nothing server-side, so guest_tracking_enabled is False and no
-    guest numbers are fabricated — the UI states this plainly rather than inventing them."""
+    """Usage by registered students, derived entirely from real tables. Guests persist nothing
+    server-side, so guest_tracking_enabled is False and no guest numbers are made up. The
+    previous_* figures cover the same number of days just before the window. Percentages are
+    None when there is nothing to measure."""
     window_days: int
     registered_students: int
     new_registrations: int
+    previous_new_registrations: int
     active_students: int
+    previous_active_students: int
+    never_studied: int
     questions_answered: int
+    previous_questions_answered: int
     questions_correct: int
-    accuracy_pct: float
+    questions_blank: int
+    accuracy_pct: float | None
     mock_started: int
     mock_completed: int
-    completion_rate: float
+    completion_rate: float | None
     activity_by_day: list[AnalyticsDayPoint]
     registrations_by_day: list[AnalyticsRegistrationDay]
-    top_sections: list[AnalyticsSection]
+    study_habits: list[AnalyticsStudyHabit]
+    content_use: list[AnalyticsContentUse]
+    mocks_by_exam: list[AnalyticsMockUse]
     guest_tracking_enabled: bool
     generated_at: datetime
 
 
-class LearningSectionMastery(BaseModel):
+class LearningSection(BaseModel):
+    exam_code: str
     section: str
-    attempts: int
-    correct: int
+    answers: int
+    right: int
     accuracy_pct: float
+    enough_answers: bool
 
 
-class HardestQuestion(BaseModel):
+class MissedQuestion(BaseModel):
     question_id: str
     exam_code: str
     section: str
     prompt: str
-    seen: int
-    correct: int
-    accuracy_pct: float
+    students_tried: int
+    students_missed: int
+
+
+class MissedQuestionOption(BaseModel):
+    text: str
+    is_correct: bool
+    picks: int
+
+
+class MissedQuestionDetail(BaseModel):
+    question_id: str
+    prompt: str
+    explanation: str
+    options: list[MissedQuestionOption]
+    mock_answers: int
+    mock_blank: int
+    doubt_key: bool
 
 
 class LearningDayPoint(BaseModel):
     date: str
-    answered: int
-    correct: int
-    accuracy_pct: float
+    right: int
+    wrong: int
 
 
-class MockPassRate(BaseModel):
+class MockLevelResult(BaseModel):
     exam_code: str
-    attempts: int
-    completed: int
+    finished: int
     passed: int
-    pass_rate_pct: float
+    avg_score_pct: float
+    questions: int
+    blank: int
 
 
 class AdminLearningAnalytics(BaseModel):
-    """Learning-outcome analytics (distinct from usage analytics): how well students are
-    actually doing. All figures are cross-student aggregates from real tables — never an
-    individual's private answers. 'Hardest questions' ranks by cross-student accuracy on
-    questions seen enough times to be meaningful."""
+    """How well students are doing, as totals across students. total_answered includes
+    questions left blank in mocks; accuracy leaves them out. Mock figures cover full mocks,
+    not single-section ones. Percentages are None when there is nothing to measure."""
     window_days: int
     total_answered: int
     total_correct: int
-    overall_accuracy_pct: float
+    total_blank: int
+    overall_accuracy_pct: float | None
+    previous_accuracy_pct: float | None
+    previous_answered: int
     mock_completed: int
     mock_passed: int
-    overall_pass_rate_pct: float
-    min_attempts_for_hardest: int
-    section_mastery: list[LearningSectionMastery]
-    hardest_questions: list[HardestQuestion]
+    overall_pass_rate_pct: float | None
+    section_mocks: int
+    min_answers_for_section: int
+    sections: list[LearningSection]
+    missed_questions: list[MissedQuestion]
     accuracy_by_day: list[LearningDayPoint]
-    pass_rate_by_exam: list[MockPassRate]
+    mocks_by_exam: list[MockLevelResult]
     generated_at: datetime
 
 

@@ -46,6 +46,7 @@ from app.schemas import (
     CsvImportRequest,
     CsvImportResult,
     GrantAdminResponse,
+    MissedQuestionDetail,
     PageContentItem,
     PlatformFlagItem,
     PlatformFlagsResponse,
@@ -73,7 +74,7 @@ from app.services.admin import (
 from app.services import permissions as perms
 from app.services import roles as roles_service
 from app.services.admin_analytics import build_analytics
-from app.services.learning_analytics import build_learning_analytics
+from app.services.learning_analytics import build_learning_analytics, build_missed_question
 from app.services.mock_admin import build_mock_overview
 from app.services.announcements import (
     create_announcement,
@@ -755,9 +756,22 @@ def learning_analytics(
     db: Session = Depends(get_db),
     days: int = Query(default=30, ge=1, le=365),
 ) -> AdminLearningAnalytics:
-    """Cross-student learning outcomes for the trailing `days` window: section mastery,
-    day-by-day accuracy, mock pass rates, and the hardest questions. Aggregates only."""
+    """Cross-student learning outcomes for the trailing `days` window: weakest sections,
+    most missed questions, day-by-day accuracy and mock results. Aggregates only."""
     return build_learning_analytics(db, days)
+
+
+@router.get("/learning-analytics/questions/{question_id}", response_model=MissedQuestionDetail)
+def missed_question(
+    question_id: str,
+    db: Session = Depends(get_db),
+    days: int = Query(default=30, ge=1, le=365),
+) -> MissedQuestionDetail:
+    """One question in full and how often students picked each choice in mocks."""
+    detail = build_missed_question(db, question_id, days)
+    if detail is None:
+        raise HTTPException(status_code=404, detail="No question with that id")
+    return detail
 
 
 @router.get("/mock-exams", response_model=AdminMockOverview)

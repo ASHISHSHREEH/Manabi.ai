@@ -352,8 +352,8 @@ def test_analytics_returns_real_aggregates(env):
     assert len(data["registrations_by_day"]) == 30
     # Honest about guest instrumentation — no fabricated guest numbers.
     assert data["guest_tracking_enabled"] is False
-    # Accuracy is a sane percentage.
-    assert 0.0 <= data["accuracy_pct"] <= 100.0
+    # Nobody has answered anything, so there is no accuracy to show.
+    assert data["accuracy_pct"] is None
 
 
 def test_analytics_denied_for_non_admin(env):
@@ -903,5 +903,6 @@ def test_analytics_completion_rate_bounded_with_older_attempt(env):
         db.commit()
 
     data = client.get("/api/v1/admin/analytics?days=7", headers=hdr).json()
-    assert 0.0 <= data["completion_rate"] <= 100.0
+    # The mock was started before the window, so it is not one of this window's mocks.
+    assert data["completion_rate"] is None
     assert data["mock_completed"] <= data["mock_started"]

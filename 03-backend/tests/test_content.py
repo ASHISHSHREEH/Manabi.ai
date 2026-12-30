@@ -232,10 +232,10 @@ def test_learning_analytics_shape_and_gating(env):
     for key in (
         "overall_accuracy_pct",
         "overall_pass_rate_pct",
-        "section_mastery",
-        "hardest_questions",
+        "sections",
+        "missed_questions",
         "accuracy_by_day",
-        "pass_rate_by_exam",
+        "mocks_by_exam",
     ):
         assert key in data
     assert data["window_days"] == 30
