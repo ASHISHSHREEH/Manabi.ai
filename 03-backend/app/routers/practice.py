@@ -3,8 +3,8 @@ from __future__ import annotations
 import random
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
-from sqlalchemy import select
-from sqlalchemy.orm import Session, joinedload, selectinload
+from sqlalchemy import Row, select
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db, read_only
 from app.models import Question, StudentQuestionProgress, User
@@ -30,9 +30,11 @@ router = APIRouter(prefix="/api/v1/practice", tags=["practice"])
 # Content protection: sessions hand out small, rate-limited batches — never the whole
 # bank — so scraping the full question set is impractical. Grading is generous because
 # a normal practice run fires one grade call per answered question.
-_session_rl = rate_limit(max_requests=40, window_seconds=60.0, scope="practice_session")
+# A whole class can share one address, and each student's home page alone asks for one or two
+# sessions and the index, so these two leave room for 40 students opening the site together.
+_session_rl = rate_limit(max_requests=120, window_seconds=60.0, scope="practice_session")
 _grade_rl = rate_limit(max_requests=300, window_seconds=60.0, scope="practice_grade")
-_index_rl = rate_limit(max_requests=30, window_seconds=60.0, scope="practice_index")
+_index_rl = rate_limit(max_requests=90, window_seconds=60.0, scope="practice_index")
 # Guests (no account) get a generous daily grading budget per client; a person studying
 # hard answers a few hundred questions a day at most. Signed-in students are not capped
 # here (their per-minute limit above still applies).
@@ -84,14 +86,13 @@ def create_practice_session(
     section = payload.section.strip().lower()
     rng = random.Random()
 
-    stmt = (
-        select(Question)
-        .options(selectinload(Question.options))
-        .where(Question.exam_code == exam_code, Question.is_active.is_(True))
+    # Only ids and sections here: a level has hundreds of questions, a session needs a few.
+    stmt = select(Question.id, Question.section).where(
+        Question.exam_code == exam_code, Question.is_active.is_(True)
     )
     if section != "all":
         stmt = stmt.where(Question.section == section)
-    pool = list(db.scalars(stmt).all())
+    pool = list(db.execute(stmt).all())
 
     # Registered students can target their own missed questions; guests cannot
     # (there is no per-guest history to filter on).
@@ -119,7 +120,7 @@ def create_practice_session(
 
     if section == "all":
         # Spread across sections proportionally so an ALL session stays representative.
-        by_section: dict[str, list[Question]] = {}
+        by_section: dict[str, list[Row]] = {}
         for q in pool:
             by_section.setdefault(q.section, []).append(q)
         for sec_pool in by_section.values():
@@ -132,7 +133,7 @@ def create_practice_session(
         quotas = distribute_limit(
             limit, targets, {sec: len(p) for sec, p in by_section.items()}
         )
-        selected: list[Question] = []
+        selected: list[Row] = []
         for sec, _ in targets:
             selected.extend(by_section.get(sec, [])[: quotas.get(sec, 0)])
         # Top up if blueprint quotas under-fill (e.g. sections not in blueprint).
@@ -146,10 +147,20 @@ def create_practice_session(
         rng.shuffle(pool)
         selected = pool[:limit]
 
+    selected_ids = [q.id for q in selected]
+    questions = {
+        q.id: q
+        for q in db.scalars(
+            select(Question)
+            .options(joinedload(Question.options))
+            .where(Question.id.in_(selected_ids))
+        ).unique()
+    }
+
     return PracticeSessionResponse(
         exam_code=exam_code,
         section=section,
-        questions=[_public_question(q) for q in selected],
+        questions=[_public_question(questions[qid]) for qid in selected_ids if qid in questions],
     )
 
 
