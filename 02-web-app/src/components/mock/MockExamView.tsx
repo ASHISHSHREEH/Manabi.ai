@@ -23,6 +23,11 @@ import type {
 import { MockLobby } from "@/components/mock/MockLobby";
 import { MockResults } from "@/components/mock/MockResults";
 import { MockRunner } from "@/components/mock/MockRunner";
+import {
+  FULL_BAR_MS,
+  SHOW_AFTER_MS,
+  SubmittingOverlay,
+} from "@/components/mock/SubmittingOverlay";
 
 interface MockExamViewProps {
   isAuthenticated: boolean;
@@ -50,6 +55,7 @@ export function MockExamView({
   const [activeResult, setActiveResult] = useState<MockAttemptResult | null>(null);
   const [loadingStart, setLoadingStart] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [graded, setGraded] = useState(false);
   const [resuming, setResuming] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -180,6 +186,7 @@ export function MockExamView({
 
   async function handleSubmitExam(totalTimeSec: number, timeIsUp: boolean) {
     if (!activeAttempt || submitting) return;
+    const submittedAt = Date.now();
     setSubmitting(true);
     setErrorMessage("");
     try {
@@ -197,6 +204,13 @@ export function MockExamView({
         activeAttempt,
         totalTimeSec
       );
+      // Graded, so leaving the page from here on must not pause it.
+      liveAttemptIdRef.current = null;
+      // If the progress card is showing, let its bar fill up before the result opens.
+      if (Date.now() - submittedAt >= SHOW_AFTER_MS) {
+        setGraded(true);
+        await new Promise((resolve) => setTimeout(resolve, FULL_BAR_MS));
+      }
       setActiveAttempt(null);
       setActiveResult(result);
       void refreshLobbyData();
@@ -208,6 +222,7 @@ export function MockExamView({
       );
     } finally {
       setSubmitting(false);
+      setGraded(false);
     }
   }
 
@@ -296,15 +311,21 @@ export function MockExamView({
 
   if (activeAttempt) {
     return (
-      <MockRunner
-        attempt={activeAttempt}
-        submitting={submitting}
-        errorMessage={errorMessage}
-        onUpdateAnswer={handleUpdateAnswer}
-        onSubmitExam={handleSubmitExam}
-        onExitAttempt={handleExitAttempt}
-        onPauseAttempt={() => pauseMockAttemptBeacon(activeAttempt.id)}
-      />
+      <>
+        {/* Answers changed after grading starts would not count, so the exam is locked. */}
+        <div inert={submitting}>
+          <MockRunner
+            attempt={activeAttempt}
+            submitting={submitting}
+            errorMessage={errorMessage}
+            onUpdateAnswer={handleUpdateAnswer}
+            onSubmitExam={handleSubmitExam}
+            onExitAttempt={handleExitAttempt}
+            onPauseAttempt={() => pauseMockAttemptBeacon(activeAttempt.id)}
+          />
+        </div>
+        <SubmittingOverlay open={submitting} graded={graded} />
+      </>
     );
   }
 
