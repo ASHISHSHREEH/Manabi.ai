@@ -98,7 +98,7 @@ export function StudentRoster({ token, refreshKey, onViewStudent }: StudentRoste
                       {r.display_name}
                     </button>
                     <p className="text-xs text-slate-500">
-                      {r.target_exam ?? "No level chosen"} · {r.email}
+                      {r.level ?? "No level yet"} · {r.email}
                     </p>
                   </td>
                   <td

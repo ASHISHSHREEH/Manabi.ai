@@ -385,7 +385,7 @@ export interface AdminStudentRow {
   id: string;
   email: string;
   display_name: string;
-  target_exam: string | null;
+  level: string | null;
   created_at: string;
   last_active_at: string | null;
   last_studied_at: string | null;
