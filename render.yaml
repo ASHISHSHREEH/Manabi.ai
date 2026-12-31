@@ -37,6 +37,10 @@ services:
       # listening questions stay text-only.
       - key: AUDIO_BASE_URL
         sync: false
+      # Ask Manabi AI (Google Gemini). Unset = the tutor stays off and its button is hidden.
+      # Optional: TUTOR_DAILY_PER_STUDENT (20), TUTOR_MONTHLY_BUDGET_USD (5), TUTOR_MODELS.
+      - key: GEMINI_API_KEY
+        sync: false
       # Real visitor address for rate limits (config.py also defaults to this on Render).
       - key: CLIENT_IP_HEADER
         value: CF-Connecting-IP

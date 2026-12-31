@@ -305,6 +305,47 @@ class AIMessage(Base):
     conversation: Mapped[AIConversation] = relationship(back_populates="messages")
 
 
+class TutorExplanation(Base):
+    """An AI explanation, saved so the next student who made the same choice gets it without
+    another paid request. ``key`` covers everything the AI was told (see services/tutor.py),
+    so correcting a question makes its old explanations unreachable."""
+    __tablename__ = "tutor_explanations"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    question_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("questions.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    model: Mapped[str] = mapped_column(String(64), nullable=False)
+    your_choice: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    correct_choice: Mapped[str] = mapped_column(Text, nullable=False)
+    remember: Mapped[str] = mapped_column(Text, nullable=False)
+    # Why the AI thinks the question itself may be wrong. Empty when it has no doubt.
+    doubt: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+
+class TutorRequest(Base):
+    """One request to the AI: what the per-student and monthly limits count. The row is
+    written before the request with the most it can cost, then corrected, so requests running
+    at the same time are already counted. It outlives the account: the money is still spent."""
+    __tablename__ = "tutor_requests"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str | None] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
+    )
+    question_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    # "pending" | "done" | "failed" (failed ones do not count against the student)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
+    model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
+    input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    cost_usd: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True, nullable=False
+    )
+
+
 class PlatformSettings(Base):
     """Admin-editable platform configuration. Single-row table (fixed id) read/written via
     get_or_create_settings. These are the authoritative values the backend enforces — the

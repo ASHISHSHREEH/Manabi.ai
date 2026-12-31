@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db, read_only
-from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress
+from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress, tutor
 from app.services.auth import SESSION_COOKIE_NAME
 from app.services.csrf import is_cross_site_cookie_write
 from app.services.load_gate import LoadGateMiddleware
@@ -168,6 +168,7 @@ app.include_router(mistakes.router)
 app.include_router(progress.router)
 app.include_router(practice.router)
 app.include_router(content.router)
+app.include_router(tutor.router)
 app.include_router(admin.router)
 
 

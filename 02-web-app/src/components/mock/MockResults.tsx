@@ -9,7 +9,6 @@ import {
   Flag,
   Sparkles,
   Target,
-  X,
   XCircle,
 } from "lucide-react";
 import { reviewSummary } from "@/lib/mockReview";
@@ -17,6 +16,8 @@ import { splitListeningPrompt } from "@/lib/quiz";
 import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
 import { ScenePicture } from "@/components/ui/ScenePicture";
+import { TutorDialog } from "@/components/mock/TutorDialog";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { MockAttemptResult, MockGradedQuestionReview } from "@/types/question";
 
 interface MockResultsProps {
@@ -40,8 +41,9 @@ export function MockResults({
 }: MockResultsProps) {
   const [filter, setFilter] = useState<ReviewFilter>("incorrect");
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const [aiContextQuestion, setAiContextQuestion] =
-    useState<MockGradedQuestionReview | null>(null);
+  const [tutorQuestion, setTutorQuestion] = useState<MockGradedQuestionReview | null>(null);
+  // Unlike the other features, off until the server says it is set up.
+  const tutorOn = usePublicConfig().features.ai_tutor === true;
 
   const wrongQuestions = useMemo(
     () => result.questions.filter((q) => !q.is_correct),
@@ -135,7 +137,7 @@ export function MockResults({
         </div>
       </section>
 
-      {/* Section Accuracy + Manabi AI Coaching Preview */}
+      {/* Section Accuracy + Coach Summary */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 lg:col-span-2">
           {scoreGroups.length > 0 && (
@@ -205,7 +207,7 @@ export function MockResults({
           </div>
         </section>
 
-        {/* System 2 Readiness: Coach Recommendations from Real Score */}
+        {/* Recommendations worked out from the score, not by the AI */}
         <aside className="flex flex-col gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5">
           <div className="flex items-center gap-2 text-indigo-900">
             <Sparkles className="h-4 w-4 text-indigo-600" />
@@ -245,8 +247,14 @@ export function MockResults({
                 <Target className="mt-0.5 h-3.5 w-3.5 shrink-0 text-indigo-600" />
                 <span>
                   Review {wrongQuestions.length} incorrect answer
-                  {wrongQuestions.length === 1 ? "" : "s"} below and tap{" "}
-                  <strong>Ask Manabi AI</strong> for targeted breakdown.
+                  {wrongQuestions.length === 1 ? "" : "s"} below
+                  {tutorOn && (
+                    <>
+                      {" "}
+                      and tap <strong>Ask Manabi AI</strong> to have one explained
+                    </>
+                  )}
+                  .
                 </span>
               </li>
             )}
@@ -351,14 +359,16 @@ export function MockResults({
                       </div>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => setAiContextQuestion(q)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
-                    >
-                      <Bot className="h-3.5 w-3.5" />
-                      Ask Manabi AI
-                    </button>
+                    {tutorOn && (
+                      <button
+                        type="button"
+                        onClick={() => setTutorQuestion(q)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50"
+                      >
+                        <Bot className="h-3.5 w-3.5" />
+                        Ask Manabi AI
+                      </button>
+                    )}
                   </div>
 
                   {isOpen && (
@@ -410,68 +420,14 @@ export function MockResults({
         )}
       </section>
 
-      {/* Ask Manabi AI Context Handoff Preview (System 2 hook) */}
-      {aiContextQuestion && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
-        >
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-indigo-900">
-                <Bot className="h-5 w-5 text-indigo-600" />
-                <h3 className="text-base font-semibold">
-                  Manabi AI Context Attached (System 2 Ready)
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setAiContextQuestion(null)}
-                className="rounded p-1 text-slate-400 hover:bg-slate-100"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <p className="mt-2 text-xs text-slate-600">
-              When System 2 AI Tutor is connected, clicking <strong>Ask Manabi AI</strong> sends this exact question &amp; answer payload automatically so you never have to copy-paste:
-            </p>
-
-            <pre className="mt-3 max-h-60 overflow-auto rounded-xl bg-slate-900 p-3.5 text-[11px] text-slate-100">
-              {JSON.stringify(
-                {
-                  mode: "exam_help",
-                  attempt_id: result.attempt_id,
-                  question_id: aiContextQuestion.question_id,
-                  exam: aiContextQuestion.exam_code,
-                  section: aiContextQuestion.section,
-                  topic_tag: aiContextQuestion.topic_tag,
-                  prompt: aiContextQuestion.prompt,
-                  student_choice:
-                    aiContextQuestion.options.find(
-                      (o) => o.id === aiContextQuestion.selected_option_id
-                    )?.text ?? "Unanswered",
-                  correct_choice:
-                    aiContextQuestion.options.find((o) => o.is_correct)?.text ?? "",
-                  explanation: aiContextQuestion.explanation,
-                },
-                null,
-                2
-              )}
-            </pre>
-
-            <div className="mt-4 flex justify-end">
-              <button
-                type="button"
-                onClick={() => setAiContextQuestion(null)}
-                className="cursor-pointer rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-              >
-                Done
-              </button>
-            </div>
-          </div>
-        </div>
+      {tutorQuestion && (
+        <TutorDialog
+          // A new question starts with an empty box, never the previous explanation.
+          key={tutorQuestion.question_id}
+          attemptId={result.attempt_id}
+          question={tutorQuestion}
+          onClose={() => setTutorQuestion(null)}
+        />
       )}
     </div>
   );
