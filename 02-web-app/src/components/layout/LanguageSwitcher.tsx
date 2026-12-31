@@ -26,11 +26,11 @@ export function LanguageSwitcher() {
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={t("nav.language")}
-        className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-2.5 text-[13px] font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
+        aria-label={`${t("nav.language")}: ${current.label}`}
+        title={t("nav.language")}
+        className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900"
       >
         <Globe className="h-4 w-4" aria-hidden="true" />
-        <span className="hidden sm:inline">{current.native}</span>
       </button>
 
       {open && (

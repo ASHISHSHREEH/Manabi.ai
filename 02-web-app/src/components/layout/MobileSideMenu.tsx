@@ -7,6 +7,7 @@ import { Theme } from "@astryxdesign/core/theme";
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import type { AppView } from "@/types/question";
 import { useI18n } from "@/lib/i18n";
+import { LEVEL_TABS } from "@/lib/levels";
 import type { NavEntry, NavKey } from "@/components/layout/navItems";
 
 interface MobileSideMenuProps {
@@ -14,8 +15,10 @@ interface MobileSideMenuProps {
   onOpenChange: (open: boolean) => void;
   items: NavEntry[];
   activeView: AppView;
+  selectedExam: string;
   isAuthenticated: boolean;
   onNavigate: (key: NavKey) => void;
+  onSelectExam: (exam: string) => void;
   onOpenProfile: () => void;
   onExportBackup: () => void;
   onOpenAuth: (tab: "login" | "signup") => void;
@@ -28,8 +31,10 @@ export function MobileSideMenu({
   onOpenChange,
   items,
   activeView,
+  selectedExam,
   isAuthenticated,
   onNavigate,
+  onSelectExam,
   onOpenProfile,
   onExportBackup,
   onOpenAuth,
@@ -74,6 +79,31 @@ export function MobileSideMenu({
               </SideNavSection>
             }
           >
+            <div role="group" aria-labelledby="menu-level-title" className="px-2 pb-3">
+              <div id="menu-level-title" className="pb-2 text-xs font-semibold text-slate-600">
+                {t("nav.level")}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {LEVEL_TABS.map((lvl) => {
+                  const active = selectedExam === lvl.id;
+                  return (
+                    <button
+                      key={lvl.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={choose(() => onSelectExam(lvl.id))}
+                      className={`h-11 cursor-pointer rounded-xl border text-sm font-semibold transition-colors ${
+                        active
+                          ? "border-brand bg-brand text-white"
+                          : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
+                    >
+                      {lvl.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
             {items.map((item) => {
               const active = activeView === item.key;
               return (
