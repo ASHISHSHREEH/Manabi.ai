@@ -22,6 +22,8 @@ const VALID_LEVELS = new Set(["JFT", "N1", "N2", "N3", "N4", "N5"]);
 export default function QuizApp() {
   const [activeView, setActiveView] = useState<AppView>("hub");
   const [selectedExam, setSelectedExam] = useState<string>("N4");
+  // Remounts the mock lobby on each menu pick: it keeps its own exam choice once open.
+  const [menuLevelPicks, setMenuLevelPicks] = useState(0);
   const [returnView, setReturnView] = useState<"hub" | "bank">("hub");
   const [quizSessionQuestions, setQuizSessionQuestions] = useState<Question[]>([]);
   const [sessionKey, setSessionKey] = useState(0);
@@ -106,6 +108,15 @@ export default function QuizApp() {
   function handleSelectExam(level: string) {
     didInitLevelRef.current = true;
     setSelectedExam(level);
+  }
+
+  // Level picked in the phone menu, which opens from any screen. Practice in progress and
+  // Stats don't follow the level, so those go Home, where the new level shows at the top.
+  function handleSelectExamFromMenu(level: string) {
+    handleSelectExam(level);
+    setMenuLevelPicks((n) => n + 1);
+    if (activeView === "quiz" || activeView === "stats") setActiveView("hub");
+    window.scrollTo({ top: 0 });
   }
 
   function openAuth(tab: AuthModalTab) {
@@ -217,9 +228,11 @@ export default function QuizApp() {
       >
         <TopNav
           activeView={activeView}
+          selectedExam={selectedExam}
           isAuthenticated={isAuthenticated}
           profileName={profileName}
           onSelectView={setActiveView}
+          onSelectExam={handleSelectExamFromMenu}
           onStartPractice={handleStartSmartSession}
           onExportBackup={exportBackup}
           onOpenProfile={handleOpenProfile}
@@ -281,6 +294,7 @@ export default function QuizApp() {
 
         {activeView === "mock" && (
           <MockExamView
+            key={menuLevelPicks}
             isAuthenticated={isAuthenticated}
             initialExamCode={selectedExam}
             onRefreshServerProgress={refreshServerProgress}

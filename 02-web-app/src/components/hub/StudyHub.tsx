@@ -26,6 +26,7 @@ import { useCollapsed } from "@/lib/useCollapsed";
 import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { LevelSnapshot, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
 import { useI18n } from "@/lib/i18n";
+import { LEVEL_TABS } from "@/lib/levels";
 import {
   hasSpokenOnlyChoices,
   hideListeningSpoilers,
@@ -94,15 +95,6 @@ const SECTION_LABELS: Record<string, { name: string; jp: string }> = {
   reading: { name: "Reading", jp: "読解" },
   listening: { name: "Listening", jp: "聴解" },
 };
-
-const LEVEL_TABS = [
-  { id: "ALL", label: "All", shortLabel: "All" },
-  { id: "JFT", label: "JFT-Basic", shortLabel: "JFT" },
-  { id: "N4", label: "N4", shortLabel: "N4" },
-  { id: "N3", label: "N3", shortLabel: "N3" },
-  { id: "N2", label: "N2", shortLabel: "N2" },
-  { id: "N1", label: "N1", shortLabel: "N1" },
-];
 
 const EXAM_FULL_NAME: Record<string, string> = {
   ALL: "All Exams",

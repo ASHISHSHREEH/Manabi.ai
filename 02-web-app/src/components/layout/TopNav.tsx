@@ -13,9 +13,11 @@ import { usePublicConfig } from "@/lib/usePublicConfig";
 
 interface TopNavProps {
   activeView: AppView;
+  selectedExam: string;
   isAuthenticated: boolean;
   profileName: string;
   onSelectView: (view: AppView) => void;
+  onSelectExam: (exam: string) => void;
   onStartPractice: () => void;
   onExportBackup: () => void;
   onOpenProfile: () => void;
@@ -30,9 +32,11 @@ const MobileSideMenu = dynamic(
 
 export function TopNav({
   activeView,
+  selectedExam,
   isAuthenticated,
   profileName,
   onSelectView,
+  onSelectExam,
   onStartPractice,
   onExportBackup,
   onOpenProfile,
@@ -107,11 +111,11 @@ export function TopNav({
           <button
             type="button"
             onClick={onLogout}
+            aria-label={t("action.logout")}
             title={t("action.logout")}
-            className="hidden h-9 cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900 lg:inline-flex"
+            className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900 lg:flex"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t("action.logout")}</span>
+            <LogOut className="h-4 w-4" aria-hidden="true" />
           </button>
         </>
       ) : (
@@ -155,8 +159,10 @@ export function TopNav({
           onOpenChange={setMenuOpen}
           items={items}
           activeView={activeView}
+          selectedExam={selectedExam}
           isAuthenticated={isAuthenticated}
           onNavigate={handleNavClick}
+          onSelectExam={onSelectExam}
           onOpenProfile={onOpenProfile}
           onExportBackup={onExportBackup}
           onOpenAuth={onOpenAuth}
