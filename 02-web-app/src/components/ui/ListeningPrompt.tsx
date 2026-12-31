@@ -1,3 +1,4 @@
+import { FuriganaText } from "@/components/ui/FuriganaText";
 import { hideListeningSpoilers, splitListeningPrompt } from "@/lib/quiz";
 
 /**
@@ -9,26 +10,39 @@ import { hideListeningSpoilers, splitListeningPrompt } from "@/lib/quiz";
  */
 export function ListeningPrompt({
   prompt,
+  furigana,
   audioUrl,
   revealTranscript,
   className,
 }: {
   prompt: string;
+  furigana?: string | null;
   audioUrl?: string | null;
   revealTranscript: boolean;
   className: string;
 }) {
-  if (!audioUrl) return <p className={className}>{prompt}</p>;
+  if (!audioUrl) {
+    return (
+      <p className={className}>
+        <FuriganaText text={prompt} marked={furigana} />
+      </p>
+    );
+  }
   const { visible, transcript } = splitListeningPrompt(prompt);
   return (
     <>
       <p className={className}>
-        {revealTranscript ? visible : hideListeningSpoilers(visible)}
+        <FuriganaText
+          text={revealTranscript ? visible : hideListeningSpoilers(visible)}
+          marked={furigana}
+        />
       </p>
       {transcript && revealTranscript && (
         <details className="mt-3 text-sm text-slate-600">
           <summary className="cursor-pointer select-none">Show transcript</summary>
-          <p className="jp-text mt-2 whitespace-pre-wrap">{transcript}</p>
+          <p className="jp-text mt-2 whitespace-pre-wrap">
+            <FuriganaText text={transcript} marked={furigana} />
+          </p>
         </details>
       )}
     </>

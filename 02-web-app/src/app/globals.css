@@ -75,6 +75,19 @@ summary,
   line-break: strict;
 }
 
+/* Hiragana above kanji. Lines with furigana get extra room so it never touches the line above. */
+.jp-text:has(ruby) {
+  line-height: 2.2;
+}
+
+ruby rt {
+  font-size: 0.5em;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0;
+  user-select: none;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

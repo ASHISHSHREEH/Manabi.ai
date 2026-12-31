@@ -55,7 +55,10 @@ def test_guest_practice_session_contains_no_answers(client: TestClient):
         assert isinstance(q["choices"], list) and len(q["choices"]) >= 2
         assert all(isinstance(c, str) for c in q["choices"])
         # The leak we are preventing: no correctness/answer/explanation reaches the browser.
-        assert set(q.keys()) == {"id", "exam", "section", "question", "choices", "audio_url", "grade_token"}
+        assert set(q.keys()) == {
+            "id", "exam", "section", "question", "choices", "audio_url", "grade_token",
+            "question_furigana", "choices_furigana",
+        }
         blob = str(q)
         assert "is_correct" not in blob
         assert "answer" not in q and "choice_explanations" not in q and "explanation" not in q

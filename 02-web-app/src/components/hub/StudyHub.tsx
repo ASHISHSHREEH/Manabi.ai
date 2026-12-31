@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import { featureEnabled } from "@/lib/contentApi";
+import { furiganaRuns } from "@/lib/furigana";
+import { FuriganaText, renderFurigana } from "@/components/ui/FuriganaText";
 import { resolveCountdown } from "@/lib/countdown";
 import { useCollapsed } from "@/lib/useCollapsed";
 import { usePublicConfig } from "@/lib/usePublicConfig";
@@ -147,21 +149,23 @@ function formatRelativeBackup(iso: string | undefined, now: Date): string {
   return `Last backup ${diffDays} days ago`;
 }
 
-function renderFormattedPrompt(text: string) {
-  const parts = text.split(/(【[^】]+】)/g);
-  return parts.map((part, idx) => {
+function renderFormattedPrompt(text: string, marked?: string | null) {
+  const runs = furiganaRuns(text, marked);
+  let pos = 0;
+  return text.split(/(【[^】]+】)/g).map((part, idx) => {
+    const start = pos;
+    pos += part.length;
     if (part.startsWith("【") && part.endsWith("】")) {
-      const inner = part.slice(1, -1);
       return (
         <mark
           key={idx}
           className="mx-1 rounded-md bg-amber-100 px-2 py-0.5 font-semibold text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4"
         >
-          {inner}
+          {renderFurigana(text, runs, start + 1, pos - 1)}
         </mark>
       );
     }
-    return <span key={idx}>{part}</span>;
+    return <span key={idx}>{renderFurigana(text, runs, start, pos)}</span>;
   });
 }
 
@@ -1161,7 +1165,8 @@ export function StudyHub({
               {renderFormattedPrompt(
                 hideFlashcardText
                   ? hideListeningSpoilers(splitListeningPrompt(flashcardPrompt).visible)
-                  : flashcardPrompt
+                  : flashcardPrompt,
+                activeFlashcard.question_furigana
               )}
             </p>
 
@@ -1199,7 +1204,14 @@ export function StudyHub({
                     <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-[11px] font-semibold opacity-75">
                       {cIdx + 1}
                     </span>
-                    {!hideFlashcardText && <span className="jp-text">{label}</span>}
+                    {!hideFlashcardText && (
+                      <span className="jp-text">
+                        <FuriganaText
+                          text={label}
+                          marked={activeFlashcard.choices_furigana?.[cIdx]}
+                        />
+                      </span>
+                    )}
                   </button>
                 );
               })}

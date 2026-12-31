@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
 import { ScenePicture } from "@/components/ui/ScenePicture";
+import { FuriganaText } from "@/components/ui/FuriganaText";
 import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface QuizRunnerProps {
@@ -196,6 +197,7 @@ export function QuizRunner({
             <ScenePicture picture={scenePicture} />
             <ListeningPrompt
               prompt={scenePicture?.promptWithoutScene ?? currentQuestion.question}
+              furigana={currentQuestion.question_furigana}
               audioUrl={currentQuestion.audio_url}
               revealTranscript={hasAnswered}
               className="jp-text whitespace-pre-wrap text-lg font-medium text-slate-900 sm:text-xl"
@@ -213,6 +215,14 @@ export function QuizRunner({
             {currentSessionItem.choices.map((choice, idx) => {
               const isSelected = pickedId === choice.optionId;
               const feedback = choiceFeedback(currentGrade, choice.optionId, pickedId);
+              const choiceText = (
+                <span className="jp-text">
+                  <FuriganaText
+                    text={choice.displayText}
+                    marked={currentQuestion.choices_furigana?.[choice.originalIndex]}
+                  />
+                </span>
+              );
               const number = (
                 <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-current text-xs opacity-70">
                   {idx + 1}
@@ -235,7 +245,7 @@ export function QuizRunner({
                     {number}
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 font-medium">
-                        <span className="jp-text">{choice.displayText}</span>
+                        {choiceText}
                         {tag && (
                           <span
                             className={`inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
@@ -284,9 +294,7 @@ export function QuizRunner({
                   }`}
                 >
                   {number}
-                  {!hideChoiceText && (
-                    <span className="jp-text">{choice.displayText}</span>
-                  )}
+                  {!hideChoiceText && choiceText}
                 </button>
               );
             })}
