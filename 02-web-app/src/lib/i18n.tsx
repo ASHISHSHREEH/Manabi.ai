@@ -50,7 +50,6 @@ const en = {
   "notif.back": "All notifications",
   "notif.close": "Close",
   "action.export": "Export backup",
-  "action.exportTitle": "Export JSON backup",
   "action.profile": "Profile",
 
   // Shared actions
@@ -164,7 +163,6 @@ const ja: Record<TranslationKey, string> = {
   "notif.back": "お知らせ一覧",
   "notif.close": "閉じる",
   "action.export": "バックアップを書き出す",
-  "action.exportTitle": "JSONバックアップを書き出す",
   "action.profile": "プロフィール",
 
   // Shared actions
@@ -274,7 +272,6 @@ const ne: Record<TranslationKey, string> = {
   "notif.back": "सबै सूचनाहरू",
   "notif.close": "बन्द गर्नुहोस्",
   "action.export": "ब्याकअप निर्यात गर्नुहोस्",
-  "action.exportTitle": "JSON ब्याकअप निर्यात गर्नुहोस्",
   "action.profile": "प्रोफाइल",
 
   // Shared actions

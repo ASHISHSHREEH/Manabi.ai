@@ -32,8 +32,8 @@ export default function QuizApp() {
   const [questions, setQuestions] = useState<QuestionMeta[]>([]);
   const [launching, setLaunching] = useState(false);
   const [launchError, setLaunchError] = useState("");
-  // True while a timed mock attempt is in progress — hides the bottom tab bar so a
-  // student can't accidentally navigate out of a live, timed exam.
+  // True while a timed mock attempt is in progress — hides the header and every menu, so
+  // nothing distracts from the exam or leads out of it. MockRunner has its own Exit button.
   const [mockAttemptActive, setMockAttemptActive] = useState(false);
 
   useEffect(() => {
@@ -202,19 +202,22 @@ export default function QuizApp() {
   }).length;
 
   const showLevelSwitcher = activeView === "bank";
+  const inMockExam = activeView === "mock" && mockAttemptActive;
 
   return (
     <I18nProvider>
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
       {/* Mid-quiz, phone screens are tight and the brand/nav bar is just noise — collapse
           it so the question gets the full viewport (QuizRunner has its own Back control).
-          Restored at md+ where there's room. */}
-      <div className={activeView === "quiz" ? "hidden md:contents" : "contents"}>
+          Restored at md+ where there's room. A live mock hides it on every screen size. */}
+      <div
+        className={
+          inMockExam ? "hidden" : activeView === "quiz" ? "hidden md:contents" : "contents"
+        }
+      >
         <TopNav
           activeView={activeView}
           isAuthenticated={isAuthenticated}
-          mockInProgress={activeView === "mock" && mockAttemptActive}
-          streakDays={summary.streakDays}
           profileName={profileName}
           onSelectView={setActiveView}
           onStartPractice={handleStartSmartSession}
@@ -237,7 +240,9 @@ export default function QuizApp() {
         className={`mx-auto w-full max-w-5xl flex-1 px-4 py-4 pb-8 md:px-6 md:py-8 md:pb-12 ${
           activeView === "quiz"
             ? "pt-[calc(1rem+env(safe-area-inset-top))] md:pt-8"
-            : ""
+            : inMockExam
+              ? "pt-0 md:pt-0"
+              : ""
         }`}
       >
         {activeView === "hub" && (
@@ -372,7 +377,7 @@ export default function QuizApp() {
         />
       )}
 
-      {activeView !== "quiz" && !(activeView === "mock" && mockAttemptActive) && (
+      {activeView !== "quiz" && !inMockExam && (
         <MobileBottomNav
           activeView={activeView}
           onSelectView={setActiveView}

@@ -111,6 +111,13 @@ export function MockExamView({
       activeAttempt && activeAttempt.status === "in_progress" ? activeAttempt.id : null;
   }, [activeAttempt, onAttemptActiveChange]);
 
+  // The exam and its result each start at the top, not wherever the last screen was scrolled
+  // to: the exam bar would cover the start of the first question.
+  const liveAttemptId = activeAttempt?.id ?? null;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [liveAttemptId]);
+
   // Navigating away from the Mock view entirely (switching nav tabs, closing the app)
   // unmounts this component. If a live attempt is still open, freeze its clock so the
   // student can resume right where they left off instead of bleeding timer while away.

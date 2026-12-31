@@ -204,58 +204,61 @@ export function MockRunner({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Top Sticky Exam Bar */}
-      <div className="sticky top-[calc(54px_+_env(safe-area-inset-top))] z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setExitConfirmOpen(true)}
-            className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          >
-            Exit
-          </button>
-          <div>
-            <div className="text-sm font-semibold text-slate-900">
-              {attempt.exam_name} · {attempt.mode === "full" ? "Full Mock" : `${attempt.section_filter ?? ""} Mock`}
-            </div>
-            <div className="text-[11px] text-slate-500">
-              {answeredCount}/{questions.length} answered · {saveLabel}
+      {/* Top Sticky Exam Bar. The site header is hidden during a mock, so this sits at the very
+          top; the solid strip keeps the question from showing above it while scrolling. */}
+      <div className="sticky top-0 z-20 bg-slate-50 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-xs">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setExitConfirmOpen(true)}
+              className="cursor-pointer rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+            >
+              Exit
+            </button>
+            <div>
+              <div className="text-sm font-semibold text-slate-900">
+                {attempt.exam_name} · {attempt.mode === "full" ? "Full Mock" : `${attempt.section_filter ?? ""} Mock`}
+              </div>
+              <div className="text-[11px] text-slate-500">
+                {answeredCount}/{questions.length} answered · {saveLabel}
+              </div>
             </div>
           </div>
-        </div>
 
-        <div className="flex items-center gap-2.5">
-          <div
-            className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold tabular-nums ${
-              timerUrgent
-                ? "border-rose-300 bg-rose-50 text-rose-700"
-                : timerWarning
-                  ? "border-amber-300 bg-amber-50 text-amber-800"
-                  : "border-slate-200 bg-slate-50 text-slate-900"
-            }`}
-          >
-            <Clock className="h-4 w-4" aria-hidden="true" />
-            <span>{formatTimer(remainingSec)}</span>
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold tabular-nums ${
+                timerUrgent
+                  ? "border-rose-300 bg-rose-50 text-rose-700"
+                  : timerWarning
+                    ? "border-amber-300 bg-amber-50 text-amber-800"
+                    : "border-slate-200 bg-slate-50 text-slate-900"
+              }`}
+            >
+              <Clock className="h-4 w-4" aria-hidden="true" />
+              <span>{formatTimer(remainingSec)}</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileNavOpen((o) => !o)}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 lg:hidden"
+            >
+              <Grid className="h-4 w-4" aria-hidden="true" />
+              Grid
+            </button>
+
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setConfirmOpen(true)}
+              className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+            >
+              <Send className="h-3.5 w-3.5" aria-hidden="true" />
+              {submitting ? "Grading..." : "Submit Exam"}
+            </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setMobileNavOpen((o) => !o)}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 lg:hidden"
-          >
-            <Grid className="h-4 w-4" aria-hidden="true" />
-            Grid
-          </button>
-
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={() => setConfirmOpen(true)}
-            className="inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
-          >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
-            {submitting ? "Grading..." : "Submit Exam"}
-          </button>
         </div>
       </div>
 
