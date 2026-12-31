@@ -55,6 +55,46 @@ export function comparedWithBefore(now: number, before: number, days: number): s
   return `${Math.abs(now - before)} ${now > before ? "more" : "fewer"} than ${period}`;
 }
 
+/** Fewer answers than this in one half say more about luck than about progress. */
+export const MIN_ANSWERS_TO_COMPARE = 10;
+
+export interface StudyTrend {
+  daysStudied: number;
+  /** Days that could have been studied: the period, or since joining when that is shorter. */
+  daysPossible: number;
+  joinedInPeriod: boolean;
+  /** Date key of the last day with an answer, null when there is none in the period. */
+  lastStudied: string | null;
+  /** Percent right in the older and the newer half; null when either has too few answers. */
+  halves: { before: number; now: number; days: number } | null;
+}
+
+/** Is this student studying regularly, and are they getting better? `days` is oldest first. */
+export function studyTrend(days: DayCounts[], joinedAt: string): StudyTrend {
+  const joined = joinedAt.slice(0, 10);
+  const studied = days.filter((d) => d.right + d.wrong > 0);
+  const possible = days.filter((d) => d.date >= joined).length;
+  const half = Math.floor(days.length / 2);
+  const total = (part: DayCounts[]) => {
+    const right = part.reduce((n, d) => n + d.right, 0);
+    const answered = part.reduce((n, d) => n + d.right + d.wrong, 0);
+    return { answered, pct: Math.round((right / answered) * 100) };
+  };
+  // The middle day of an odd period belongs to the older half.
+  const before = total(days.slice(0, days.length - half));
+  const now = total(days.slice(days.length - half));
+  const enough =
+    before.answered >= MIN_ANSWERS_TO_COMPARE && now.answered >= MIN_ANSWERS_TO_COMPARE;
+  return {
+    daysStudied: studied.length,
+    // The student's own date can be a day before the server's sign-up date.
+    daysPossible: Math.max(possible, studied.length),
+    joinedInPeriod: possible < days.length,
+    lastStudied: studied.at(-1)?.date ?? null,
+    halves: enough ? { before: before.pct, now: now.pct, days: half } : null,
+  };
+}
+
 export function percent(value: number | null): string {
   return value === null ? "–" : `${value}%`;
 }

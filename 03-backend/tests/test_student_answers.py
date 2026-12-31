@@ -58,7 +58,7 @@ def test_practice_shows_the_wrong_choice_and_groups(env):  # noqa: F811
     _answer(client, students["ben"], q1, options[q1][1][0])
 
     page = _page(client, admin, ids["aya"])
-    assert page["counts"] == {"all": 4, "wrong": 3, "still_wrong": 2, "blank": 0}
+    assert page["counts"] == {"all": 4, "answered": 4, "wrong": 3, "still_wrong": 2, "blank": 0}
     assert [a["question_id"] for a in page["answers"]] == [q4, q3, q2, q1]  # newest first
     by = {a["question_id"]: a for a in page["answers"]}
     assert {a["student_id"] for a in page["answers"]} == {ids["aya"]}  # never Ben's
@@ -128,8 +128,10 @@ def test_mock_answers_and_blanks(env):  # noqa: F811
     assert (by[wrong]["wrong_choice"], by[wrong]["wrong_option_id"]) == ("chosen", key(wrong, False))
     assert by[blank]["wrong_choice"] == "blank"
     page = _page(client, admin, ids["mia"], group="blank")
-    assert page["counts"] == {"all": 3, "wrong": 1, "still_wrong": 1, "blank": 1}
+    assert page["counts"] == {"all": 3, "answered": 2, "wrong": 1, "still_wrong": 1, "blank": 1}
     assert [a["question_id"] for a in page["answers"]] == [blank]
+    answered = _page(client, admin, ids["mia"], group="answered")
+    assert {a["question_id"] for a in answered["answers"]} == {right, wrong}
     recent = client.get("/api/v1/admin/recent-answers", headers=admin).json()
     assert blank not in {a["question_id"] for a in recent}
 
@@ -179,7 +181,7 @@ def test_students_cannot_read_any_of_it(env):  # noqa: F811
         assert client.get(f"/api/v1/admin/{path}").status_code == 401, path
     assert client.get("/api/v1/admin/users/nobody/answers", headers=admin).status_code == 404
     # A new student has an empty page, not an error.
-    assert _page(client, admin, ids["sam"])["counts"] == {"all": 0, "wrong": 0, "still_wrong": 0, "blank": 0}
+    assert _page(client, admin, ids["sam"])["counts"] == {"all": 0, "answered": 0, "wrong": 0, "still_wrong": 0, "blank": 0}
 
 
 def test_empty_mock_questions_are_not_wrong_answers(env):  # noqa: F811

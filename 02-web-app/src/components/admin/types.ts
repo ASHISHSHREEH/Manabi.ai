@@ -435,7 +435,7 @@ export interface AdminStudentPage {
   students: AdminStudentRow[];
 }
 
-export type AnswerGroup = "all" | "wrong" | "still_wrong" | "blank";
+export type AnswerGroup = "all" | "answered" | "wrong" | "still_wrong" | "blank";
 
 /** One question a student answered, with their newest result. */
 export interface AdminStudentAnswer {

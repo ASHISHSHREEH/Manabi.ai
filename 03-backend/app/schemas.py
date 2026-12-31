@@ -815,6 +815,8 @@ class AdminStudentAnswerItem(BaseModel):
 class AdminStudentAnswerCounts(BaseModel):
     # Everything they saw, empty ones included.
     all: int
+    # Without the ones left empty the last time.
+    answered: int
     # Chose a wrong answer at least once.
     wrong: int
     # Chose a wrong answer the last time they saw it.

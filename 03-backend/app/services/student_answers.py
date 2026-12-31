@@ -23,7 +23,7 @@ from app.services.audio import resolve_audio_url
 
 RECENT_PER_STUDENT = 3
 
-AnswerGroup = Literal["all", "wrong", "still_wrong", "blank"]
+AnswerGroup = Literal["all", "answered", "wrong", "still_wrong", "blank"]
 
 # The newest miss was a mock question left empty. Never null, so it can be negated.
 _missed_empty = and_(
@@ -35,6 +35,7 @@ _misses = StudentQuestionProgress.times_seen - StudentQuestionProgress.times_cor
 _last_wrong = StudentQuestionProgress.last_correct.is_(False)
 _GROUPS = {
     "all": true(),
+    "answered": not_(and_(_last_wrong, _missed_empty)),
     "wrong": and_(_misses > 0, not_(and_(_misses == 1, _missed_empty))),
     "still_wrong": and_(_last_wrong, not_(_missed_empty)),
     "blank": and_(_last_wrong, _missed_empty),
