@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { BookOpenCheck, Download, Flame, LogIn, LogOut, Menu, UserPlus } from "lucide-react";
+import { BookOpenCheck, LogIn, LogOut, Menu, UserPlus } from "lucide-react";
 import type { AppView } from "@/types/question";
 import { useI18n } from "@/lib/i18n";
 import { DesktopTabs } from "@/components/layout/DesktopTabs";
@@ -14,9 +14,6 @@ import { usePublicConfig } from "@/lib/usePublicConfig";
 interface TopNavProps {
   activeView: AppView;
   isAuthenticated: boolean;
-  /** A timed mock is running: no side menu, so a stray tap can't leave the exam. */
-  mockInProgress: boolean;
-  streakDays: number;
   profileName: string;
   onSelectView: (view: AppView) => void;
   onStartPractice: () => void;
@@ -34,8 +31,6 @@ const MobileSideMenu = dynamic(
 export function TopNav({
   activeView,
   isAuthenticated,
-  mockInProgress,
-  streakDays,
   profileName,
   onSelectView,
   onStartPractice,
@@ -62,21 +57,19 @@ export function TopNav({
 
   const heading = (
     <div className="flex items-center gap-1.5">
-      {!mockInProgress && (
-        <button
-          type="button"
-          onClick={() => {
-            setMenuLoaded(true);
-            setMenuOpen(true);
-          }}
-          aria-haspopup="dialog"
-          aria-expanded={menuOpen}
-          aria-label={t("nav.menu")}
-          className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-slate-700 hover:bg-white/60 lg:hidden"
-        >
-          <Menu className="h-5 w-5" aria-hidden="true" />
-        </button>
-      )}
+      <button
+        type="button"
+        onClick={() => {
+          setMenuLoaded(true);
+          setMenuOpen(true);
+        }}
+        aria-haspopup="dialog"
+        aria-expanded={menuOpen}
+        aria-label={t("nav.menu")}
+        className="-ml-2 flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-slate-700 hover:bg-white/60 lg:hidden"
+      >
+        <Menu className="h-5 w-5" aria-hidden="true" />
+      </button>
       <button
         type="button"
         onClick={() => onSelectView("hub")}
@@ -101,24 +94,6 @@ export function TopNav({
 
       {isAuthenticated ? (
         <>
-          <span
-            className="hidden items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1.5 text-[13px] font-semibold text-amber-800 sm:inline-flex"
-            title={`${streakDays} day streak`}
-          >
-            <Flame className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{streakDays}d</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={onExportBackup}
-            aria-label={t("action.export")}
-            title={t("action.exportTitle")}
-            className="hidden h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-indigo-200 bg-white text-slate-700 transition-colors hover:border-indigo-300 hover:text-slate-900 lg:flex"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-          </button>
-
           <button
             type="button"
             onClick={onOpenProfile}
