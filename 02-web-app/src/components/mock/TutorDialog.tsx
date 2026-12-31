@@ -17,9 +17,12 @@ type State =
   | { step: "error"; message: string }
   | { step: "answer"; answer: TutorExplanation };
 
+const SLOW_AFTER_MS = 12_000;
+
 export function TutorDialog({ attemptId, question, onClose }: TutorDialogProps) {
   const { locale } = useI18n();
   const [state, setState] = useState<State>({ step: "loading" });
+  const [slow, setSlow] = useState(false);
   const open = useRef(true);
   const closeButton = useRef<HTMLButtonElement>(null);
 
@@ -42,6 +45,13 @@ export function TutorDialog({ attemptId, question, onClose }: TutorDialogProps) 
       open.current = false;
     };
   }, [ask]);
+
+  useEffect(() => {
+    setSlow(false);
+    if (state.step !== "loading") return;
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [state.step]);
 
   useEffect(() => {
     closeButton.current?.focus();
@@ -88,7 +98,9 @@ export function TutorDialog({ attemptId, question, onClose }: TutorDialogProps) 
           {state.step === "loading" && (
             <p className="flex items-center gap-2 py-6 text-slate-600">
               <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
-              Writing your explanation. When many students ask at once, this can take over a minute.
+              {slow
+                ? "Gemini is busy, so this one takes longer. It can take over a minute."
+                : "Writing your explanation…"}
             </p>
           )}
 

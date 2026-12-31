@@ -224,6 +224,12 @@ def finish(db: Session, prepared: Prepared, reply: gemini.AiReply) -> TutorExpla
             detail = "Manabi AI could not answer this time. Please try again."
         raise HTTPException(status_code=503, detail=detail)
 
+    if reply.trouble:
+        record_app_log(
+            db, level="info", method="POST", path=_PATH, status=200,
+            message=f"Ask Manabi AI: answered by {reply.model}. {'; '.join(reply.trouble)}",
+        )
+
     row = TutorExplanation(
         key=prepared.key, question_id=prepared.question_id, model=reply.model, **text.model_dump()
     )
