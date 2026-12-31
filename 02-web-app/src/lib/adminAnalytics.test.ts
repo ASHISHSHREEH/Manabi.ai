@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chartPoints, comparedWithBefore, percent, plural, shortDate } from "./adminAnalytics.ts";
+import { chartPoints, comparedWithBefore, percent, plural, shortDate, studyTrend } from "./adminAnalytics.ts";
 
 function days(n: number) {
   return Array.from({ length: n }, (_, i) => ({
@@ -45,4 +45,23 @@ test("wording", () => {
   assert.equal(percent(0), "0%");
   assert.equal(plural(1, "student"), "1 student");
   assert.equal(plural(0, "student"), "0 students");
+});
+
+test("study trend: days studied, days possible and progress", () => {
+  const day = (i: number, right = 0, wrong = 0) => ({ date: `2026-12-${String(i).padStart(2, "0")}`, right, wrong });
+  const long = "2026-01-01T00:00:00Z";
+  const input = [day(1, 5, 5), day(2), day(3), day(4), day(5, 8, 2), day(6), day(7)];
+  assert.deepEqual(studyTrend(input, long), {
+    daysStudied: 2, daysPossible: 7, joinedInPeriod: false, lastStudied: "2026-12-05",
+    halves: { before: 50, now: 80, days: 3 },
+  });
+  // Joined on the 5th: three days were possible, and there is no older half to compare with.
+  const fresh = studyTrend(input.map((d) => (d.date < "2026-12-05" ? day(+d.date.slice(8)) : d)), "2026-12-05T03:00:00Z");
+  assert.deepEqual([fresh.daysStudied, fresh.daysPossible, fresh.joinedInPeriod, fresh.halves], [1, 3, true, null]);
+  // 9 answers are too few to compare, 10 are enough.
+  assert.equal(studyTrend([day(1, 9), day(2, 10)], long).halves, null);
+  assert.deepEqual(studyTrend([day(1, 10), day(2, 0, 10)], long).halves, { before: 100, now: 0, days: 1 });
+  // Never more days studied than possible, even when the two clocks disagree about the date.
+  assert.equal(studyTrend([day(1, 1), day(2, 1)], "2026-12-02T00:10:00Z").daysPossible, 2);
+  assert.deepEqual(studyTrend([], long).lastStudied, null);
 });

@@ -2,37 +2,23 @@
 
 import { useState } from "react";
 import {
-  Bar as ChartBar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import {
   AnalyticsToolbar,
-  AXIS_TICK,
   Bar,
   Empty,
   LoadingCards,
   NumberCard,
-  OUTCOMES,
   Panel,
   ROWS,
   ShowAll,
-  TooltipBox,
   useAnalytics,
-  useMounted,
 } from "@/components/admin/AnalyticsParts";
+import { OutcomeChart } from "@/components/admin/OutcomeChart";
 import type { AdminAnalytics } from "@/components/admin/types";
 import {
   chartPoints,
   comparedWithBefore,
   percent,
   plural,
-  shortDate,
-  type ChartPoint,
 } from "@/lib/adminAnalytics";
 
 /** Is anyone using the site, how often, and which content. */
@@ -50,7 +36,6 @@ export function AnalyticsView({ token }: { token: string }) {
 }
 
 function Usage({ data }: { data: AdminAnalytics }) {
-  const mounted = useMounted();
   const [allContent, setAllContent] = useState(false);
   const days = data.window_days;
   const points = chartPoints(data.activity_by_day);
@@ -105,64 +90,7 @@ function Usage({ data }: { data: AdminAnalytics }) {
         {data.questions_answered === 0 ? (
           <Empty>Nobody studied in the last {days} days.</Empty>
         ) : (
-          <>
-            <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-medium text-slate-600">
-              {OUTCOMES.map((o) => (
-                <li key={o.key} className="inline-flex items-center gap-1.5">
-                  <span
-                    className="h-2.5 w-2.5 rounded-sm"
-                    style={{ backgroundColor: o.color }}
-                    aria-hidden="true"
-                  />
-                  {o.label}
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 h-56 w-full min-w-0">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={points} margin={{ top: 8, right: 4, left: -16, bottom: 0 }}>
-                    <CartesianGrid vertical={false} stroke="#e2e8f0" />
-                    <XAxis
-                      dataKey="date"
-                      tickFormatter={shortDate}
-                      tickLine={false}
-                      axisLine={false}
-                      minTickGap={16}
-                      tick={AXIS_TICK}
-                    />
-                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} tick={AXIS_TICK} />
-                    <Tooltip
-                      cursor={{ fill: "#f1f5f9" }}
-                      content={({ active, payload }) => {
-                        const p = payload?.[0]?.payload as ChartPoint | undefined;
-                        if (!active || !p) return null;
-                        return (
-                          <TooltipBox point={p}>
-                            <p>{p.right} right</p>
-                            <p>{p.wrong} wrong</p>
-                            {p.blank > 0 && <p>{p.blank} left blank</p>}
-                          </TooltipBox>
-                        );
-                      }}
-                    />
-                    {OUTCOMES.map((o) => (
-                      <ChartBar
-                        key={o.key}
-                        dataKey={o.key}
-                        stackId="questions"
-                        fill={o.color}
-                        stroke="#ffffff"
-                        strokeWidth={1}
-                        maxBarSize={28}
-                        isAnimationActive={false}
-                      />
-                    ))}
-                  </BarChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </>
+          <OutcomeChart points={points} />
         )}
       </Panel>
 
