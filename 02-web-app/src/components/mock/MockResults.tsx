@@ -15,6 +15,7 @@ import { reviewSummary } from "@/lib/mockReview";
 import { splitListeningPrompt } from "@/lib/quiz";
 import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
+import { FuriganaText } from "@/components/ui/FuriganaText";
 import { ScenePicture } from "@/components/ui/ScenePicture";
 import { TutorDialog } from "@/components/mock/TutorDialog";
 import { usePublicConfig } from "@/lib/usePublicConfig";
@@ -352,9 +353,14 @@ export function MockResults({
                           )}
                         </div>
                         <p className="jp-text mt-1 whitespace-pre-line text-sm font-semibold text-slate-900">
-                          {isOpen && !q.audio_url
-                            ? prompt
-                            : reviewSummary(prompt, q.audio_url)}
+                          <FuriganaText
+                            text={
+                              isOpen && !q.audio_url
+                                ? prompt
+                                : reviewSummary(prompt, q.audio_url)
+                            }
+                            marked={q.prompt_furigana}
+                          />
                         </p>
                       </div>
                     </button>
@@ -378,7 +384,9 @@ export function MockResults({
                       {transcript && (
                         <details className="text-sm text-slate-600">
                           <summary className="cursor-pointer select-none">Show transcript</summary>
-                          <p className="jp-text mt-2 whitespace-pre-wrap">{transcript}</p>
+                          <p className="jp-text mt-2 whitespace-pre-wrap">
+                            <FuriganaText text={transcript} marked={q.prompt_furigana} />
+                          </p>
                         </details>
                       )}
                       {q.options.map((opt, idx) => {
@@ -396,7 +404,7 @@ export function MockResults({
                             }`}
                           >
                             <div className="font-semibold">
-                              {idx + 1}. {opt.text}
+                              {idx + 1}. <FuriganaText text={opt.text} marked={opt.furigana} />
                               {isRight && " · Correct"}
                               {isPicked && !isRight && " · Your choice"}
                             </div>

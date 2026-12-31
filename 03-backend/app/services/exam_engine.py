@@ -32,6 +32,7 @@ from app.schemas import (
 )
 from app.services.audio import resolve_audio_url
 from app.services.blueprints import SECTION_DISPLAY_NAMES, ExamBlueprint, ScoreGroup, get_blueprint
+from app.services.furigana import furigana_for, tested_words
 from app.services.mock_paper import Candidate, Seen, distribute_limit, pick_section
 
 
@@ -301,6 +302,8 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
         ).all()
     }
 
+    # A question that prints 図書館 with its reading would answer one that asks for that reading.
+    tested = tested_words(q_ids)
     items: list[AttemptQuestionSchema] = []
     for idx, entry in enumerate(attempt.question_snapshot_json):
         q = q_map.get(entry["question_id"])
@@ -308,7 +311,11 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
             continue
         opt_by_id = {o.id: o for o in q.options}
         ordered_opts = [
-            PublicOptionSchema(id=opt_by_id[oid].id, text=opt_by_id[oid].text)
+            PublicOptionSchema(
+                id=opt_by_id[oid].id,
+                text=opt_by_id[oid].text,
+                furigana=furigana_for(q.id, opt_by_id[oid].text, hide=tested),
+            )
             for oid in entry["option_order"]
             if oid in opt_by_id
         ]
@@ -321,6 +328,7 @@ def serialize_attempt_state(db: Session, attempt: ExamAttempt) -> AttemptStateRe
                 section=q.section,
                 topic_tag=q.topic_tag,
                 prompt=q.prompt,
+                prompt_furigana=furigana_for(q.id, q.prompt, hide=tested),
                 options=ordered_opts,
                 audio_url=resolve_audio_url(q.audio_url),
                 selected_option_id=saved.selected_option_id if saved else None,
@@ -763,6 +771,7 @@ def _result_response(
                 text=opt_by_id[oid].text,
                 is_correct=opt_by_id[oid].is_correct,
                 explanation=opt_by_id[oid].explanation,
+                furigana=furigana_for(q.id, opt_by_id[oid].text),
             )
             for oid in item["option_order"]
             if oid in opt_by_id
@@ -776,6 +785,7 @@ def _result_response(
                 section=q.section,
                 topic_tag=q.topic_tag,
                 prompt=q.prompt,
+                prompt_furigana=furigana_for(q.id, q.prompt),
                 explanation=q.explanation,
                 audio_url=resolve_audio_url(q.audio_url),
                 selected_option_id=saved.selected_option_id if saved else None,

@@ -20,6 +20,7 @@ from app.schemas import (
 from app.services.audio import resolve_audio_url
 from app.services.auth import get_optional_user
 from app.services.blueprints import get_blueprint
+from app.services.furigana import furigana_for
 from app.services.gating import platform_gate
 from app.services.mock_paper import distribute_limit
 from app.services.practice_tokens import issue_grade_token, verify_grade_token
@@ -67,6 +68,8 @@ def _public_question(q: Question) -> PracticePublicQuestion:
         section=q.section,
         question=q.prompt,
         choices=[o.text for o in q.options],
+        question_furigana=furigana_for(q.id, q.prompt),
+        choices_furigana=[furigana_for(q.id, o.text) for o in q.options],
         audio_url=resolve_audio_url(q.audio_url),
         grade_token=issue_grade_token(q.id),
     )

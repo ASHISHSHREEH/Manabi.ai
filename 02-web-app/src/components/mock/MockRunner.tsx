@@ -17,6 +17,7 @@ import { hasSpokenOnlyChoices } from "@/lib/quiz";
 import { getScenePicture } from "@/lib/scenePictures";
 import { QuestionAudio } from "@/components/ui/QuestionAudio";
 import { ScenePicture } from "@/components/ui/ScenePicture";
+import { FuriganaText } from "@/components/ui/FuriganaText";
 import { ListeningPrompt } from "@/components/ui/ListeningPrompt";
 
 interface MockRunnerProps {
@@ -311,6 +312,7 @@ export function MockRunner({
           <ScenePicture picture={scenePicture} />
           <ListeningPrompt
             prompt={scenePicture?.promptWithoutScene ?? currentQ.prompt}
+            furigana={currentQ.prompt_furigana}
             audioUrl={currentQ.audio_url}
             revealTranscript={false}
             className="jp-text whitespace-pre-line text-lg font-medium text-slate-900 md:text-xl"
@@ -345,7 +347,7 @@ export function MockRunner({
                   </span>
                   {!hideChoiceText && (
                     <span className="jp-text text-[15px] font-medium text-slate-900">
-                      {opt.text}
+                      <FuriganaText text={opt.text} marked={opt.furigana} />
                     </span>
                   )}
                 </button>

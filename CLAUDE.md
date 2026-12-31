@@ -28,6 +28,7 @@
 ## Commands
 - `npm run sync` — Validate `mistakes.csv` & regenerate `data/questions.json`
 - `npm run dev` / `npm run dev:mobile` — Local dev / LAN phone testing
+- `python scripts/build_furigana.py` (in `03-backend`) — Rewrite the furigana file after questions change; read the diff, some readings need fixing by hand
 - `npm test` && `npx tsc --noEmit` && `npm run build` — Verify before deploying
 
 ## DO NOT BUILD YET (add only when a real requirement appears)

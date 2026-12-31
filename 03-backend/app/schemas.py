@@ -38,6 +38,8 @@ class StartAttemptRequest(BaseModel):
 class PublicOptionSchema(BaseModel):
     id: str
     text: str
+    # The text with hiragana marked as {漢字|かんじ}; None when no word needs it.
+    furigana: str | None = None
 
 
 # --- Practice (answer-free question delivery + per-question grading) -----------
@@ -68,6 +70,9 @@ class PracticePublicQuestion(BaseModel):
     section: str
     question: str
     choices: list[str]
+    # The same texts with hiragana marked as {漢字|かんじ}; None when no word needs it.
+    question_furigana: str | None = None
+    choices_furigana: list[str | None] = Field(default_factory=list)
     audio_url: str | None = None
     # Short-lived token the client must echo (X-Practice-Token) to grade this question.
     grade_token: str | None = None
@@ -107,6 +112,7 @@ class AttemptQuestionSchema(BaseModel):
     section: str
     topic_tag: str
     prompt: str
+    prompt_furigana: str | None = None
     options: list[PublicOptionSchema]
     audio_url: str | None = None
     selected_option_id: str | None = None
@@ -180,6 +186,7 @@ class GradedOptionReview(BaseModel):
     text: str
     is_correct: bool
     explanation: str | None = None
+    furigana: str | None = None
 
 
 class GradedQuestionReview(BaseModel):
@@ -189,6 +196,7 @@ class GradedQuestionReview(BaseModel):
     section: str
     topic_tag: str
     prompt: str
+    prompt_furigana: str | None = None
     explanation: str
     audio_url: str | None = None
     selected_option_id: str | None

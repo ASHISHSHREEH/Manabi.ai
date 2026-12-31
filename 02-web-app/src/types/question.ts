@@ -17,6 +17,9 @@ export interface Question {
   section: string;
   question: string;
   choices: string[];
+  /** The same texts with hiragana marked as {漢字|かんじ}; null when no word needs it. */
+  question_furigana?: string | null;
+  choices_furigana?: (string | null)[];
   source?: string;
   /** Listening audio URL from the backend; absent/null = text-only (transcript shown). */
   audio_url?: string | null;
@@ -129,6 +132,8 @@ export interface ExamCatalogItem {
 export interface MockPublicOption {
   id: string;
   text: string;
+  /** The text with hiragana marked as {漢字|かんじ}; null when no word needs it. */
+  furigana?: string | null;
 }
 
 export interface MockAttemptQuestion {
@@ -138,6 +143,7 @@ export interface MockAttemptQuestion {
   section: string;
   topic_tag: string;
   prompt: string;
+  prompt_furigana?: string | null;
   options: MockPublicOption[];
   audio_url?: string | null;
   selected_option_id: string | null;
@@ -189,6 +195,7 @@ export interface MockScoreGroup {
 export interface MockGradedOptionReview {
   id: string;
   text: string;
+  furigana?: string | null;
   is_correct: boolean;
   explanation?: string | null;
 }
@@ -200,6 +207,7 @@ export interface MockGradedQuestionReview {
   section: string;
   topic_tag: string;
   prompt: string;
+  prompt_furigana?: string | null;
   explanation: string;
   audio_url?: string | null;
   selected_option_id: string | null;
