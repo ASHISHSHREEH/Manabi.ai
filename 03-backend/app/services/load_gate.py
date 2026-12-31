@@ -18,6 +18,26 @@ MAX_ACTIVE_LOGINS = 2
 _PASSWORD_PATHS = {"/api/v1/auth/login", "/api/v1/auth/register"}
 
 
+class GateSlot:
+    """One request's place inside the gate. A route that waits for an outside service gives
+    it back meanwhile, so slow AI answers never use up the places other requests need. It
+    must close its database session first, and take the place again before using it."""
+
+    def __init__(self, gate: asyncio.Semaphore) -> None:
+        self._gate = gate
+        self._held = False
+
+    async def take(self) -> None:
+        if not self._held:
+            await self._gate.acquire()
+            self._held = True
+
+    def give_back(self) -> None:
+        if self._held:
+            self._held = False
+            self._gate.release()
+
+
 class LoadGateMiddleware:
     def __init__(self, app) -> None:
         self.app = app
@@ -32,5 +52,9 @@ class LoadGateMiddleware:
             async with self._logins, self._requests:
                 await self.app(scope, receive, send)
         else:
-            async with self._requests:
+            slot = scope["load_gate_slot"] = GateSlot(self._requests)
+            await slot.take()
+            try:
                 await self.app(scope, receive, send)
+            finally:
+                slot.give_back()

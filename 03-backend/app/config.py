@@ -89,6 +89,19 @@ SESSION_COOKIE_SAMESITE = _RAW_SAMESITE if _RAW_SAMESITE in {"lax", "strict", "n
 if SESSION_COOKIE_SAMESITE == "none":
     SESSION_COOKIE_SECURE = True
 
+# Ask Manabi AI. Without a key the tutor stays off and the app hides its button.
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+# Tried in order: the next one takes over when a model has used up its quota or fails.
+TUTOR_MODELS = [
+    m.strip()
+    for m in os.getenv("TUTOR_MODELS", "gemini-3.8-flash,gemini-3.5-flash-lite").split(",")
+    if m.strip()
+]
+# New explanations one student may ask for in 24 hours. Saved ones are free and not counted.
+TUTOR_DAILY_PER_STUDENT = int(os.getenv("TUTOR_DAILY_PER_STUDENT") or 20)
+# Counted at the paid price even while the key is on Google's free tier.
+TUTOR_MONTHLY_BUDGET_USD = float(os.getenv("TUTOR_MONTHLY_BUDGET_USD") or 5)
+
 DEFAULT_USER_ID = "student-default"
 DEFAULT_USER_EMAIL = "manabi_ai@manabi.local"
 DEFAULT_USER_NAME = "manabi"

@@ -1,0 +1,406 @@
+"""Ask Manabi AI, against a fake Gemini. No test here reaches the real one."""
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import datetime, timedelta, timezone
+
+import httpx
+import pytest
+from sqlalchemy import select, text
+
+from app import config
+from app.models import AppLog, PlatformFlag, Question, TutorExplanation, TutorRequest, User
+from app.services import gemini
+from app.services.load_gate import MAX_ACTIVE_REQUESTS, LoadGateMiddleware
+from tests.test_admin import _student_token, env  # noqa: F401  (shared fixture)
+
+GOOD = {"your_choice": "Not here.", "correct_choice": "It fits.", "remember": "Look twice.", "doubt": ""}
+
+
+def _ok(answer=GOOD, *, finish="STOP", tokens=(1000, 300, 500)):
+    return httpx.Response(200, json={
+        "candidates": [{
+            "finishReason": finish,
+            "content": {"parts": [
+                {"text": "secret thinking", "thought": True},
+                {"text": answer if isinstance(answer, str) else json.dumps(answer)},
+            ]},
+        }],
+        "usageMetadata": dict(zip(
+            ("promptTokenCount", "candidatesTokenCount", "thoughtsTokenCount"), tokens)),
+    })
+
+
+class FakeGemini:
+    def __init__(self):
+        self.calls: list[tuple[str, dict, httpx.Headers, str]] = []
+        self.answers: dict[str, object] = {}
+
+    async def __call__(self, request: httpx.Request) -> httpx.Response:
+        model = request.url.path.rsplit("/", 1)[1].split(":")[0]
+        self.calls.append((model, json.loads(request.content), request.headers, str(request.url)))
+        answer = self.answers.get(model, _ok)
+        if isinstance(answer, Exception):
+            raise answer
+        result = answer()
+        return await result if asyncio.iscoroutine(result) else result
+
+    def models(self):
+        return [c[0] for c in self.calls]
+
+
+@pytest.fixture()
+def ai(monkeypatch):
+    fake = FakeGemini()
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr(config, "TUTOR_MODELS", ["gemini-3.8-flash", "gemini-3.5-flash-lite"])
+    monkeypatch.setattr(
+        gemini, "new_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake))
+    )
+    gemini._paused_until.clear()
+    yield fake
+    gemini._paused_until.clear()
+
+
+def _finished_mock(env, email="aya@manabi.jp", *, submit=True):  # noqa: F811
+    """A student who answered: 1st question wrong, 2nd right, the rest blank."""
+    client, Session = env
+    hdr = {"Authorization": f"Bearer {_student_token(client, email)}"}
+    r = client.post("/api/v1/attempts", headers=hdr,
+                    json={"exam_code": "N2", "mode": "section", "section": "grammar", "question_limit": 5})
+    assert r.status_code in (200, 201), r.text
+    state = r.json()
+    ids = [q["question_id"] for q in state["questions"]]
+    with Session() as db:
+        for qid, right in ((ids[0], False), (ids[1], True)):
+            q = db.get(Question, qid)
+            opt = next(o for o in q.options if o.is_correct is right)
+            assert client.put(f"/api/v1/attempts/{state['id']}/answers/{qid}", headers=hdr,
+                              json={"selected_option_id": opt.id}).status_code == 200
+    if submit:
+        assert client.post(f"/api/v1/attempts/{state['id']}/submit", headers=hdr,
+                           json={"total_time_sec": 60}).status_code == 200
+    return hdr, state["id"], ids
+
+
+def _ask(client, hdr, attempt, qid, **extra):
+    return client.post("/api/v1/tutor/explain", headers=hdr,
+                       json={"attempt_id": attempt, "question_id": qid, **extra})
+
+
+def _rows(Session, model):
+    with Session() as db:
+        return list(db.scalars(select(model)))
+
+
+def test_explains_the_choice_the_student_really_made(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    r = _ask(client, hdr, attempt, ids[0], language="ne")
+    assert r.status_code == 200, r.text
+    assert r.json() == {"your_choice": "Not here.", "correct_choice": "It fits.",
+                        "remember": "Look twice.", "needs_check": False}
+    [(model, body, headers, url)] = ai.calls
+    assert model == "gemini-3.8-flash"
+    assert headers["x-goog-api-key"] == "test-key" and "test-key" not in url
+    assert "Nepali" in body["systemInstruction"]["parts"][0]["text"]
+    told = json.loads(body["contents"][0]["parts"][0]["text"])
+    with Session() as db:
+        q = db.get(Question, ids[0])
+        assert told["question"] == q.prompt
+        assert [c["text"] for c in told["choices"]] == [o.text for o in q.options]
+        assert [c["correct"] for c in told["choices"]] == [o.is_correct for o in q.options]
+        assert told["student_chose"] == next(o.text for o in q.options if not o.is_correct)
+    assert told["student_was_correct"] is False
+    # Nothing about the student leaves the server.
+    assert "aya" not in json.dumps(body).lower()
+
+    _ask(client, hdr, attempt, ids[1])
+    _ask(client, hdr, attempt, ids[2])
+    right, blank = (json.loads(c[1]["contents"][0]["parts"][0]["text"]) for c in ai.calls[1:])
+    assert right["student_was_correct"] is True
+    assert (blank["student_chose"], blank["student_was_correct"]) == (None, False)
+
+
+def test_real_cost_is_recorded(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    _ask(client, hdr, attempt, ids[0])
+    [row] = _rows(Session, TutorRequest)
+    assert (row.status, row.input_tokens, row.output_tokens) == ("done", 1000, 800)
+    assert row.cost_usd == pytest.approx(0.0075)
+
+
+def test_answers_are_never_given_away(env, ai):  # noqa: F811
+    client, _ = env
+    hdr, attempt, ids = _finished_mock(env, submit=False)
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 409
+    client.post(f"/api/v1/attempts/{attempt}/abandon", headers=hdr)
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 409
+    done, finished, seen = _finished_mock(env, "ben@manabi.jp")
+    assert _ask(client, hdr, finished, seen[0]).status_code == 404  # someone else's exam
+    with env[1]() as db:
+        other = db.scalar(select(Question.id).where(Question.id.not_in(seen)))
+    assert _ask(client, done, finished, other).status_code == 404  # not in this exam
+    client.cookies.clear()
+    assert _ask(client, {}, finished, seen[0]).status_code == 401
+    assert ai.calls == []
+
+
+def test_saved_explanations_are_free_until_something_changes(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    first = _ask(client, hdr, attempt, ids[0]).json()
+    ai.answers["gemini-3.8-flash"] = lambda: _ok({**GOOD, "remember": "New."})
+    assert _ask(client, hdr, attempt, ids[0]).json() == first
+    assert len(ai.calls) == 1 and len(_rows(Session, TutorRequest)) == 1
+
+    assert _ask(client, hdr, attempt, ids[0], language="ja").json()["remember"] == "New."
+    with Session() as db:
+        db.get(Question, ids[0]).explanation = "Corrected by the teacher."
+        db.commit()
+    assert _ask(client, hdr, attempt, ids[0]).json()["remember"] == "New."
+    assert len(ai.calls) == 3
+
+
+def test_daily_limit_counts_only_new_answers_that_worked(env, ai, monkeypatch):  # noqa: F811
+    client, Session = env
+    monkeypatch.setattr(config, "TUTOR_DAILY_PER_STUDENT", 2)
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers = {m: lambda: httpx.Response(500) for m in config.TUTOR_MODELS}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 503
+    ai.answers = {}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert _ask(client, hdr, attempt, ids[1]).status_code == 200
+    r = _ask(client, hdr, attempt, ids[2])
+    assert r.status_code == 429 and "2 new AI explanations" in r.json()["detail"]
+    assert _ask(client, hdr, attempt, ids[1]).status_code == 200  # saved: still free
+    hdr2, attempt2, ids2 = _finished_mock(env, "ben@manabi.jp")
+    assert _ask(client, hdr2, attempt2, ids2[2]).status_code == 200
+    with Session() as db:
+        for row in db.scalars(select(TutorRequest)):
+            row.created_at -= timedelta(days=1, minutes=1)
+        db.commit()
+    assert _ask(client, hdr, attempt, ids[2]).status_code == 200
+
+
+def test_monthly_budget_stops_new_answers_only(env, ai, monkeypatch):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    _ask(client, hdr, attempt, ids[0])
+    with Session() as db:
+        db.add(TutorRequest(question_id="x", status="done", cost_usd=4.99))
+        db.commit()
+    r = _ask(client, hdr, attempt, ids[1])
+    assert r.status_code == 503 and "this month" in r.json()["detail"]
+    assert len(ai.calls) == 1
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    with Session() as db:  # last month's spending does not count
+        big = db.scalar(select(TutorRequest).where(TutorRequest.question_id == "x"))
+        big.created_at = datetime.now(timezone.utc).replace(day=1, hour=0, minute=0) - timedelta(hours=1)
+        db.commit()
+    assert _ask(client, hdr, attempt, ids[1]).status_code == 200
+
+
+def _limit(period, delay="20s"):
+    return lambda: httpx.Response(429, json={"error": {"status": "RESOURCE_EXHAUSTED", "details": [
+        {"@type": "type.googleapis.com/google.rpc.QuotaFailure", "violations": [
+            {"quotaId": f"GenerateRequestsPer{period}PerProjectPerModel-FreeTier"}]},
+        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": delay},
+    ]}})
+
+
+@pytest.fixture()
+def clock(monkeypatch):
+    """Time that only moves when the code waits."""
+    class Clock:
+        now = 1000.0
+
+        def monotonic(self):
+            return self.now
+
+        async def sleep(self, seconds):
+            self.now += seconds
+
+    c = Clock()
+    monkeypatch.setattr(gemini, "time", c)
+    monkeypatch.setattr(gemini, "asyncio", c)
+    return c
+
+
+FLASH, LITE = "gemini-3.8-flash", "gemini-3.5-flash-lite"
+
+
+def test_second_model_takes_over_when_the_first_runs_out(env, ai, clock):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers[FLASH] = _limit("Day")
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    clock.now += 600
+    assert _ask(client, hdr, attempt, ids[1]).status_code == 200
+    # The used-up model is not asked again soon, although Google says "retry in 20s".
+    assert ai.models() == [FLASH, LITE, LITE]
+    assert {r.model for r in _rows(Session, TutorExplanation)} == {LITE}
+    assert _rows(Session, TutorRequest)[0].cost_usd == pytest.approx(0.0023)
+
+    ai.answers[LITE] = _limit("Day")
+    before = clock.now
+    r = _ask(client, hdr, attempt, ids[2])
+    assert r.status_code == 503 and "for today" in r.json()["detail"]
+    assert clock.now == before  # waiting would not help
+    clock.now += 3601
+    ai.answers = {}
+    assert _ask(client, hdr, attempt, ids[2]).status_code == 200
+    assert ai.models()[-1] == FLASH
+
+
+@pytest.mark.parametrize("limit, wait", [
+    (_limit("Minute"), 20.5),
+    (lambda: httpx.Response(429, json={}), 30),
+    (lambda: httpx.Response(429, text="<html>"), 30),
+    (_limit("Minute", "soon"), 30),
+])
+def test_waits_in_line_for_the_minute_limit(env, ai, clock, limit, wait):  # noqa: F811
+    client, _ = env
+    hdr, attempt, ids = _finished_mock(env)
+    start = clock.now
+    flash, lite = iter([limit(), _ok()]), iter([limit()])
+    ai.answers = {FLASH: lambda: next(flash), LITE: lambda: next(lite)}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert ai.models() == [FLASH, LITE, FLASH]
+    assert clock.now - start == pytest.approx(wait)
+
+
+def test_gives_up_waiting_with_a_clear_message(env, ai, clock):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    start = clock.now
+    ai.answers = {FLASH: _limit("Day"), LITE: _limit("Minute")}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and "in a minute" in r.json()["detail"]
+    assert ai.models() == [FLASH, LITE, LITE, LITE, LITE] and clock.now - start < 65
+    assert [x.status for x in _rows(Session, TutorRequest)] == ["failed"]
+
+    # A model that failed for another reason is not paid for again while waiting.
+    gemini._paused_until.clear()
+    ai.calls.clear()
+    ai.answers = {FLASH: lambda: _ok("not json"), LITE: _limit("Minute")}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 503
+    assert ai.models().count(FLASH) == 1
+
+
+@pytest.mark.parametrize("bad", [
+    lambda: httpx.Response(500, text="oops"),
+    lambda: httpx.Response(200, text="<html>"),
+    lambda: httpx.Response(200, json=[1]),
+    lambda: httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}}),
+    lambda: httpx.Response(200, json={"candidates": [{"finishReason": "STOP"}]}),
+    lambda: _ok(finish="MAX_TOKENS"),
+    lambda: _ok("not json"),
+    lambda: _ok({"your_choice": "only this"}),
+    lambda: _ok({**GOOD, "correct_choice": "   "}),
+    httpx.ReadTimeout("slow"),
+    httpx.ConnectError("down"),
+])
+def test_bad_answers_are_never_shown_or_saved(env, ai, bad):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers = {m: bad for m in config.TUTOR_MODELS}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and "try again" in r.json()["detail"]
+    assert ai.models() == config.TUTOR_MODELS
+    assert _rows(Session, TutorExplanation) == []
+    assert [x.status for x in _rows(Session, TutorRequest)] == ["failed"]
+    logs = [x.message for x in _rows(Session, AppLog) if "Ask Manabi AI" in x.message]
+    assert logs and "test-key" not in logs[0]
+    ai.answers = {}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+
+
+def test_unusable_answers_still_count_as_money(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers["gemini-3.8-flash"] = lambda: _ok("not json")
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert _rows(Session, TutorRequest)[0].cost_usd == pytest.approx(0.0075 + 0.0023)
+
+
+def test_doubt_about_a_question_reaches_the_admin(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers["gemini-3.8-flash"] = lambda: _ok({**GOOD, "doubt": "Both fit."})
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.json()["needs_check"] is True and "Both fit" not in r.text
+    assert [x.message for x in _rows(Session, AppLog)] == [
+        f"Ask Manabi AI doubts question {ids[0]}: Both fit."]
+    assert _ask(client, hdr, attempt, ids[0]).json()["needs_check"] is True
+
+
+def test_off_without_a_key_or_when_switched_off(env, ai, monkeypatch):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    shown = lambda: client.get("/api/v1/content/config").json()["features"]["ai_tutor"]  # noqa: E731
+    assert shown() is True
+    with Session() as db:
+        db.get(PlatformFlag, "feature.ai_tutor").enabled = False
+        db.commit()
+    assert shown() is False and _ask(client, hdr, attempt, ids[0]).status_code == 503
+    with Session() as db:
+        db.get(PlatformFlag, "feature.ai_tutor").enabled = True
+        db.commit()
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    assert shown() is False and _ask(client, hdr, attempt, ids[0]).status_code == 503
+    assert ai.calls == []
+
+
+def test_deleting_a_student_keeps_the_spending(env, ai):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    _ask(client, hdr, attempt, ids[0])
+    with Session() as db:
+        db.execute(text("PRAGMA foreign_keys=ON"))  # as in the app; the test database skips it
+        db.delete(db.scalar(select(User).where(User.email == "aya@manabi.jp")))
+        db.commit()
+    [row] = _rows(Session, TutorRequest)
+    assert row.user_id is None and row.cost_usd > 0
+
+
+def test_slow_ai_does_not_hold_up_the_rest(monkeypatch):
+    """More students waiting for the AI than the gate has places: others still get through."""
+    async def run():
+        ai_running, release = 0, asyncio.Event()
+
+        async def app(scope, receive, send):
+            nonlocal ai_running
+            if scope["path"] != "/ai":
+                return
+            slot = scope["load_gate_slot"]
+            slot.give_back()
+            ai_running += 1
+            try:
+                await release.wait()
+            finally:
+                await slot.take()
+
+        gate = LoadGateMiddleware(app)
+        waiting = [asyncio.create_task(gate({"type": "http", "path": "/ai"}, None, None))
+                   for _ in range(MAX_ACTIVE_REQUESTS * 4)]
+        while ai_running < len(waiting):
+            await asyncio.sleep(0)
+        await asyncio.wait_for(gate({"type": "http", "path": "/other"}, None, None), 1)
+        release.set()
+        await asyncio.gather(*waiting)
+        # Every place came back exactly once, whichever way a request ended.
+        assert gate._requests._value == MAX_ACTIVE_REQUESTS
+
+        async def broken(scope, receive, send):
+            scope["load_gate_slot"].give_back()
+            raise RuntimeError
+
+        gate = LoadGateMiddleware(broken)
+        with pytest.raises(RuntimeError):
+            await gate({"type": "http", "path": "/x"}, None, None)
+        assert gate._requests._value == MAX_ACTIVE_REQUESTS
+
+    asyncio.run(run())

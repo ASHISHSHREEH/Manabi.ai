@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app import config
 from app.models import PlatformFlag, User
 from app.services.audit import record_admin_action
 
@@ -58,6 +59,9 @@ FEATURE_FLAGS: list[FlagDef] = [
             "Show the calendar on the hub"),
     FlagDef("feature.question_bank", "Question bank browser", "feature", True,
             "Let students browse the open question bank"),
+    FlagDef("feature.ai_tutor", "Ask Manabi AI", "feature", True,
+            "Let students ask the AI to explain a question after a mock exam. "
+            "Needs GEMINI_API_KEY on the server"),
 ]
 
 # Full catalogue, features first then languages.
@@ -125,4 +129,5 @@ def public_config(db: Session) -> dict:
         f.key.split(".", 1)[1]: flags[f.key]
         for f in FEATURE_FLAGS
     }
+    features["ai_tutor"] = features["ai_tutor"] and bool(config.GEMINI_API_KEY)
     return {"features": features, "languages": enabled_languages(db)}

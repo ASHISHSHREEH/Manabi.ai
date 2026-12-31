@@ -1041,6 +1041,24 @@ class PublicConfig(BaseModel):
     default_language: str
 
 
+class TutorExplainRequest(BaseModel):
+    """Only says which question. The server looks up the question, the answer key and what
+    the student chose, so nothing the browser sends can change them."""
+    model_config = ConfigDict(extra="forbid")
+    attempt_id: str = Field(max_length=64)
+    question_id: str = Field(max_length=64)
+    language: Literal["en", "ja", "ne"] = "en"
+
+
+class TutorExplainResponse(BaseModel):
+    # Empty when the student chose correctly.
+    your_choice: str
+    correct_choice: str
+    remember: str
+    # The AI thinks the question itself may be wrong; it has been reported to the admins.
+    needs_check: bool
+
+
 class PageContentItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     key: str
