@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -20,6 +20,12 @@ _MAX_WAIT_SEC = 65.0
 # How long to leave a model alone when Google does not say, or when its day is used up.
 _MINUTE_PAUSE_SEC = 30.0
 _DAY_PAUSE_SEC = 3600.0
+# When a model has not answered after this long, the next one is asked too and the first usable
+# answer wins. The slow model is then asked last for a while.
+_SLOW_AFTER_SEC = 5.0
+_SLOW_MODEL_SEC = 600.0
+# Google may bill a request we stopped waiting for without telling us, so count a normal one.
+_UNSEEN_TOKENS = (1000, 800)
 
 # US dollars per million tokens (input, output), from Google's price list for 2027.
 _PRICES = {
@@ -32,6 +38,7 @@ _PRICES = {
 _UNKNOWN_PRICE = (4.00, 20.00)
 
 _paused_until: dict[str, float] = {}
+_slow_until: dict[str, float] = {}
 
 
 class ExplanationText(BaseModel):
@@ -59,7 +66,9 @@ class AiReply:
     output_tokens: int = 0
     cost_usd: float = 0.0
     problem: str = ""
-    # Why there is no text, when Google's limits are the reason.
+    # Models that kept the student waiting or failed, even when another one answered.
+    trouble: list[str] = field(default_factory=list)
+    # Set when Google's limits are why there is no text.
     minute_limit: bool = False
     day_limit: bool = False
 
@@ -74,8 +83,8 @@ def new_client() -> httpx.AsyncClient:
 
 
 async def explain(instructions: str, question: str) -> AiReply:
-    """Ask each configured model in turn until one gives a usable explanation, waiting in
-    line while they are over their limit per minute."""
+    """Get one usable explanation from the configured models, waiting in line while they are
+    over their limit per minute."""
     reply = AiReply()
     body = {
         "systemInstruction": {"parts": [{"text": instructions}]},
@@ -88,38 +97,16 @@ async def explain(instructions: str, question: str) -> AiReply:
         },
     }
     give_up_at = time.monotonic() + _MAX_WAIT_SEC
+    waiting = list(config.TUTOR_MODELS)  # models that have not failed, only been over a limit
     failed: list[str] = []
-    waiting = list(config.TUTOR_MODELS)  # models that have not failed for another reason
     async with new_client() as client:
         while waiting:
-            for model in list(waiting):
-                if _paused_until.get(model, 0.0) > time.monotonic():
-                    continue
-                try:
-                    res = await client.post(
-                        _URL.format(model=model),
-                        json=body,
-                        # A header, not ?key=, so the key never lands in a logged address.
-                        headers={"x-goog-api-key": config.GEMINI_API_KEY},
-                    )
-                except httpx.HTTPError as exc:
-                    problem = type(exc).__name__
-                else:
-                    if res.status_code == 429:
-                        # Answers to students who asked together arrive in any order.
-                        _paused_until[model] = max(
-                            _paused_until.get(model, 0.0), time.monotonic() + _pause_sec(res)
-                        )
-                        continue
-                    if res.status_code == 200:
-                        text, problem = _read(res, model, reply)
-                        if text is not None:
-                            reply.text, reply.model = text, model
-                            return reply
-                    else:
-                        problem = f"HTTP {res.status_code} {_error_status(res)}".strip()
-                failed.append(f"{model}: {problem}")
-                waiting.remove(model)
+            now = time.monotonic()
+            ready = [m for m in waiting if _paused_until.get(m, 0.0) <= now]
+            ready.sort(key=lambda m: _slow_until.get(m, 0.0) > now)
+            if await _ask_in_turn(client, ready, body, reply, failed):
+                return reply
+            waiting = [m for m in waiting if not any(f.startswith(f"{m}: ") for f in failed)]
             next_try = min((_paused_until.get(m, 0.0) for m in waiting), default=give_up_at)
             if next_try >= give_up_at:
                 break
@@ -133,6 +120,74 @@ async def explain(instructions: str, question: str) -> AiReply:
         "; ".join(failed + [f"{m}: over Google's limit" for m in waiting]) or "no model configured"
     )
     return reply
+
+
+async def _ask_in_turn(
+    client: httpx.AsyncClient, models: list[str], body: dict, reply: AiReply, failed: list[str]
+) -> bool:
+    """Ask the models until one answers, without waiting long for a slow one. Puts the answer
+    in ``reply``; adds every model that failed for another reason than a limit to ``failed``."""
+    left = list(models)
+    running: dict[asyncio.Task, str] = {}
+    try:
+        while left or running:
+            if left:
+                model = left.pop(0)
+                # Another student may have run into the limit while this one was waiting.
+                if _paused_until.get(model, 0.0) > time.monotonic():
+                    continue
+                running[asyncio.create_task(_ask(client, model, body))] = model
+            done, _ = await asyncio.wait(
+                running,
+                timeout=_SLOW_AFTER_SEC if left else None,
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if not done:
+                for model in running.values():
+                    _slow_until[model] = time.monotonic() + _SLOW_MODEL_SEC
+                    reply.trouble.append(f"{model}: no answer after {_SLOW_AFTER_SEC:.0f} s")
+            for task in done:
+                model = running.pop(task)
+                res, problem = task.result()
+                if res is not None:
+                    text, problem = _read(res, model, reply)
+                    if text is not None:
+                        reply.text, reply.model = text, model
+                        return True
+                if problem:
+                    failed.append(f"{model}: {problem}")
+                    reply.trouble.append(failed[-1])
+                    _slow_until[model] = time.monotonic() + _SLOW_MODEL_SEC
+        return False
+    finally:
+        for task, model in running.items():
+            task.cancel()
+            reply.cost_usd += cost_usd(model, *_UNSEEN_TOKENS)
+        await asyncio.gather(*running, return_exceptions=True)
+
+
+async def _ask(
+    client: httpx.AsyncClient, model: str, body: dict
+) -> tuple[httpx.Response | None, str]:
+    """The model's response, or why there is none. Neither when the model is over its limit."""
+    try:
+        res = await client.post(
+            _URL.format(model=model),
+            json=body,
+            # A header, not ?key=, so the key never lands in a logged address.
+            headers={"x-goog-api-key": config.GEMINI_API_KEY},
+        )
+    except httpx.HTTPError as exc:
+        return None, type(exc).__name__
+    if res.status_code == 429:
+        # Answers to students who asked together arrive in any order.
+        _paused_until[model] = max(
+            _paused_until.get(model, 0.0), time.monotonic() + _pause_sec(res)
+        )
+        return None, ""
+    if res.status_code != 200:
+        return None, f"HTTP {res.status_code} {_error_status(res)}".strip()
+    return res, ""
 
 
 def _pause_sec(res: httpx.Response) -> float:

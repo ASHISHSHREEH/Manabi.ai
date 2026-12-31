@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -59,8 +60,10 @@ def ai(monkeypatch):
         gemini, "new_client", lambda: httpx.AsyncClient(transport=httpx.MockTransport(fake))
     )
     gemini._paused_until.clear()
+    gemini._slow_until.clear()
     yield fake
     gemini._paused_until.clear()
+    gemini._slow_until.clear()
 
 
 def _finished_mock(env, email="aya@manabi.jp", *, submit=True):  # noqa: F811
@@ -223,6 +226,9 @@ def clock(monkeypatch):
         async def sleep(self, seconds):
             self.now += seconds
 
+        def __getattr__(self, name):
+            return getattr(asyncio, name)
+
     c = Clock()
     monkeypatch.setattr(gemini, "time", c)
     monkeypatch.setattr(gemini, "asyncio", c)
@@ -288,6 +294,58 @@ def test_gives_up_waiting_with_a_clear_message(env, ai, clock):  # noqa: F811
     ai.answers = {FLASH: lambda: _ok("not json"), LITE: _limit("Minute")}
     assert _ask(client, hdr, attempt, ids[0]).status_code == 503
     assert ai.models().count(FLASH) == 1
+
+
+def _slow(seconds, answer=_ok):
+    async def reply():
+        await asyncio.sleep(seconds)
+        return answer()
+    return reply
+
+
+def test_a_slow_model_does_not_keep_the_student_waiting(env, ai, monkeypatch):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    monkeypatch.setattr(gemini, "_SLOW_AFTER_SEC", 0.1)
+    ai.answers[FLASH] = _slow(30)
+    start = time.monotonic()
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert time.monotonic() - start < 3
+    assert ai.models() == [FLASH, LITE]
+    assert _rows(Session, TutorExplanation)[0].model == LITE
+    # Google may bill the request that was dropped, so it counts as money.
+    assert _rows(Session, TutorRequest)[0].cost_usd == pytest.approx(0.0075 + 0.0023)
+    assert "no answer after" in _rows(Session, AppLog)[0].message
+
+    # For a while the slow model is asked last, and not at all when the other one is quick.
+    _ask(client, hdr, attempt, ids[1])
+    assert ai.models()[2:] == [LITE]
+    gemini._slow_until[FLASH] = 0
+    ai.answers = {}
+    _ask(client, hdr, attempt, ids[2])
+    assert ai.models()[3:] == [FLASH]
+
+
+@pytest.mark.parametrize("second", [
+    _slow(30), lambda: httpx.Response(503), _limit("Minute"), _limit("Day"), lambda: _ok("junk"),
+])
+def test_a_slow_answer_is_still_used_when_nothing_better_comes(env, ai, monkeypatch, second):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    monkeypatch.setattr(gemini, "_SLOW_AFTER_SEC", 0.1)
+    ai.answers = {FLASH: _slow(0.4), LITE: second}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert ai.models() == [FLASH, LITE]
+    assert _rows(Session, TutorExplanation)[0].model == FLASH
+
+
+def test_a_failing_model_is_asked_last_next_time(env, ai):  # noqa: F811
+    client, _ = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers[FLASH] = lambda: httpx.Response(503)
+    _ask(client, hdr, attempt, ids[0])
+    _ask(client, hdr, attempt, ids[1])
+    assert ai.models() == [FLASH, LITE, LITE]
 
 
 @pytest.mark.parametrize("bad", [
