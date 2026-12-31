@@ -83,8 +83,8 @@ export function TopNav({
           <BookOpenCheck className="h-4 w-4" aria-hidden="true" />
         </span>
         {/* Room for the buttons on the narrowest phones. */}
-        <span className="whitespace-nowrap text-[15px] font-semibold tracking-tight text-slate-900 max-[359px]:sr-only">
-          Manabi Prep
+        <span className="max-w-36 truncate text-[15px] font-semibold tracking-tight text-slate-900 max-[359px]:sr-only sm:max-w-56">
+          {config.site_name}
         </span>
       </button>
     </div>
@@ -157,6 +157,7 @@ export function TopNav({
         <MobileSideMenu
           isOpen={menuOpen}
           onOpenChange={setMenuOpen}
+          siteName={config.site_name}
           items={items}
           activeView={activeView}
           selectedExam={selectedExam}

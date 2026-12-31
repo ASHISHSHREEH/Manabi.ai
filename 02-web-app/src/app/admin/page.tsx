@@ -399,7 +399,9 @@ export default function AdminPage() {
       {view === "usage" && token && <AnalyticsView token={token} />}
       {view === "learning" && token && <LearningAnalyticsView token={token} />}
       {view === "levels" && token && <LevelsView token={token} />}
-      {view === "mock" && token && <MockExamsView token={token} />}
+      {view === "mock" && token && (
+        <MockExamsView token={token} onViewStudent={handleViewStudent} />
+      )}
       {view === "audit-logs" && token && <AuditLogsView token={token} />}
       {view === "app-logs" && token && <AppLogsView token={token} />}
       {view === "security" && token && <SecurityView token={token} />}

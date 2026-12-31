@@ -6,7 +6,6 @@ import {
   Ban,
   CircleCheck,
   Clock,
-  Info,
   KeyRound,
   LineChart,
   LogIn,
@@ -18,6 +17,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
+import { StudentSupportTools } from "@/components/admin/StudentSupportTools";
 import type { AdminUser, StudentActivity } from "@/components/admin/types";
 
 interface StudentSupportViewProps {
@@ -50,11 +50,8 @@ function formatWhen(iso: string | null): string {
   });
 }
 
-// Student Support is a single-account triage console: find one student, see an at-a-glance
-// account + engagement snapshot, and take the support actions the backend actually exposes
-// (suspend / re-activate, rename, reset a password, or open their full activity). Everything
-// here is built on existing admin endpoints — nothing is faked, and no action exists in the UI that the
-// server can't perform.
+// Help one student: find them, see how they are doing, and fix what they wrote to you about.
+// Scores and answer keys are never editable here.
 export function StudentSupportView({
   token,
   users,
@@ -75,13 +72,15 @@ export function StudentSupportView({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    // Admins are managed on Users & Accounts; the tools here are for students.
+    const students = users.filter((u) => u.role === "student");
     const rows = q
-      ? users.filter(
+      ? students.filter(
           (u) =>
             u.email.toLowerCase().includes(q) ||
             u.display_name.toLowerCase().includes(q),
         )
-      : users;
+      : students;
     return rows.slice(0, 50);
   }, [users, query]);
 
@@ -207,19 +206,6 @@ export function StudentSupportView({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-        <span>
-          Look up a student to triage an issue. From here you can{" "}
-          <strong className="text-slate-800">re-activate or suspend</strong> an account
-          (suspending signs them out everywhere), <strong className="text-slate-800">fix a
-          display name</strong>,{" "}
-          <strong className="text-slate-800">reset a forgotten password</strong>, or open their <strong className="text-slate-800">full
-          activity</strong>. These are the account actions the backend supports — scores and
-          answer keys stay server-side and are never editable here.
-        </span>
-      </div>
-
       {/* Student picker */}
       <div className="admin-card rounded-2xl p-4">
         <div className="relative">
@@ -228,14 +214,14 @@ export function StudentSupportView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search an account by email or name"
+            placeholder="Search a student by email or name"
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:bg-white focus:outline-none"
           />
         </div>
         <div className="mt-3 max-h-56 overflow-y-auto rounded-xl border border-slate-200 bg-white">
           {filtered.length === 0 ? (
             <p className="px-3 py-6 text-center text-sm text-slate-400">
-              {users.length === 0 ? "No accounts yet." : "No accounts match your search."}
+              {query.trim() ? "No students match your search." : "No students yet."}
             </p>
           ) : (
             <ul className="divide-y divide-slate-100">
@@ -270,7 +256,7 @@ export function StudentSupportView({
       {!selected ? (
         <div className="admin-card flex items-start gap-2.5 rounded-2xl p-5 text-sm text-slate-600">
           <UserRound className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
-          <span>Select an account above to view its support snapshot.</span>
+          <span>Choose a student above to help them: password, email, a stuck mock, AI explanations, and your private notes.</span>
         </div>
       ) : (
         <>
@@ -422,6 +408,13 @@ export function StudentSupportView({
               </p>
             )}
           </div>
+
+          <StudentSupportTools
+            key={selected.id}
+            token={token}
+            student={selected}
+            onChanged={onRefresh}
+          />
 
           {/* Engagement context (last 30 days) */}
           <div className="admin-card rounded-2xl p-6">

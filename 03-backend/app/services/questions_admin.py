@@ -20,6 +20,7 @@ from app.schemas import (
     CsvRowError,
     QuestionUpsertRequest,
 )
+from app.services.attention import clear_doubts
 from app.services.audit import record_admin_action
 
 # CSV import: one question per row, up to 4 choices + a correct-letter column.
@@ -163,6 +164,7 @@ def update_question(db: Session, *, actor, question_id: str, data: QuestionUpser
         resource_id=question_id,
         summary=f"Edited question {question_id}",
     )
+    clear_doubts(db, question_id)
     db.commit()
     db.refresh(question)
     return question

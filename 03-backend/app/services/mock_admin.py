@@ -95,6 +95,7 @@ def build_mock_overview(db: Session, days: int) -> AdminMockOverview:
             MockRecentAttempt(
                 id=a.id,
                 exam_code=a.exam_code,
+                user_id=a.user_id,
                 student_email=u.email if u else "—",
                 student_name=u.display_name if u else "—",
                 mode=a.mode,

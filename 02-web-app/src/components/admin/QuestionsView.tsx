@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Archive, ArchiveRestore, FileUp, Pencil, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
 import { CsvImportPanel } from "@/components/admin/CsvImportPanel";
+import { QuestionDoubts } from "@/components/admin/QuestionDoubts";
 import { EXAMS, QuestionForm, SECTIONS } from "@/components/admin/QuestionForm";
 import type { AdminQuestionListItem, AdminQuestionPage } from "@/components/admin/types";
 
@@ -117,6 +118,7 @@ export function QuestionsView({ token }: QuestionsViewProps) {
 
   return (
     <div className="space-y-4">
+      <QuestionDoubts token={token} onEdit={(id) => setMode({ kind: "form", id })} />
       <div className="flex flex-wrap items-center gap-2">
         <select
           value={exam}

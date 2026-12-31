@@ -16,6 +16,7 @@ from app.schemas import (
     SubmitAttemptRequest,
 )
 from app.services.auth import get_current_user
+from app.services.gating import platform_gate
 from app.services.blueprints import get_blueprint
 from app.services.exam_engine import (
     abandon_attempt,
@@ -89,7 +90,13 @@ def list_attempts(
     return history
 
 
-@router.post("", response_model=AttemptStateResponse, status_code=201)
+# Only starting is closed during maintenance: a mock already running can be finished.
+@router.post(
+    "",
+    response_model=AttemptStateResponse,
+    status_code=201,
+    dependencies=[Depends(platform_gate)],
+)
 def create_attempt(
     payload: StartAttemptRequest,
     current_user: User = Depends(get_current_user),

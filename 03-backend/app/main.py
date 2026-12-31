@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
@@ -64,12 +65,36 @@ def _ensure_runtime_columns() -> None:
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE announcements ADD COLUMN {if_missing}{name} {kind}"))
 
+    settings_cols = {c["name"] for c in insp.get_columns("platform_settings")}
+    for name, kind in (
+        ("support_contact", "VARCHAR(200) NOT NULL DEFAULT ''"),
+        ("maintenance_message", "VARCHAR(300) NOT NULL DEFAULT ''"),
+        ("default_daily_target", "INTEGER NOT NULL DEFAULT 20"),
+        ("max_students", "INTEGER NOT NULL DEFAULT 0"),
+        ("tutor_daily_limit", "INTEGER"),
+        ("tutor_monthly_budget_usd", "FLOAT"),
+    ):
+        if name not in settings_cols:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(f"ALTER TABLE platform_settings ADD COLUMN {if_missing}{name} {kind}")
+                )
+
+
+def _create_tables() -> None:
+    try:
+        Base.metadata.create_all(bind=engine)
+    except (IntegrityError, ProgrammingError):
+        # The other server sharing this database was creating the same table. It has finished
+        # by now, so this only adds what is still missing.
+        Base.metadata.create_all(bind=engine)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # create_all looks up every table one by one, so skip it when nothing is missing.
     if not set(Base.metadata.tables) <= set(inspect(engine).get_table_names()):
-        Base.metadata.create_all(bind=engine)
+        _create_tables()
     _ensure_runtime_columns()
     with SessionLocal() as db:
         bootstrap_database(db)
@@ -137,7 +162,9 @@ async def security_headers(request: Request, call_next):
             _log_server_error, request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}"
         )
         raise
-    if response.status_code >= 500:
+    # A 503 is an answer we chose to give (maintenance mode, an AI limit), not an error. What
+    # really fails inside Ask Manabi AI is logged there.
+    if response.status_code >= 500 and response.status_code != 503:
         await run_in_threadpool(
             _log_server_error, request.method, request.url.path, response.status_code, "Server error response"
         )

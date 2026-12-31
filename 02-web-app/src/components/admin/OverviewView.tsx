@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
+import { AttentionPanel } from "@/components/admin/AttentionPanel";
 import { RecentAnswers } from "@/components/admin/RecentAnswers";
 import { StatsCard } from "@/components/admin/StatsCard";
 import { StudentRoster } from "@/components/admin/StudentRoster";
@@ -156,6 +157,8 @@ export function OverviewView({
         </button>
       </div>
 
+      <AttentionPanel token={token} refreshKey={data.generated_at} onNavigate={onNavigate} />
+
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {studentCards.map((c) => (
           <StatsCard key={c.title} {...c} />
@@ -206,11 +209,6 @@ export function OverviewView({
             ))}
           </ul>
         )}
-      </div>
-
-      <div className="flex items-center gap-2.5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800">
-        <span className="h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
-        Backend reachable · API and database responding.
       </div>
     </div>
   );

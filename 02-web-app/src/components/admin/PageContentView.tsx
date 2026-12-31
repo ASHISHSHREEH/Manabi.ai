@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Info, RefreshCw, Save } from "lucide-react";
+import { RefreshCw, Save } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
 import type { AdminPageContentItem } from "@/components/admin/types";
 
@@ -9,14 +9,40 @@ interface PageContentViewProps {
   token: string;
 }
 
-// Friendly labels for the known keys; falls back to the raw key if the backend adds one
-// the frontend doesn't know about yet.
-const LABELS: Record<string, string> = {
-  "landing.hero.title": "Landing — hero title",
-  "landing.hero.subtitle": "Landing — hero subtitle",
-  "landing.cta.label": "Landing — call-to-action label",
-  "footer.tagline": "Footer — tagline",
-  "support.contact": "Support — contact line",
+interface Place {
+  label: string;
+  where: string;
+  /** The website's own text, used while the box is empty. */
+  standard: string;
+  max: number;
+}
+
+// The longest text for each place is checked by the server too (services/page_content.py).
+const PLACES: Record<string, Place> = {
+  "landing.hero.title": {
+    label: "Welcome title",
+    where: "Top of Home for visitors who are not signed in",
+    standard: "Browse & practice freely, or sign in to track your progress",
+    max: 120,
+  },
+  "landing.hero.subtitle": {
+    label: "Welcome text",
+    where: "Under the welcome title",
+    standard: "Guests can explore all JFT-Basic & JLPT questions with feedback…",
+    max: 400,
+  },
+  "landing.cta.label": {
+    label: "Sign-up button",
+    where: "The coloured button in the welcome box",
+    standard: "Sign Up",
+    max: 40,
+  },
+  "footer.tagline": {
+    label: "Line at the bottom of Home",
+    where: "Everyone sees it, signed in or not",
+    standard: "Nothing",
+    max: 200,
+  },
 };
 
 export function PageContentView({ token }: PageContentViewProps) {
@@ -59,6 +85,7 @@ export function PageContentView({ token }: PageContentViewProps) {
         { method: "PUT", body: JSON.stringify({ value: drafts[key] ?? "" }) },
       );
       setItems((prev) => prev.map((r) => (r.key === key ? updated : r)));
+      setDrafts((d) => ({ ...d, [key]: updated.value }));
       setSavedKey(key);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save.");
@@ -69,17 +96,13 @@ export function PageContentView({ token }: PageContentViewProps) {
 
   return (
     <div className="max-w-2xl space-y-5">
-      <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-hidden="true" />
-        <span>
-          Edit reusable copy for app pages. Saved values are stored on the backend, but{" "}
-          <strong>are not wired into the student app yet</strong> — this is the authoring
-          surface; the student-facing rendering comes in a later increment.
-        </span>
-      </div>
+      <p className="rounded-2xl border border-slate-200 bg-white p-3.5 text-xs text-slate-600">
+        Change the texts students read. Empty a box to get the website&apos;s own text back. Your text
+        is shown as you write it, in every language.
+      </p>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-slate-500">{items.length} editable fields</p>
+        <p className="text-xs text-slate-500">{items.length} texts</p>
         <button
           type="button"
           onClick={load}
@@ -104,20 +127,17 @@ export function PageContentView({ token }: PageContentViewProps) {
         </div>
       ) : (
         items.map((item) => {
+          const place = PLACES[item.key] as Place | undefined;
           const dirty = (drafts[item.key] ?? "") !== item.value;
           return (
             <div key={item.key} className="admin-card rounded-2xl p-5">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-sm font-semibold text-nav">
-                  {LABELS[item.key] ?? item.key}
-                </span>
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500">
-                  {item.key}
-                </code>
-              </div>
+              <h2 className="text-sm font-semibold text-nav">{place?.label ?? item.key}</h2>
+              {place && <p className="mt-0.5 text-xs text-slate-500">{place.where}</p>}
               <textarea
                 value={drafts[item.key] ?? ""}
-                maxLength={20_000}
+                maxLength={place?.max ?? 200}
+                placeholder={place?.standard}
+                aria-label={place?.label ?? item.key}
                 rows={2}
                 onChange={(e) =>
                   setDrafts((d) => ({ ...d, [item.key]: e.target.value }))

@@ -1,7 +1,7 @@
-"""Page content key/value store (admin authoring only).
+"""Page content key/value store.
 
 A thin persistence layer over the ``page_content`` table so admins can edit app copy
-without a deploy. Not yet consumed by the student app. Each write is audited. Keys are
+without a deploy. The student app gets it with /content/config. Each write is audited. Keys are
 drawn from a fixed catalogue so the store can't be used as an unbounded dumping ground.
 """
 from __future__ import annotations
@@ -14,16 +14,19 @@ from sqlalchemy.orm import Session
 from app.models import PageContent, User
 from app.services.audit import record_admin_action
 
-# The editable surface. Keeping this explicit (rather than letting any key be written)
-# bounds the store and lets the admin UI render a labelled form. Extend as real copy
-# becomes admin-editable.
-PAGE_CONTENT_KEYS: dict[str, str] = {
-    "landing.hero.title": "Landing — hero title",
-    "landing.hero.subtitle": "Landing — hero subtitle",
-    "landing.cta.label": "Landing — call-to-action label",
-    "footer.tagline": "Footer — tagline",
-    "support.contact": "Support — contact line",
+# The editable surface and the longest text each place has room for. Every key here is shown
+# by the student website; an empty value shows the website's own text.
+PAGE_CONTENT_KEYS: dict[str, int] = {
+    "landing.hero.title": 120,
+    "landing.hero.subtitle": 400,
+    "landing.cta.label": 40,
+    "footer.tagline": 200,
 }
+
+
+def public_page_content(db: Session) -> dict[str, str]:
+    """The texts an admin has filled in, for the student website."""
+    return {row.key: row.value for row in list_page_content(db) if row.value}
 
 
 def list_page_content(db: Session) -> list[PageContent]:
@@ -47,6 +50,9 @@ def update_page_content(
 ) -> PageContent:
     if key not in PAGE_CONTENT_KEYS:
         raise ValueError("Unknown page content key")
+    value = value.strip()
+    if len(value) > PAGE_CONTENT_KEYS[key]:
+        raise ValueError(f"This text can have at most {PAGE_CONTENT_KEYS[key]} characters")
     row = db.get(PageContent, key)
     created = row is None
     if row is None:

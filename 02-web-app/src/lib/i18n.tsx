@@ -15,6 +15,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -39,6 +40,8 @@ const en = {
   "nav.bank": "Questions",
   "nav.stats": "Stats",
   "nav.language": "Language",
+  "help.contact": "Need help? Contact:",
+  "maintenance.title": "We are working on the website",
   "nav.menu": "Menu",
   "nav.account": "Account",
   "nav.level": "Exam level",
@@ -153,6 +156,8 @@ const ja: Record<TranslationKey, string> = {
   "nav.bank": "問題集",
   "nav.stats": "統計",
   "nav.language": "言語",
+  "help.contact": "お困りのときの連絡先：",
+  "maintenance.title": "ただいまメンテナンス中です",
   "nav.menu": "メニュー",
   "nav.account": "アカウント",
   "nav.level": "試験レベル",
@@ -263,6 +268,8 @@ const ne: Record<TranslationKey, string> = {
   "nav.bank": "प्रश्न बैंक",
   "nav.stats": "तथ्याङ्क",
   "nav.language": "भाषा",
+  "help.contact": "सहायता चाहियो? सम्पर्क:",
+  "maintenance.title": "वेबसाइटमा काम भइरहेको छ",
   "nav.menu": "मेनु",
   "nav.account": "खाता",
   "nav.level": "परीक्षा स्तर",
@@ -388,18 +395,29 @@ function isLocale(value: string | null): value is Locale {
   return value === "en" || value === "ja" || value === "ne";
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+interface I18nProviderProps {
+  children: ReactNode;
+  /** The language for visitors who have not chosen one. */
+  defaultLocale?: string;
+}
+
+export function I18nProvider({ children, defaultLocale = "en" }: I18nProviderProps) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
-  // Hydrate the saved preference after mount (SSR renders the default `en`).
+  // Hydrate the saved preference after mount (SSR renders `en`), and use the website's
+  // default for someone who has none.
+  const chosen = useRef(false);
   useEffect(() => {
+    if (chosen.current) return;
+    let saved: string | null = null;
     try {
-      const saved = window.localStorage.getItem(LOCALE_KEY);
-      if (isLocale(saved)) setLocaleState(saved);
+      saved = window.localStorage.getItem(LOCALE_KEY);
     } catch {
       // Ignore storage errors (private mode / quota)
     }
-  }, []);
+    if (isLocale(saved)) setLocaleState(saved);
+    else if (isLocale(defaultLocale)) setLocaleState(defaultLocale);
+  }, [defaultLocale]);
 
   // Keep <html lang> in sync for accessibility and correct font selection.
   useEffect(() => {
@@ -407,6 +425,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
+    chosen.current = true;
     setLocaleState(next);
     try {
       window.localStorage.setItem(LOCALE_KEY, next);

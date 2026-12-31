@@ -8,6 +8,7 @@ import type { AdminMockOverview } from "@/components/admin/types";
 
 interface MockExamsViewProps {
   token: string;
+  onViewStudent: (userId: string) => void;
 }
 
 const RANGES = [7, 30, 90] as const;
@@ -24,7 +25,7 @@ function formatWhen(iso: string | null): string {
   });
 }
 
-export function MockExamsView({ token }: MockExamsViewProps) {
+export function MockExamsView({ token, onViewStudent }: MockExamsViewProps) {
   const [data, setData] = useState<AdminMockOverview | null>(null);
   const [days, setDays] = useState<number>(30);
   const [loading, setLoading] = useState(true);
@@ -202,9 +203,14 @@ export function MockExamsView({ token }: MockExamsViewProps) {
                     {data.recent.map((r) => (
                       <tr key={r.id} className="hover:bg-slate-50/70">
                         <td className="px-4 py-2.5">
-                          <p className="truncate font-medium text-nav" title={r.student_email}>
+                          <button
+                            type="button"
+                            onClick={() => onViewStudent(r.user_id)}
+                            title="See this student"
+                            className="block max-w-full cursor-pointer truncate text-left font-medium text-brand hover:underline"
+                          >
                             {r.student_email}
-                          </p>
+                          </button>
                           <p className="text-[11px] text-slate-400">{r.student_name}</p>
                         </td>
                         <td className="px-4 py-2.5 text-slate-700">{r.exam_code}</td>

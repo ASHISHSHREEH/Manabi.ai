@@ -335,7 +335,8 @@ class TutorRequest(Base):
         String(64), ForeignKey("users.id", ondelete="SET NULL"), index=True, nullable=True
     )
     question_id: Mapped[str] = mapped_column(String(64), nullable=False)
-    # "pending" | "done" | "failed" (failed ones do not count against the student)
+    # "pending" | "done" | "failed" | "forgiven" (an admin gave the student a new allowance).
+    # The last two do not count against the student, but their cost still counts for the month.
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending")
     model: Mapped[str] = mapped_column(String(64), nullable=False, default="")
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -358,8 +359,39 @@ class PlatformSettings(Base):
     guest_access_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     maintenance_mode: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     default_language: Mapped[str] = mapped_column(String(16), nullable=False, default="en")
+    # How students reach a person, e.g. an email or LINE id. Empty shows no help line.
+    support_contact: Mapped[str] = mapped_column(
+        String(200), nullable=False, default="", server_default=""
+    )
+    # Shown while maintenance mode is on. Empty uses the standard sentence.
+    maintenance_message: Mapped[str] = mapped_column(
+        String(300), nullable=False, default="", server_default=""
+    )
+    default_daily_target: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=20, server_default="20"
+    )
+    # Sign-ups close by themselves at this many students. 0 means no limit.
+    max_students: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+    # Ask Manabi AI. NULL uses the server's own setting (see config.py).
+    tutor_daily_limit: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    tutor_monthly_budget_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     updated_by: Mapped[str | None] = mapped_column(String(255), nullable=True)
+
+
+class SupportNote(Base):
+    """A private note admins keep about a student. Students never see it."""
+    __tablename__ = "support_notes"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=new_uuid)
+    user_id: Mapped[str] = mapped_column(
+        String(64), ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False
+    )
+    author_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 
 
 class Announcement(Base):

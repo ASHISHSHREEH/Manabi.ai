@@ -5,21 +5,25 @@ import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
 import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
 import { QuestionBankView } from "@/components/hub/QuestionBankView";
 import { StudyHub } from "@/components/hub/StudyHub";
+import { MaintenanceNotice, SiteFooter } from "@/components/layout/SiteNotices";
 import { MobileBottomNav, TopNav } from "@/components/layout/TopNav";
 import { MockExamView } from "@/components/mock/MockExamView";
 import { QuizRunner } from "@/components/quiz/QuizRunner";
 import { StatsView } from "@/components/stats/StatsView";
 import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 import { useStudyState } from "@/hooks/useStudyState";
+import { DEFAULT_PUBLIC_CONFIG } from "@/lib/contentApi";
 import { I18nProvider } from "@/lib/i18n";
 import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
 import { resolveCountdown } from "@/lib/countdown";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 import type { AppView, Question, QuestionMeta } from "@/types/question";
 
 // Exam codes a landing level can resolve to (excludes "ALL", which is not a studied level).
 const VALID_LEVELS = new Set(["JFT", "N1", "N2", "N3", "N4", "N5"]);
 
 export default function QuizApp() {
+  const config = usePublicConfig();
   const [activeView, setActiveView] = useState<AppView>("hub");
   const [selectedExam, setSelectedExam] = useState<string>("N4");
   // Remounts the mock lobby on each menu pick: it keeps its own exam choice once open.
@@ -51,6 +55,19 @@ export default function QuizApp() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (config.site_name === DEFAULT_PUBLIC_CONFIG.site_name) return;
+    const title = `${config.site_name} — JFT & JLPT Exam Prep`;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    // Next.js can write its own title once more just after the page loads.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [config.site_name]);
 
   const {
     isAuthenticated,
@@ -216,7 +233,7 @@ export default function QuizApp() {
   const inMockExam = activeView === "mock" && mockAttemptActive;
 
   return (
-    <I18nProvider>
+    <I18nProvider defaultLocale={config.default_language}>
     <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
       {/* Mid-quiz, phone screens are tight and the brand/nav bar is just noise — collapse
           it so the question gets the full viewport (QuizRunner has its own Back control).
@@ -240,6 +257,8 @@ export default function QuizApp() {
           onLogout={handleLogout}
         />
       </div>
+
+      {!inMockExam && activeView !== "quiz" && <MaintenanceNotice config={config} />}
 
       {showLevelSwitcher && (
         <LevelSwitcher
@@ -291,6 +310,8 @@ export default function QuizApp() {
             onOpenMock={() => setActiveView("mock")}
           />
         )}
+
+        {activeView === "hub" && <SiteFooter config={config} />}
 
         {activeView === "mock" && (
           <MockExamView
