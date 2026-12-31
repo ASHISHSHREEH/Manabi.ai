@@ -171,7 +171,7 @@ def test_daily_limit_counts_only_new_answers_that_worked(env, ai, monkeypatch): 
     client, Session = env
     monkeypatch.setattr(config, "TUTOR_DAILY_PER_STUDENT", 2)
     hdr, attempt, ids = _finished_mock(env)
-    ai.answers = {m: lambda: httpx.Response(500) for m in config.TUTOR_MODELS}
+    ai.answers = {m: lambda: httpx.Response(400) for m in config.TUTOR_MODELS}
     assert _ask(client, hdr, attempt, ids[0]).status_code == 503
     ai.answers = {}
     assert _ask(client, hdr, attempt, ids[0]).status_code == 200
@@ -348,8 +348,120 @@ def test_a_failing_model_is_asked_last_next_time(env, ai):  # noqa: F811
     assert ai.models() == [FLASH, LITE, LITE]
 
 
+def _overloaded():
+    return httpx.Response(503, json={"error": {"status": "UNAVAILABLE"}})
+
+
+def _busy_until(clock, end, answer=_overloaded):
+    def reply():
+        if clock.now >= end:
+            return _ok()
+        if isinstance(answer, Exception):
+            raise answer
+        return answer()
+    return reply
+
+
+@pytest.mark.parametrize("answer", [
+    _overloaded, lambda: httpx.Response(500), lambda: httpx.Response(504, text="<html>"),
+    httpx.ConnectError("down"),
+])
+def test_asks_again_when_google_is_overloaded(env, ai, clock, answer):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    start = clock.now
+    ai.answers = {m: _busy_until(clock, start + 5, answer) for m in config.TUTOR_MODELS}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert clock.now - start == pytest.approx(6)  # waits of 2 and 4 seconds
+    assert ai.models() == [FLASH, LITE, FLASH, LITE, FLASH]
+    assert [x.status for x in _rows(Session, TutorRequest)] == ["done"]
+    [log] = _rows(Session, AppLog)
+    assert log.message.count(FLASH) == 2 and log.message.count(LITE) == 1  # not once per try
+
+
+def test_overloaded_for_long_says_it_is_not_a_limit(env, ai, clock):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    start = clock.now
+    ai.answers = {FLASH: _overloaded, LITE: _overloaded}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and "not reached a limit" in r.json()["detail"]
+    assert clock.now - start == pytest.approx(30)
+    assert ai.models().count(FLASH) == ai.models().count(LITE) == 5
+    [row] = _rows(Session, TutorRequest)
+    assert (row.status, row.cost_usd) == ("failed", 0)
+    assert "503 UNAVAILABLE" in _rows(Session, AppLog)[0].message
+    # The next question starts with fresh tries.
+    ai.answers = {}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+
+
+@pytest.mark.parametrize("limit, message, lite_calls", [
+    ("Day", "not reached a limit", 1), ("Minute", "in a minute", 4),
+])
+def test_one_model_overloaded_and_one_over_its_limit(  # noqa: F811
+    env, ai, clock, limit, message, lite_calls  # noqa: F811
+):
+    client, _ = env
+    hdr, attempt, ids = _finished_mock(env)
+    ai.answers = {FLASH: _overloaded, LITE: _limit(limit)}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and message in r.json()["detail"]
+    assert ai.models().count(FLASH) == 5 and ai.models().count(LITE) == lite_calls
+
+    # The day runs out while waiting for an overloaded model: now it is a limit.
+    gemini._paused_until.clear()
+    flash = iter([_overloaded()])
+    ai.answers = {FLASH: lambda: next(flash, None) or _limit("Day")(), LITE: _limit("Day")}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and "for today" in r.json()["detail"]
+
+
+def _no_credit():
+    return httpx.Response(402, json={"error": {
+        "code": 402, "status": "RESOURCE_EXHAUSTED",
+        "message": "Your prepayment credits are depleted. Key: test-key."}})
+
+
+def test_empty_credit_stops_at_once_and_tells_the_admin(env, ai, clock):  # noqa: F811
+    client, Session = env
+    hdr, attempt, ids = _finished_mock(env)
+    start = clock.now
+    ai.answers = {FLASH: _no_credit, LITE: _no_credit}
+    r = _ask(client, hdr, attempt, ids[0])
+    assert r.status_code == 503 and "on our side" in r.json()["detail"]
+    assert "credit" not in r.json()["detail"]  # students need not know about our bill
+    assert clock.now == start and ai.models() == [FLASH]
+    [row] = _rows(Session, TutorRequest)
+    assert (row.status, row.cost_usd) == ("failed", 0)
+    log = _rows(Session, AppLog)[0].message
+    assert "prepaid credit" in log and "credits are depleted" in log and "test-key" not in log
+    # Works, with the better model, as soon as there is credit again.
+    ai.answers = {}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    assert ai.models() == [FLASH, FLASH]
+
+
+def test_credit_that_runs_out_midway(env, ai, monkeypatch):  # noqa: F811
+    client, _ = env
+    hdr, attempt, ids = _finished_mock(env)
+    monkeypatch.setattr(gemini, "_SLOW_AFTER_SEC", 0.1)
+    # The slow answer was started before the credit ran out, so it still counts.
+    ai.answers = {FLASH: _slow(0.4), LITE: _no_credit}
+    assert _ask(client, hdr, attempt, ids[0]).status_code == 200
+    gemini._slow_until.clear()
+    # Runs out while waiting for an overloaded model: no more tries.
+    monkeypatch.setattr(gemini, "_BUSY_WAITS_SEC", (0.1, 0.1))
+    ai.calls.clear()
+    flash = iter([_overloaded()])
+    ai.answers = {FLASH: lambda: next(flash, None) or _no_credit(), LITE: _overloaded}
+    r = _ask(client, hdr, attempt, ids[1])
+    assert r.status_code == 503 and "on our side" in r.json()["detail"]
+    assert ai.models() == [FLASH, LITE, FLASH]
+
+
 @pytest.mark.parametrize("bad", [
-    lambda: httpx.Response(500, text="oops"),
+    lambda: httpx.Response(400, text="oops"),
     lambda: httpx.Response(200, text="<html>"),
     lambda: httpx.Response(200, json=[1]),
     lambda: httpx.Response(200, json={"promptFeedback": {"blockReason": "SAFETY"}}),
@@ -359,7 +471,6 @@ def test_a_failing_model_is_asked_last_next_time(env, ai):  # noqa: F811
     lambda: _ok({"your_choice": "only this"}),
     lambda: _ok({**GOOD, "correct_choice": "   "}),
     httpx.ReadTimeout("slow"),
-    httpx.ConnectError("down"),
 ])
 def test_bad_answers_are_never_shown_or_saved(env, ai, bad):  # noqa: F811
     client, Session = env

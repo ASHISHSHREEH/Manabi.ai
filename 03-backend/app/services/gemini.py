@@ -24,6 +24,10 @@ _DAY_PAUSE_SEC = 3600.0
 # answer wins. The slow model is then asked last for a while.
 _SLOW_AFTER_SEC = 5.0
 _SLOW_MODEL_SEC = 600.0
+# Google often answers "overloaded" for a few seconds, also to people far under their limits.
+# How long to wait before each new try of the same model.
+_BUSY_STATUS = {500, 502, 503, 504}
+_BUSY_WAITS_SEC = (2.0, 4.0, 8.0, 16.0)
 # Google may bill a request we stopped waiting for without telling us, so count a normal one.
 _UNSEEN_TOKENS = (1000, 800)
 
@@ -71,6 +75,18 @@ class AiReply:
     # Set when Google's limits are why there is no text.
     minute_limit: bool = False
     day_limit: bool = False
+    # Set when Google was overloaded and no limit is involved.
+    google_busy: bool = False
+    # Set when the prepaid credit for the key is empty. Google then refuses every model.
+    no_credit: bool = False
+
+
+@dataclass
+class _Busy:
+    """A model that answered "overloaded" to this question."""
+    problem: str = ""
+    tries: int = 0
+    try_again_at: float = 0.0
 
 
 def cost_usd(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -97,36 +113,55 @@ async def explain(instructions: str, question: str) -> AiReply:
         },
     }
     give_up_at = time.monotonic() + _MAX_WAIT_SEC
-    waiting = list(config.TUTOR_MODELS)  # models that have not failed, only been over a limit
+    waiting = list(config.TUTOR_MODELS)  # models that may still answer this question
     failed: list[str] = []
+    busy: dict[str, _Busy] = {}
+
+    def ready_at(model: str) -> float:
+        again = busy[model].try_again_at if model in busy else 0.0
+        return max(_paused_until.get(model, 0.0), again)
+
     async with new_client() as client:
         while waiting:
             now = time.monotonic()
-            ready = [m for m in waiting if _paused_until.get(m, 0.0) <= now]
+            ready = [m for m in waiting if ready_at(m) <= now]
             ready.sort(key=lambda m: _slow_until.get(m, 0.0) > now)
-            if await _ask_in_turn(client, ready, body, reply, failed):
+            if await _ask_in_turn(client, ready, body, reply, failed, busy):
+                return reply
+            if reply.no_credit:
+                reply.problem = "; ".join(failed)
                 return reply
             waiting = [m for m in waiting if not any(f.startswith(f"{m}: ") for f in failed)]
-            next_try = min((_paused_until.get(m, 0.0) for m in waiting), default=give_up_at)
+            next_try = min((ready_at(m) for m in waiting), default=give_up_at)
             if next_try >= give_up_at:
                 break
             await asyncio.sleep(max(0.0, next_try - time.monotonic()))
 
     # The pause is longer than any wait in line only when the day is used up.
     now = time.monotonic()
-    reply.minute_limit = any(_paused_until[m] - now <= _MAX_WAIT_SEC for m in waiting)
-    reply.day_limit = bool(waiting) and not failed and not reply.minute_limit
+    limited = [m for m in waiting if _paused_until.get(m, 0.0) > now]
+    failed += [f"{m}: {busy[m].problem}" for m in waiting if m not in limited and m in busy]
+    reply.minute_limit = any(_paused_until[m] - now <= _MAX_WAIT_SEC for m in limited)
+    reply.google_busy = bool(busy) and not reply.minute_limit
+    reply.day_limit = bool(limited) and not failed and not reply.minute_limit
     reply.problem = (
-        "; ".join(failed + [f"{m}: over Google's limit" for m in waiting]) or "no model configured"
+        "; ".join(failed + [f"{m}: over Google's limit" for m in limited]) or "no model configured"
     )
     return reply
 
 
 async def _ask_in_turn(
-    client: httpx.AsyncClient, models: list[str], body: dict, reply: AiReply, failed: list[str]
+    client: httpx.AsyncClient,
+    models: list[str],
+    body: dict,
+    reply: AiReply,
+    failed: list[str],
+    busy: dict[str, _Busy],
 ) -> bool:
     """Ask the models until one answers, without waiting long for a slow one. Puts the answer
-    in ``reply``; adds every model that failed for another reason than a limit to ``failed``."""
+    in ``reply``. A model that is overloaded goes to ``busy`` until its tries are used up; one
+    that failed for another reason than a limit goes to ``failed``. Without credit no other
+    model is asked."""
     left = list(models)
     running: dict[asyncio.Task, str] = {}
     try:
@@ -148,16 +183,31 @@ async def _ask_in_turn(
                     reply.trouble.append(f"{model}: no answer after {_SLOW_AFTER_SEC:.0f} s")
             for task in done:
                 model = running.pop(task)
-                res, problem = task.result()
+                res, problem, kind = task.result()
                 if res is not None:
                     text, problem = _read(res, model, reply)
                     if text is not None:
                         reply.text, reply.model = text, model
                         return True
-                if problem:
+                if not problem:
+                    continue
+                if kind == "no credit":
+                    reply.no_credit = True
                     failed.append(f"{model}: {problem}")
-                    reply.trouble.append(failed[-1])
-                    _slow_until[model] = time.monotonic() + _SLOW_MODEL_SEC
+                    left.clear()
+                    continue
+                now = time.monotonic()
+                _slow_until[model] = now + _SLOW_MODEL_SEC
+                if (line := f"{model}: {problem}") not in reply.trouble:
+                    reply.trouble.append(line)
+                if kind == "busy":
+                    state = busy.setdefault(model, _Busy())
+                    state.problem = problem
+                    if state.tries < len(_BUSY_WAITS_SEC):
+                        state.try_again_at = now + _BUSY_WAITS_SEC[state.tries]
+                        state.tries += 1
+                        continue
+                failed.append(line)
         return False
     finally:
         for task, model in running.items():
@@ -168,8 +218,9 @@ async def _ask_in_turn(
 
 async def _ask(
     client: httpx.AsyncClient, model: str, body: dict
-) -> tuple[httpx.Response | None, str]:
-    """The model's response, or why there is none. Neither when the model is over its limit."""
+) -> tuple[httpx.Response | None, str, str]:
+    """The model's response, or why there is none. Neither when the model is over its limit.
+    Last comes "busy" when asking again soon may help, or "no credit"."""
     try:
         res = await client.post(
             _URL.format(model=model),
@@ -178,16 +229,20 @@ async def _ask(
             headers={"x-goog-api-key": config.GEMINI_API_KEY},
         )
     except httpx.HTTPError as exc:
-        return None, type(exc).__name__
+        # After a timeout the student has already waited long enough for this model.
+        return None, type(exc).__name__, "" if isinstance(exc, httpx.TimeoutException) else "busy"
     if res.status_code == 429:
         # Answers to students who asked together arrive in any order.
         _paused_until[model] = max(
             _paused_until.get(model, 0.0), time.monotonic() + _pause_sec(res)
         )
-        return None, ""
+        return None, "", ""
     if res.status_code != 200:
-        return None, f"HTTP {res.status_code} {_error_status(res)}".strip()
-    return res, ""
+        kind = "no credit" if res.status_code == 402 else ""
+        if res.status_code in _BUSY_STATUS:
+            kind = "busy"
+        return None, f"HTTP {res.status_code} {_error_text(res)}".strip(), kind
+    return res, "", ""
 
 
 def _pause_sec(res: httpx.Response) -> float:
@@ -205,11 +260,14 @@ def _pause_sec(res: httpx.Response) -> float:
     return min(max(delay, 1.0), _MAX_WAIT_SEC)
 
 
-def _error_status(res: httpx.Response) -> str:
+def _error_text(res: httpx.Response) -> str:
+    """Google's own words, for the admin logs."""
     try:
-        return str(res.json()["error"]["status"])[:60]
-    except (ValueError, KeyError, TypeError):
+        error = res.json()["error"]
+        text = f"{error.get('status', '')} {error.get('message', '')}".strip()
+    except (ValueError, KeyError, TypeError, AttributeError):
         return ""
+    return text.replace(config.GEMINI_API_KEY, "[key]")[:200]
 
 
 def _read(res: httpx.Response, model: str, reply: AiReply) -> tuple[ExplanationText | None, str]:
