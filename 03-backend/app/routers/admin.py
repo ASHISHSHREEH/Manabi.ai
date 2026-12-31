@@ -46,7 +46,6 @@ from app.schemas import (
     AnnouncementUpsertRequest,
     AttemptResultResponse,
     AttentionItem,
-    ChangeEmailRequest,
     CloseMockRequest,
     ArchiveQuestionRequest,
     CreateRoleRequest,
@@ -68,6 +67,7 @@ from app.schemas import (
     SetUserActiveRequest,
     StudentActivityResponse,
     StudentSupportInfo,
+    SupportEmailRequest,
     TutorUsage,
     UpdatePageContentRequest,
     UpdatePlatformSettingsRequest,
@@ -1029,7 +1029,7 @@ def support_sign_out(
 @router.post("/users/{user_id}/support/email", response_model=StudentSupportInfo)
 def support_change_email(
     user_id: str,
-    payload: ChangeEmailRequest,
+    payload: SupportEmailRequest,
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db),
 ) -> StudentSupportInfo:

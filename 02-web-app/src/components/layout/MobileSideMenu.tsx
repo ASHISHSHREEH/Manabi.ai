@@ -68,7 +68,7 @@ export function MobileSideMenu({
               <SideNavSection title={t("nav.account")}>
                 {isAuthenticated ? (
                   <>
-                    <SideNavItem size="lg" icon={UserRound} label={t("action.profile")} onClick={choose(onOpenProfile)} />
+                    <SideNavItem size="lg" icon={UserRound} label={t("settings.title")} onClick={choose(onOpenProfile)} />
                     <SideNavItem size="lg" icon={Download} label={t("action.export")} onClick={choose(onExportBackup)} />
                     <SideNavItem size="lg" icon={LogOut} label={t("action.logout")} onClick={choose(onLogout)} />
                   </>

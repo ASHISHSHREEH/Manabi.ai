@@ -20,6 +20,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { settingsEn, settingsJa, settingsNe } from "@/lib/i18nSettings";
+
 export type Locale = "en" | "ja" | "ne";
 
 const LOCALE_KEY = "manabi-locale-v1";
@@ -144,6 +146,8 @@ const en = {
   "mock.marked": "Marked for Review",
   "mock.submit": "Submit",
   "mock.results": "Results",
+
+  ...settingsEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -258,6 +262,8 @@ const ja: Record<TranslationKey, string> = {
   "mock.marked": "見直し予定",
   "mock.submit": "提出",
   "mock.results": "結果",
+
+  ...settingsJa,
 };
 
 const ne: Record<TranslationKey, string> = {
@@ -370,6 +376,8 @@ const ne: Record<TranslationKey, string> = {
   "mock.marked": "चिन्ह लगाइएको",
   "mock.submit": "बुझाउनुहोस्",
   "mock.results": "नतिजा",
+
+  ...settingsNe,
 };
 
 const DICTIONARIES: Record<Locale, Partial<Record<TranslationKey, string>>> = {
@@ -399,9 +407,18 @@ interface I18nProviderProps {
   children: ReactNode;
   /** The language for visitors who have not chosen one. */
   defaultLocale?: string;
+  /** The language saved in the signed-in student's account; it wins over this device's. */
+  accountLocale?: Locale;
+  /** Called when the student picks a language, so it can be saved to the account. */
+  onChooseLocale?: (locale: Locale) => void;
 }
 
-export function I18nProvider({ children, defaultLocale = "en" }: I18nProviderProps) {
+export function I18nProvider({
+  children,
+  defaultLocale = "en",
+  accountLocale,
+  onChooseLocale,
+}: I18nProviderProps) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
   // Hydrate the saved preference after mount (SSR renders `en`), and use the website's
@@ -424,7 +441,7 @@ export function I18nProvider({ children, defaultLocale = "en" }: I18nProviderPro
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
+  const applyLocale = useCallback((next: Locale) => {
     chosen.current = true;
     setLocaleState(next);
     try {
@@ -433,6 +450,24 @@ export function I18nProvider({ children, defaultLocale = "en" }: I18nProviderPro
       // Ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    if (accountLocale) applyLocale(accountLocale);
+  }, [accountLocale, applyLocale]);
+
+  // The newest callback without making setLocale change on every render.
+  const onChooseRef = useRef(onChooseLocale);
+  useEffect(() => {
+    onChooseRef.current = onChooseLocale;
+  });
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      applyLocale(next);
+      onChooseRef.current?.(next);
+    },
+    [applyLocale]
+  );
 
   const t = useCallback(
     (key: TranslationKey) => translate(locale, key),

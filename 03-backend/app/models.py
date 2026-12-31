@@ -54,6 +54,8 @@ class User(Base):
     daily_target: Mapped[int] = mapped_column(Integer, nullable=False, default=20)
     exam_dates_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     last_session_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    # Only what the student changed on their settings page (see StudentPreferences).
+    preferences_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     last_backup_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
 

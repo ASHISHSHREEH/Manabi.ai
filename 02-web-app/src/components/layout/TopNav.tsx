@@ -9,6 +9,8 @@ import { DesktopTabs } from "@/components/layout/DesktopTabs";
 import { visibleNavItems, type NavKey } from "@/components/layout/navItems";
 import { NotificationBell } from "@/components/layout/NotificationBell";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { Avatar } from "@/components/ui/Avatar";
+import type { StudentPreferences } from "@/lib/preferences";
 import { usePublicConfig } from "@/lib/usePublicConfig";
 
 interface TopNavProps {
@@ -16,6 +18,7 @@ interface TopNavProps {
   selectedExam: string;
   isAuthenticated: boolean;
   profileName: string;
+  preferences: StudentPreferences;
   onSelectView: (view: AppView) => void;
   onSelectExam: (exam: string) => void;
   onStartPractice: () => void;
@@ -35,6 +38,7 @@ export function TopNav({
   selectedExam,
   isAuthenticated,
   profileName,
+  preferences,
   onSelectView,
   onSelectExam,
   onStartPractice,
@@ -49,7 +53,6 @@ export function TopNav({
   const [menuOpen, setMenuOpen] = useState(false);
   // Loaded on the first tap, then kept so it can slide back out.
   const [menuLoaded, setMenuLoaded] = useState(false);
-  const initial = (profileName.trim()[0] || "G").toUpperCase();
 
   function handleNavClick(key: NavKey) {
     if (key === "quiz") {
@@ -101,11 +104,15 @@ export function TopNav({
           <button
             type="button"
             onClick={onOpenProfile}
-            aria-label={t("action.profile")}
-            title={`${profileName} · Student Account`}
-            className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-brand text-sm font-semibold text-white transition-colors hover:bg-brand-strong"
+            aria-label={t("settings.title")}
+            title={`${profileName} · ${t("settings.title")}`}
+            className="cursor-pointer rounded-full transition-opacity hover:opacity-85"
           >
-            {initial}
+            <Avatar
+              name={profileName}
+              color={preferences.avatar_color}
+              icon={preferences.avatar_icon}
+            />
           </button>
 
           <button

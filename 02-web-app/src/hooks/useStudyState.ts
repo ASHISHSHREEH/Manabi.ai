@@ -18,7 +18,9 @@ import {
   resetStudentProgressApi,
   updateStudentSettingsApi,
   type StudentProgressSnapshot,
+  type StudentSettingsPatch,
 } from "@/lib/authApi";
+import { withDefaults } from "@/lib/preferences";
 import { setSessionExpiredHandler, watchOtherTabs } from "@/lib/sessionEvents";
 import {
   buildBackupJson,
@@ -45,8 +47,40 @@ function snapshotToStudyState(snap: StudentProgressSnapshot): UserStudyState {
       snap.exam_dates && Object.keys(snap.exam_dates).length > 0
         ? snap.exam_dates
         : DEFAULT_EXAM_DATES,
+    targetExam: snap.target_exam ?? undefined,
+    preferences: withDefaults(snap.preferences),
     lastBackupAt: snap.last_backup_at ?? undefined,
     lastSession: snap.last_session ?? undefined,
+  };
+}
+
+function applySettings(state: UserStudyState, patch: StudentSettingsPatch): UserStudyState {
+  return {
+    ...state,
+    profileName: patch.display_name ?? state.profileName,
+    dailyTarget: patch.daily_target ?? state.dailyTarget,
+    examDates: patch.exam_dates ?? state.examDates,
+    targetExam: patch.target_exam ?? state.targetExam,
+    lastSession: patch.last_session ?? state.lastSession,
+    preferences: { ...state.preferences, ...patch.preferences },
+  };
+}
+
+/** The settings `patch` is about to replace, to put them back if saving fails. */
+function currentValues(state: UserStudyState, patch: StudentSettingsPatch): StudentSettingsPatch {
+  return {
+    display_name: patch.display_name && state.profileName,
+    daily_target: patch.daily_target && state.dailyTarget,
+    exam_dates: patch.exam_dates && (state.examDates ?? {}),
+    target_exam: patch.target_exam && (state.targetExam ?? ""),
+    preferences:
+      patch.preferences &&
+      Object.fromEntries(
+        Object.keys(patch.preferences).map((key) => [
+          key,
+          state.preferences[key as keyof typeof state.preferences],
+        ])
+      ),
   };
 }
 
@@ -251,77 +285,69 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     }
   }
 
+  // One at a time, in order: a slow save must not put an older choice back on the screen.
+  const settingsQueueRef = useRef<Promise<unknown>>(Promise.resolve());
+
+  function showSettings(patch: StudentSettingsPatch) {
+    setStudyState((prev) => applySettings(prev, patch));
+    const name = patch.display_name;
+    if (name) setUser((prev) => (prev ? { ...prev, display_name: name } : prev));
+  }
+
+  /**
+   * Show the change at once, then save it to the account (guests keep it until they leave).
+   * Rejects when saving failed, after putting the old values back.
+   */
+  function saveSettings(patch: StudentSettingsPatch): Promise<void> {
+    const before = currentValues(
+      { ...studyState, profileName: user?.display_name ?? studyState.profileName },
+      patch
+    );
+    showSettings(patch);
+    if (authMode !== "authenticated") return Promise.resolve();
+
+    const gen = sessionGenRef.current;
+    const seq = ++mutationSeqRef.current;
+    const save = settingsQueueRef.current.then(async () => {
+      // Signed out or switched account while waiting: this change was for someone else.
+      if (gen !== sessionGenRef.current) return;
+      try {
+        const snap = await updateStudentSettingsApi(patch);
+        if (gen === sessionGenRef.current && seq === mutationSeqRef.current) {
+          applyServerSnapshot(snap);
+        }
+      } catch (err) {
+        if (gen === sessionGenRef.current) showSettings(before);
+        throw err;
+      }
+    });
+    settingsQueueRef.current = save.catch(() => {});
+    return save;
+  }
+
   function updateDailyTarget(target: number) {
-    const safeTarget = Math.max(5, Math.min(200, Math.round(target)));
-    setStudyState((prev) => ({ ...prev, dailyTarget: safeTarget }));
-    if (authMode === "authenticated") {
-      const gen = sessionGenRef.current;
-      const seq = ++mutationSeqRef.current;
-      void updateStudentSettingsApi({ daily_target: safeTarget })
-        .then((snap) => {
-          if (gen === sessionGenRef.current && seq === mutationSeqRef.current) {
-            applyServerSnapshot(snap);
-          }
-        })
-        .catch(() => {});
-    }
+    void saveSettings({ daily_target: Math.max(5, Math.min(200, Math.round(target))) }).catch(() => {});
   }
 
   function updateProfileName(name: string) {
     const clean = name.trim();
-    if (!clean) return;
-    setStudyState((prev) => ({ ...prev, profileName: clean }));
-    setUser((prev) => (prev ? { ...prev, display_name: clean } : prev));
-    if (authMode === "authenticated") {
-      const gen = sessionGenRef.current;
-      const seq = ++mutationSeqRef.current;
-      void updateStudentSettingsApi({ display_name: clean })
-        .then((snap) => {
-          if (gen === sessionGenRef.current && seq === mutationSeqRef.current) {
-            applyServerSnapshot(snap);
-          }
-        })
-        .catch(() => {});
-    }
+    if (clean) void saveSettings({ display_name: clean }).catch(() => {});
+  }
+
+  function examDatesWith(exam: string, dateIso: string): Record<string, string> {
+    const next = { ...(studyState.examDates ?? DEFAULT_EXAM_DATES) };
+    if (dateIso.trim()) next[exam] = dateIso.trim();
+    else delete next[exam];
+    return next;
   }
 
   function updateExamDate(exam: string, dateIso: string) {
-    setStudyState((prev) => {
-      const nextDates = { ...(prev.examDates ?? DEFAULT_EXAM_DATES) };
-      if (dateIso.trim()) {
-        nextDates[exam] = dateIso.trim();
-      } else {
-        delete nextDates[exam];
-      }
-      if (authMode === "authenticated") {
-        const gen = sessionGenRef.current;
-        const seq = ++mutationSeqRef.current;
-        void updateStudentSettingsApi({ exam_dates: nextDates })
-          .then((snap) => {
-            if (gen === sessionGenRef.current && seq === mutationSeqRef.current) {
-              applyServerSnapshot(snap);
-            }
-          })
-          .catch(() => {});
-      }
-      return { ...prev, examDates: nextDates };
-    });
+    void saveSettings({ exam_dates: examDatesWith(exam, dateIso) }).catch(() => {});
   }
 
   function recordLastSession(exam: string, section: string) {
     const session = { exam, section, updatedAt: new Date().toISOString() };
-    setStudyState((prev) => ({ ...prev, lastSession: session }));
-    if (authMode === "authenticated") {
-      const gen = sessionGenRef.current;
-      const seq = ++mutationSeqRef.current;
-      void updateStudentSettingsApi({ last_session: session })
-        .then((snap) => {
-          if (gen === sessionGenRef.current && seq === mutationSeqRef.current) {
-            applyServerSnapshot(snap);
-          }
-        })
-        .catch(() => {});
-    }
+    void saveSettings({ last_session: session }).catch(() => {});
   }
 
   function exportBackup() {
@@ -346,22 +372,12 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     // Registered student progress is authoritative in Neon PostgreSQL
   }
 
-  function resetAllProgress() {
+  /** Deletes the student's progress for good; the screen only clears once that has worked. */
+  async function resetAllProgress(): Promise<void> {
     const gen = sessionGenRef.current;
     mutationSeqRef.current++;
-    setProgress({});
-    setStudyState((prev) => ({
-      ...DEFAULT_STUDY_STATE,
-      profileName: prev.profileName,
-      dailyTarget: prev.dailyTarget,
-    }));
-    if (authMode === "authenticated") {
-      void resetStudentProgressApi()
-        .then((snap) => {
-          if (gen === sessionGenRef.current) applyServerSnapshot(snap);
-        })
-        .catch(() => {});
-    }
+    const snap = await resetStudentProgressApi();
+    if (gen === sessionGenRef.current) applyServerSnapshot(snap);
   }
 
   return {
@@ -378,6 +394,8 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
         ? (user?.display_name ?? studyState.profileName ?? DEFAULT_GUEST_NAME)
         : DEFAULT_GUEST_NAME,
     examDates: studyState.examDates ?? DEFAULT_EXAM_DATES,
+    targetExam: studyState.targetExam,
+    preferences: studyState.preferences,
     lastBackupAt: studyState.lastBackupAt,
     lastSession: studyState.lastSession,
     bestStreakDays,
@@ -392,6 +410,8 @@ export function useStudyState(questions: QuestionMeta[], selectedExam: string) {
     continueAsGuest,
     refreshServerProgress,
     recordAnswer,
+    saveSettings,
+    examDatesWith,
     updateDailyTarget,
     updateProfileName,
     updateExamDate,

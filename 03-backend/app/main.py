@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db, read_only
-from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress, tutor
+from app.routers import account, admin, attempts, auth, content, exams, mistakes, practice, progress, tutor
 from app.services.auth import SESSION_COOKIE_NAME
 from app.services.csrf import is_cross_site_cookie_write
 from app.services.load_gate import LoadGateMiddleware
@@ -28,6 +28,9 @@ def _ensure_runtime_columns() -> None:
     must also be added here. Each guard is a no-op once the column exists. Mirrors the
     Alembic migrations for environments that do run them.
     """
+    # Two servers share this database and may start together: on Postgres the slower one
+    # must find nothing to do instead of failing to start. SQLite lacks IF NOT EXISTS.
+    if_missing = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
     insp = inspect(engine)
     user_cols = {c["name"] for c in insp.get_columns("users")}
     if "mfa_last_step" not in user_cols:
@@ -39,6 +42,9 @@ def _ensure_runtime_columns() -> None:
     if "target_exam" not in user_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN target_exam VARCHAR(16)"))
+    if "preferences_json" not in user_cols:
+        with engine.begin() as conn:
+            conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_missing}preferences_json JSON"))
 
     question_cols = {c["name"] for c in insp.get_columns("questions")}
     if "audio_url" not in question_cols:
@@ -53,9 +59,6 @@ def _ensure_runtime_columns() -> None:
             )
 
     announcement_cols = {c["name"] for c in insp.get_columns("announcements")}
-    # Two servers share this database and may start together: on Postgres the slower one
-    # must find nothing to do instead of failing to start. SQLite lacks IF NOT EXISTS.
-    if_missing = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
     for name, kind in (
         ("tone_name", "VARCHAR(40)"),
         ("tone_color", "VARCHAR(7)"),
@@ -189,6 +192,7 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     return JSONResponse(status_code=422, content={"detail": detail})
 
 app.include_router(auth.router)
+app.include_router(account.router)
 app.include_router(exams.router)
 app.include_router(attempts.router)
 app.include_router(mistakes.router)

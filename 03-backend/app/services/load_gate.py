@@ -15,7 +15,12 @@ MAX_ACTIVE_REQUESTS = MAX_DB_CONNECTIONS - 5
 # Checking a password is heavy CPU work. A few at a time finish just as fast overall, and the
 # rest of the app keeps answering meanwhile.
 MAX_ACTIVE_LOGINS = 2
-_PASSWORD_PATHS = {"/api/v1/auth/login", "/api/v1/auth/register"}
+_PASSWORD_PATHS = {
+    "/api/v1/auth/login",
+    "/api/v1/auth/register",
+    "/api/v1/account/password",
+    "/api/v1/account/email",
+}
 
 
 class GateSlot:

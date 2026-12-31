@@ -132,8 +132,6 @@ export interface StudentSupportInfo {
   open_mocks: SupportOpenMock[];
   ai_used_today: number;
   ai_daily_limit: number;
-  daily_target: number;
-  target_exam: string | null;
 }
 
 export interface GrantAdminResult {

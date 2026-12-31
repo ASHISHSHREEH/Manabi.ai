@@ -312,6 +312,39 @@ class RecordAnswerRequest(BaseModel):
     date_key: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+class AccountResponse(BaseModel):
+    email: str
+    created_at: datetime
+    # Signed-in sessions besides the one asking.
+    other_devices: int
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., max_length=128)
+    new_password: str = Field(..., max_length=128)
+
+
+class ChangeEmailRequest(BaseModel):
+    current_password: str = Field(..., max_length=128)
+    new_email: str = Field(..., max_length=255)
+
+
+class SignedOutDevicesResponse(BaseModel):
+    signed_out: int
+
+
+class StudentPreferences(BaseModel):
+    """Settings-page choices. A field left out keeps what is saved."""
+    model_config = ConfigDict(extra="forbid")
+    language: Literal["en", "ja", "ne"] | None = None
+    furigana: bool | None = None
+    text_size: Literal["normal", "large", "xlarge"] | None = None
+    session_size: Literal[10, 20, 30, 40] | None = None
+    avatar_color: Literal["indigo", "sky", "emerald", "amber", "rose", "slate"] | None = None
+    # "" goes back to the first letter of the name.
+    avatar_icon: Literal["", "sakura", "fuji", "cat", "panda", "fox", "onigiri"] | None = None
+
+
 # extra="forbid" so a self-service caller can never smuggle privileged fields such as
 # role or is_active into their own profile update — those are admin-only, server-side.
 class UpdateSettingsRequest(BaseModel):
@@ -322,6 +355,7 @@ class UpdateSettingsRequest(BaseModel):
     # The student's working-toward level. "" clears it; otherwise must be a known level.
     target_exam: str | None = Field(default=None, max_length=16)
     last_session: dict | None = None
+    preferences: StudentPreferences | None = None
     mark_backup: bool = False
 
     @field_validator("target_exam")
@@ -565,8 +599,6 @@ class StudentSupportInfo(BaseModel):
     open_mocks: list[SupportOpenMock]
     ai_used_today: int
     ai_daily_limit: int
-    daily_target: int
-    target_exam: str | None = None
 
 
 class AddSupportNoteRequest(BaseModel):
@@ -574,7 +606,7 @@ class AddSupportNoteRequest(BaseModel):
     body: str = Field(min_length=1, max_length=2000)
 
 
-class ChangeEmailRequest(BaseModel):
+class SupportEmailRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_to_lower=True)
     email: str = Field(max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -1186,6 +1218,7 @@ class StudentProgressSnapshotResponse(BaseModel):
     profile_name: str
     exam_dates: dict[str, str]
     target_exam: str | None = None
+    preferences: dict = {}
     last_session: dict | None = None
     last_backup_at: datetime | None = None
 

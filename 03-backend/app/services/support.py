@@ -44,7 +44,7 @@ def _log(db: Session, actor: User, action: str, student: User, summary: str) -> 
 
 
 def build_support_info(db: Session, user_id: str) -> StudentSupportInfo:
-    student = _student(db, user_id)
+    _student(db, user_id)
     notes = db.scalars(
         select(SupportNote)
         .where(SupportNote.user_id == user_id)
@@ -96,8 +96,6 @@ def build_support_info(db: Session, user_id: str) -> StudentSupportInfo:
         ],
         ai_used_today=len(counted_today(db, user_id)),
         ai_daily_limit=tutor_limits(get_or_create_settings(db))[0],
-        daily_target=student.daily_target,
-        target_exam=student.target_exam,
     )
 
 
