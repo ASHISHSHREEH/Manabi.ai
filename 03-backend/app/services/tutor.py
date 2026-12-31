@@ -209,16 +209,34 @@ def finish(db: Session, prepared: Prepared, reply: gemini.AiReply) -> TutorExpla
 
     text = reply.text
     if text is None:
+        problem = reply.problem
+        if reply.no_credit:
+            problem = (
+                "Google's prepaid credit for the Gemini key is empty. Buy credits, or turn "
+                "billing off for the key's project to use the free tier: "
+                f"https://aistudio.google.com/billing ({problem})"
+            )
         record_app_log(
             db, level="error", method="POST", path=_PATH, status=503,
-            message=f"Ask Manabi AI: {reply.problem}",
+            message=f"Ask Manabi AI: {problem}",
         )
-        if reply.minute_limit:
+        if reply.no_credit:
+            detail = (
+                "Manabi AI is paused because of a problem on our side. You have not reached a "
+                "limit, and trying again now will not help. The explanation under the question "
+                "is still there."
+            )
+        elif reply.minute_limit:
             detail = "Many students are asking Manabi AI right now. Please try again in a minute."
         elif reply.day_limit:
             detail = (
                 "Manabi AI has used all its answers for today. The explanation under the "
                 "question is still there."
+            )
+        elif reply.google_busy:
+            detail = (
+                "Google's AI is overloaded right now. You have not reached a limit, and this "
+                "did not use up one of your explanations. Please try again in a few minutes."
             )
         else:
             detail = "Manabi AI could not answer this time. Please try again."
