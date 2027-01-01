@@ -15,9 +15,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+
+import { settingsEn, settingsJa, settingsNe } from "@/lib/i18nSettings";
 
 export type Locale = "en" | "ja" | "ne";
 
@@ -39,6 +42,8 @@ const en = {
   "nav.bank": "Questions",
   "nav.stats": "Stats",
   "nav.language": "Language",
+  "help.contact": "Need help? Contact:",
+  "maintenance.title": "We are working on the website",
   "nav.menu": "Menu",
   "nav.account": "Account",
   "nav.level": "Exam level",
@@ -141,6 +146,8 @@ const en = {
   "mock.marked": "Marked for Review",
   "mock.submit": "Submit",
   "mock.results": "Results",
+
+  ...settingsEn,
 } as const;
 
 export type TranslationKey = keyof typeof en;
@@ -153,6 +160,8 @@ const ja: Record<TranslationKey, string> = {
   "nav.bank": "問題集",
   "nav.stats": "統計",
   "nav.language": "言語",
+  "help.contact": "お困りのときの連絡先：",
+  "maintenance.title": "ただいまメンテナンス中です",
   "nav.menu": "メニュー",
   "nav.account": "アカウント",
   "nav.level": "試験レベル",
@@ -253,6 +262,8 @@ const ja: Record<TranslationKey, string> = {
   "mock.marked": "見直し予定",
   "mock.submit": "提出",
   "mock.results": "結果",
+
+  ...settingsJa,
 };
 
 const ne: Record<TranslationKey, string> = {
@@ -263,6 +274,8 @@ const ne: Record<TranslationKey, string> = {
   "nav.bank": "प्रश्न बैंक",
   "nav.stats": "तथ्याङ्क",
   "nav.language": "भाषा",
+  "help.contact": "सहायता चाहियो? सम्पर्क:",
+  "maintenance.title": "वेबसाइटमा काम भइरहेको छ",
   "nav.menu": "मेनु",
   "nav.account": "खाता",
   "nav.level": "परीक्षा स्तर",
@@ -363,6 +376,8 @@ const ne: Record<TranslationKey, string> = {
   "mock.marked": "चिन्ह लगाइएको",
   "mock.submit": "बुझाउनुहोस्",
   "mock.results": "नतिजा",
+
+  ...settingsNe,
 };
 
 const DICTIONARIES: Record<Locale, Partial<Record<TranslationKey, string>>> = {
@@ -388,25 +403,46 @@ function isLocale(value: string | null): value is Locale {
   return value === "en" || value === "ja" || value === "ne";
 }
 
-export function I18nProvider({ children }: { children: ReactNode }) {
+interface I18nProviderProps {
+  children: ReactNode;
+  /** The language for visitors who have not chosen one. */
+  defaultLocale?: string;
+  /** The language saved in the signed-in student's account; it wins over this device's. */
+  accountLocale?: Locale;
+  /** Called when the student picks a language, so it can be saved to the account. */
+  onChooseLocale?: (locale: Locale) => void;
+}
+
+export function I18nProvider({
+  children,
+  defaultLocale = "en",
+  accountLocale,
+  onChooseLocale,
+}: I18nProviderProps) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
-  // Hydrate the saved preference after mount (SSR renders the default `en`).
+  // Hydrate the saved preference after mount (SSR renders `en`), and use the website's
+  // default for someone who has none.
+  const chosen = useRef(false);
   useEffect(() => {
+    if (chosen.current) return;
+    let saved: string | null = null;
     try {
-      const saved = window.localStorage.getItem(LOCALE_KEY);
-      if (isLocale(saved)) setLocaleState(saved);
+      saved = window.localStorage.getItem(LOCALE_KEY);
     } catch {
       // Ignore storage errors (private mode / quota)
     }
-  }, []);
+    if (isLocale(saved)) setLocaleState(saved);
+    else if (isLocale(defaultLocale)) setLocaleState(defaultLocale);
+  }, [defaultLocale]);
 
   // Keep <html lang> in sync for accessibility and correct font selection.
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useCallback((next: Locale) => {
+  const applyLocale = useCallback((next: Locale) => {
+    chosen.current = true;
     setLocaleState(next);
     try {
       window.localStorage.setItem(LOCALE_KEY, next);
@@ -414,6 +450,24 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
   }, []);
+
+  useEffect(() => {
+    if (accountLocale) applyLocale(accountLocale);
+  }, [accountLocale, applyLocale]);
+
+  // The newest callback without making setLocale change on every render.
+  const onChooseRef = useRef(onChooseLocale);
+  useEffect(() => {
+    onChooseRef.current = onChooseLocale;
+  });
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      applyLocale(next);
+      onChooseRef.current?.(next);
+    },
+    [applyLocale]
+  );
 
   const t = useCallback(
     (key: TranslationKey) => translate(locale, key),

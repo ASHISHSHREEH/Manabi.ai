@@ -15,8 +15,9 @@ from app.schemas import PublicAnnouncement, PublicConfig
 from app.services import platform_flags
 from app.services.announcements import list_active
 from app.services.auth import get_current_user
-from app.services.gating import platform_gate
-from app.services.settings import get_or_create_settings
+from app.services.gating import DEFAULT_MAINTENANCE_MESSAGE, platform_gate
+from app.services.page_content import public_page_content
+from app.services.settings import get_or_create_settings, signup_block
 
 router = APIRouter(prefix="/api/v1/content", tags=["content"])
 
@@ -47,4 +48,11 @@ def public_config(db: Session = Depends(get_db)) -> PublicConfig:
         features=cfg["features"],
         languages=cfg["languages"],
         default_language=default_lang,
+        site_name=settings.site_name,
+        support_contact=settings.support_contact,
+        maintenance=settings.maintenance_mode,
+        maintenance_message=settings.maintenance_message or DEFAULT_MAINTENANCE_MESSAGE,
+        signup_open=signup_block(db, settings) is None,
+        guest_access=settings.guest_access_enabled,
+        texts=public_page_content(db),
     )

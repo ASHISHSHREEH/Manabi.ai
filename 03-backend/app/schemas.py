@@ -312,6 +312,39 @@ class RecordAnswerRequest(BaseModel):
     date_key: str = Field(..., pattern=r"^\d{4}-\d{2}-\d{2}$")
 
 
+class AccountResponse(BaseModel):
+    email: str
+    created_at: datetime
+    # Signed-in sessions besides the one asking.
+    other_devices: int
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str = Field(..., max_length=128)
+    new_password: str = Field(..., max_length=128)
+
+
+class ChangeEmailRequest(BaseModel):
+    current_password: str = Field(..., max_length=128)
+    new_email: str = Field(..., max_length=255)
+
+
+class SignedOutDevicesResponse(BaseModel):
+    signed_out: int
+
+
+class StudentPreferences(BaseModel):
+    """Settings-page choices. A field left out keeps what is saved."""
+    model_config = ConfigDict(extra="forbid")
+    language: Literal["en", "ja", "ne"] | None = None
+    furigana: bool | None = None
+    text_size: Literal["normal", "large", "xlarge"] | None = None
+    session_size: Literal[10, 20, 30, 40] | None = None
+    avatar_color: Literal["indigo", "sky", "emerald", "amber", "rose", "slate"] | None = None
+    # "" goes back to the first letter of the name.
+    avatar_icon: Literal["", "sakura", "fuji", "cat", "panda", "fox", "onigiri"] | None = None
+
+
 # extra="forbid" so a self-service caller can never smuggle privileged fields such as
 # role or is_active into their own profile update — those are admin-only, server-side.
 class UpdateSettingsRequest(BaseModel):
@@ -322,6 +355,7 @@ class UpdateSettingsRequest(BaseModel):
     # The student's working-toward level. "" clears it; otherwise must be a known level.
     target_exam: str | None = Field(default=None, max_length=16)
     last_session: dict | None = None
+    preferences: StudentPreferences | None = None
     mark_backup: bool = False
 
     @field_validator("target_exam")
@@ -459,6 +493,13 @@ class PlatformSettingsResponse(BaseModel):
     guest_access_enabled: bool
     maintenance_mode: bool
     default_language: str
+    support_contact: str
+    maintenance_message: str
+    default_daily_target: int
+    max_students: int
+    # The limits in force: the server's own ones until an admin sets others.
+    tutor_daily_limit: int
+    tutor_monthly_budget_usd: float
     updated_at: datetime | None = None
     updated_by: str | None = None
 
@@ -472,6 +513,19 @@ class UpdatePlatformSettingsRequest(BaseModel):
     guest_access_enabled: bool | None = None
     maintenance_mode: bool | None = None
     default_language: Literal["en", "ja", "ne"] | None = None
+    support_contact: str | None = Field(default=None, max_length=200)
+    maintenance_message: str | None = Field(default=None, max_length=300)
+    default_daily_target: int | None = Field(default=None, ge=5, le=200)
+    max_students: int | None = Field(default=None, ge=0, le=100_000)
+    tutor_daily_limit: int | None = Field(default=None, ge=0, le=200)
+    tutor_monthly_budget_usd: float | None = Field(
+        default=None, ge=0, le=1000, allow_inf_nan=False
+    )
+
+    @field_validator("support_contact", "maintenance_message")
+    @classmethod
+    def _strip_text(cls, v: str | None) -> str | None:
+        return None if v is None else v.strip()
 
     @field_validator("site_name")
     @classmethod
@@ -493,6 +547,74 @@ class AdminActivityLogItem(BaseModel):
     resource_id: str | None = None
     summary: str
     created_at: datetime
+
+
+class AttentionItem(BaseModel):
+    level: Literal["urgent", "warning", "info"]
+    title: str
+    detail: str
+    view: str
+
+
+class TutorUsage(BaseModel):
+    """Ask Manabi AI since the first of the month."""
+    spent_usd: float
+    answered: int
+    failed: int
+    # Explanations saved so far: these are shown again for free.
+    saved: int
+
+
+class QuestionDoubt(BaseModel):
+    question_id: str
+    exam_code: str
+    section: str
+    prompt: str
+    doubt: str
+    created_at: datetime
+
+
+class SupportNoteItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: str
+    author_email: str
+    body: str
+    created_at: datetime
+
+
+class SupportOpenMock(BaseModel):
+    id: str
+    exam_code: str
+    section: str | None = None
+    started_at: datetime
+    paused: bool
+    remaining_sec: int
+    answered: int
+    questions: int
+
+
+class StudentSupportInfo(BaseModel):
+    notes: list[SupportNoteItem]
+    history: list[AdminActivityLogItem]
+    open_mocks: list[SupportOpenMock]
+    ai_used_today: int
+    ai_daily_limit: int
+
+
+class AddSupportNoteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class SupportEmailRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_to_lower=True)
+    email: str = Field(max_length=255, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+class CloseMockRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    # True grades the answers so far; False throws the mock away.
+    grade: bool
 
 
 class AdminActivityLogPage(BaseModel):
@@ -709,6 +831,7 @@ class MockExamStat(BaseModel):
 class MockRecentAttempt(BaseModel):
     id: str
     exam_code: str
+    user_id: str
     student_email: str
     student_name: str
     mode: str
@@ -1047,6 +1170,14 @@ class PublicConfig(BaseModel):
     features: dict[str, bool]
     languages: list[str]
     default_language: str
+    site_name: str
+    support_contact: str
+    maintenance: bool
+    maintenance_message: str
+    signup_open: bool
+    guest_access: bool
+    # Texts an admin changed, by page content key. Missing ones use the website's own text.
+    texts: dict[str, str]
 
 
 class TutorExplainRequest(BaseModel):
@@ -1087,6 +1218,7 @@ class StudentProgressSnapshotResponse(BaseModel):
     profile_name: str
     exam_dates: dict[str, str]
     target_exam: str | None = None
+    preferences: dict = {}
     last_session: dict | None = None
     last_backup_at: datetime | None = None
 

@@ -72,8 +72,66 @@ export interface PlatformSettings {
   guest_access_enabled: boolean;
   maintenance_mode: boolean;
   default_language: string;
+  support_contact: string;
+  maintenance_message: string;
+  default_daily_target: number;
+  /** 0 means no limit. */
+  max_students: number;
+  tutor_daily_limit: number;
+  tutor_monthly_budget_usd: number;
   updated_at: string | null;
   updated_by: string | null;
+}
+
+/** Ask Manabi AI since the first of the month. */
+export interface TutorUsage {
+  spent_usd: number;
+  answered: number;
+  failed: number;
+  saved: number;
+}
+
+export interface AttentionItem {
+  level: "urgent" | "warning" | "info";
+  title: string;
+  detail: string;
+  /** Admin screen where it can be dealt with. */
+  view: string;
+}
+
+export interface QuestionDoubt {
+  question_id: string;
+  exam_code: string;
+  section: string;
+  prompt: string;
+  doubt: string;
+  created_at: string;
+}
+
+export interface SupportNote {
+  id: string;
+  author_email: string;
+  body: string;
+  created_at: string;
+}
+
+export interface SupportOpenMock {
+  id: string;
+  exam_code: string;
+  section: string | null;
+  started_at: string;
+  paused: boolean;
+  remaining_sec: number;
+  answered: number;
+  questions: number;
+}
+
+export interface StudentSupportInfo {
+  notes: SupportNote[];
+  history: AdminActivityLogItem[];
+  open_mocks: SupportOpenMock[];
+  ai_used_today: number;
+  ai_daily_limit: number;
 }
 
 export interface GrantAdminResult {
@@ -126,6 +184,7 @@ export interface MockExamStat {
 export interface MockRecentAttempt {
   id: string;
   exam_code: string;
+  user_id: string;
   student_email: string;
   student_name: string;
   mode: string;

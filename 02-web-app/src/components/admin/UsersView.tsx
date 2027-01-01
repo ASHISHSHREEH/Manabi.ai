@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Ban, CircleCheck, Pencil, RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
+import { Ban, CircleCheck, Download, Pencil, RefreshCw, Search, ShieldPlus, ShieldX, X } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { adminRequest } from "@/components/admin/adminApi";
 import type { AdminUser, GrantAdminResult } from "@/components/admin/types";
+import { downloadCsv, toCsv } from "@/lib/csv";
 
 interface UsersViewProps {
   users: AdminUser[];
@@ -28,6 +29,9 @@ function formatWhen(iso: string | null): string {
   });
 }
 
+// Rows drawn at once, so the page stays quick with hundreds of students.
+const PAGE_SIZE = 50;
+
 type RoleFilter = "all" | "student" | "admin";
 
 export function UsersView({
@@ -40,6 +44,7 @@ export function UsersView({
 }: UsersViewProps) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter>("all");
+  const [visible, setVisible] = useState(PAGE_SIZE);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const [grant, setGrant] = useState<GrantAdminResult | null>(null);
@@ -55,6 +60,23 @@ export function UsersView({
       );
     });
   }, [users, query, roleFilter]);
+
+  function exportCsv() {
+    const csv = toCsv(
+      ["email", "name", "role", "status", "joined", "last login", "last active", "logins"],
+      filtered.map((u) => [
+        u.email,
+        u.display_name,
+        u.role,
+        u.is_active ? "active" : "disabled",
+        u.created_at,
+        u.last_login_at ?? "",
+        u.last_active_at ?? "",
+        u.total_logins,
+      ]),
+    );
+    downloadCsv("manabi-accounts", csv);
+  }
 
   async function handleGrant(u: AdminUser) {
     if (
@@ -145,7 +167,10 @@ export function UsersView({
           <input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setVisible(PAGE_SIZE);
+            }}
             placeholder="Search by email or name"
             className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder-slate-400 focus:border-brand focus:outline-none"
           />
@@ -156,7 +181,10 @@ export function UsersView({
             <button
               key={r}
               type="button"
-              onClick={() => setRoleFilter(r)}
+              onClick={() => {
+                setRoleFilter(r);
+                setVisible(PAGE_SIZE);
+              }}
               className={`cursor-pointer rounded-xl px-3 py-1.5 text-xs font-semibold capitalize transition-colors ${
                 roleFilter === r
                   ? "bg-brand text-white"
@@ -177,6 +205,15 @@ export function UsersView({
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
           Refresh
         </button>
+        <button
+          type="button"
+          onClick={exportCsv}
+          disabled={filtered.length === 0}
+          title="Download the accounts in this list for Excel or Google Sheets"
+          className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+        >
+          <Download className="h-3.5 w-3.5" /> Download list
+        </button>
       </div>
 
       {(error || actionError) && (
@@ -186,8 +223,8 @@ export function UsersView({
       )}
 
       <p className="text-xs text-slate-500">
-        Showing {filtered.length} of {users.length} account
-        {users.length === 1 ? "" : "s"}
+        Showing {Math.min(visible, filtered.length)} of {filtered.length} account
+        {filtered.length === 1 ? "" : "s"}
       </p>
 
       <div className="admin-card overflow-x-auto rounded-2xl">
@@ -213,7 +250,7 @@ export function UsersView({
                   ))}
                 </tr>
               ))}
-            {filtered.map((u) => {
+            {filtered.slice(0, visible).map((u) => {
               const isSelf = u.id === selfId;
               return (
                 <tr key={u.id} className="hover:bg-slate-50/80">
@@ -311,6 +348,16 @@ export function UsersView({
           </tbody>
         </table>
       </div>
+
+      {filtered.length > visible && (
+        <button
+          type="button"
+          onClick={() => setVisible((n) => n + PAGE_SIZE)}
+          className="w-full cursor-pointer rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        >
+          Show {Math.min(PAGE_SIZE, filtered.length - visible)} more
+        </button>
+      )}
 
       {/* One-time MFA enrolment handoff for a newly-granted admin. */}
       {grant && (

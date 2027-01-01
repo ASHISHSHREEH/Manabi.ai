@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -12,11 +14,13 @@ from app.models import (
     AdminActivityLog,
     Exam,
     ExamAttempt,
+    PlatformSettings,
     Question,
     User,
     UserSession,
 )
 from app.schemas import (
+    AddSupportNoteRequest,
     AdminActivityLogItem,
     AdminActivityLogPage,
     AdminAnalytics,
@@ -41,6 +45,8 @@ from app.schemas import (
     AnnouncementItem,
     AnnouncementUpsertRequest,
     AttemptResultResponse,
+    AttentionItem,
+    CloseMockRequest,
     ArchiveQuestionRequest,
     CreateRoleRequest,
     CsvImportRequest,
@@ -53,12 +59,16 @@ from app.schemas import (
     PlatformFlagsResponse,
     PlatformSettingsResponse,
     SetFlagRequest,
+    QuestionDoubt,
     QuestionUpsertRequest,
     ResetPasswordResponse,
     SetAdminRoleRequest,
     SetPublishedRequest,
     SetUserActiveRequest,
     StudentActivityResponse,
+    StudentSupportInfo,
+    SupportEmailRequest,
+    TutorUsage,
     UpdatePageContentRequest,
     UpdatePlatformSettingsRequest,
     UpdateRoleRequest,
@@ -77,6 +87,12 @@ from app.services import roles as roles_service
 from app.services.admin_analytics import build_analytics
 from app.services.learning_analytics import build_learning_analytics, build_missed_question
 from app.services.mock_admin import build_mock_overview
+from app.services.attention import (
+    build_attention,
+    build_tutor_usage,
+    clear_doubts,
+    list_doubts,
+)
 from app.services.announcements import (
     create_announcement,
     delete_announcement,
@@ -90,7 +106,8 @@ from app.services.page_content import (
     list_page_content,
     update_page_content,
 )
-from app.services import platform_flags
+from app.services import platform_flags, support
+from app.services.audit import record_admin_action
 from app.services.app_logs import list_app_logs
 from app.services.auth import get_current_admin, utcnow
 from app.services.student_activity import build_student_activity
@@ -116,7 +133,7 @@ from app.services.questions_admin import (
     set_question_active,
     update_question,
 )
-from app.services.settings import get_or_create_settings, update_settings
+from app.services.settings import get_or_create_settings, tutor_limits, update_settings
 from app.services.totp import provisioning_uri, verify_totp
 
 
@@ -231,12 +248,31 @@ def recent_answers(
     return build_recent_answers(db, limit)
 
 
+def _settings_response(row: PlatformSettings) -> PlatformSettingsResponse:
+    daily, budget = tutor_limits(row)
+    values = {c.key: getattr(row, c.key) for c in PlatformSettings.__table__.columns}
+    return PlatformSettingsResponse(
+        **{**values, "tutor_daily_limit": daily, "tutor_monthly_budget_usd": budget}
+    )
+
+
+@router.get("/attention", response_model=list[AttentionItem])
+def attention(db: Session = Depends(get_db)) -> list[AttentionItem]:
+    """What needs an admin right now, most urgent first. Empty when all is well."""
+    return build_attention(db)
+
+
+@router.get("/tutor-usage", response_model=TutorUsage)
+def tutor_usage(db: Session = Depends(get_db)) -> TutorUsage:
+    return build_tutor_usage(db)
+
+
 @router.get("/settings", response_model=PlatformSettingsResponse)
 def read_settings(db: Session = Depends(get_db)) -> PlatformSettingsResponse:
     """Current platform settings (auto-creates the defaults row on first read)."""
     row = get_or_create_settings(db)
     db.commit()
-    return row
+    return _settings_response(row)
 
 
 @router.put("/settings", response_model=PlatformSettingsResponse)
@@ -249,8 +285,8 @@ def write_settings(
     to the append-only admin audit log. Validation (lengths, allowed languages, no stray
     keys) happens at the schema layer before anything touches the DB."""
     perms.require(db, admin, perms.PERM_SETTINGS)
-    return update_settings(
-        db, changes=payload.model_dump(exclude_unset=True), actor=admin
+    return _settings_response(
+        update_settings(db, changes=payload.model_dump(exclude_unset=True), actor=admin)
     )
 
 
@@ -487,6 +523,29 @@ def questions_import(
     return import_csv(db, actor=admin, csv_text=payload.csv_text, commit=payload.commit)
 
 
+@router.get("/questions/doubts", response_model=list[QuestionDoubt])
+def question_doubts(db: Session = Depends(get_db)) -> list[QuestionDoubt]:
+    """Questions whose answer key Ask Manabi AI thinks may be wrong."""
+    return list_doubts(db)
+
+
+@router.post("/questions/{question_id}/doubts/dismiss")
+def question_doubts_dismiss(
+    question_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> dict[str, bool]:
+    """The question was checked and is right."""
+    perms.require(db, admin, perms.PERM_QUESTIONS)
+    if clear_doubts(db, question_id):
+        record_admin_action(
+            db, actor=admin, action="question.doubt_dismiss", resource_type="question",
+            resource_id=question_id, summary=f"Checked question {question_id}: it is right",
+        )
+    db.commit()
+    return {"ok": True}
+
+
 @router.get("/questions/{question_id}", response_model=AdminQuestionDetail)
 def question_detail(question_id: str, db: Session = Depends(get_db)) -> AdminQuestionDetail:
     from app.models import Question
@@ -669,8 +728,7 @@ def announcement_delete(
 
 @router.get("/page-content", response_model=list[PageContentItem])
 def page_content_list(db: Session = Depends(get_db)) -> list[PageContentItem]:
-    """The full catalogue of editable copy keys with current values (admin-only; not yet
-    surfaced to students)."""
+    """The full catalogue of editable copy keys with current values."""
     return [PageContentItem.model_validate(p) for p in list_page_content(db)]
 
 
@@ -684,7 +742,10 @@ def page_content_update(
     perms.require(db, admin, perms.PERM_CONTENT)
     if key not in PAGE_CONTENT_KEYS:
         raise HTTPException(status_code=404, detail="Unknown page content key")
-    row = update_page_content(db, actor=admin, key=key, value=payload.value)
+    try:
+        row = update_page_content(db, actor=admin, key=key, value=payload.value)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
     return PageContentItem.model_validate(row)
 
 
@@ -903,3 +964,104 @@ def user_mock_result(
     if attempt.result is None:
         raise HTTPException(status_code=409, detail="This mock is not finished, so it has no answers to show yet")
     return build_result_response(db, attempt)
+
+
+@contextmanager
+def _support_errors() -> Iterator[None]:
+    try:
+        yield
+    except LookupError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+# Unlike the other pages, reading this one needs the permission too: notes are private.
+@router.get("/users/{user_id}/support", response_model=StudentSupportInfo)
+def support_info(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        return support.build_support_info(db, user_id)
+
+
+@router.post("/users/{user_id}/support/notes", response_model=StudentSupportInfo)
+def support_add_note(
+    user_id: str,
+    payload: AddSupportNoteRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.add_note(db, actor=admin, user_id=user_id, body=payload.body)
+        return support.build_support_info(db, user_id)
+
+
+@router.delete("/users/{user_id}/support/notes/{note_id}", response_model=StudentSupportInfo)
+def support_delete_note(
+    user_id: str,
+    note_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.delete_note(db, actor=admin, user_id=user_id, note_id=note_id)
+        return support.build_support_info(db, user_id)
+
+
+@router.post("/users/{user_id}/support/sign-out", response_model=StudentSupportInfo)
+def support_sign_out(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.sign_out(db, actor=admin, user_id=user_id)
+        return support.build_support_info(db, user_id)
+
+
+@router.post("/users/{user_id}/support/email", response_model=StudentSupportInfo)
+def support_change_email(
+    user_id: str,
+    payload: SupportEmailRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.change_email(db, actor=admin, user_id=user_id, email=payload.email)
+        return support.build_support_info(db, user_id)
+
+
+@router.post("/users/{user_id}/support/reset-ai", response_model=StudentSupportInfo)
+def support_reset_ai(
+    user_id: str,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.reset_ai_allowance(db, actor=admin, user_id=user_id)
+        return support.build_support_info(db, user_id)
+
+
+@router.post("/users/{user_id}/support/mocks/{attempt_id}/close", response_model=StudentSupportInfo)
+def support_close_mock(
+    user_id: str,
+    attempt_id: str,
+    payload: CloseMockRequest,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db),
+) -> StudentSupportInfo:
+    perms.require(db, admin, perms.PERM_USERS)
+    with _support_errors():
+        support.close_mock(
+            db, actor=admin, user_id=user_id, attempt_id=attempt_id, grade=payload.grade
+        )
+        return support.build_support_info(db, user_id)

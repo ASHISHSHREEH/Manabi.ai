@@ -8,11 +8,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from sqlalchemy import inspect, text
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 from sqlalchemy.orm import Session
 
 from app.config import CORS_ORIGIN_REGEX, CORS_ORIGINS
 from app.database import Base, SessionLocal, engine, get_db, read_only
-from app.routers import admin, attempts, auth, content, exams, mistakes, practice, progress, tutor
+from app.routers import account, admin, attempts, auth, content, exams, mistakes, practice, progress, tutor
 from app.services.auth import SESSION_COOKIE_NAME
 from app.services.csrf import is_cross_site_cookie_write
 from app.services.load_gate import LoadGateMiddleware
@@ -27,6 +28,9 @@ def _ensure_runtime_columns() -> None:
     must also be added here. Each guard is a no-op once the column exists. Mirrors the
     Alembic migrations for environments that do run them.
     """
+    # Two servers share this database and may start together: on Postgres the slower one
+    # must find nothing to do instead of failing to start. SQLite lacks IF NOT EXISTS.
+    if_missing = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
     insp = inspect(engine)
     user_cols = {c["name"] for c in insp.get_columns("users")}
     if "mfa_last_step" not in user_cols:
@@ -38,6 +42,9 @@ def _ensure_runtime_columns() -> None:
     if "target_exam" not in user_cols:
         with engine.begin() as conn:
             conn.execute(text("ALTER TABLE users ADD COLUMN target_exam VARCHAR(16)"))
+    if "preferences_json" not in user_cols:
+        with engine.begin() as conn:
+            conn.execute(text(f"ALTER TABLE users ADD COLUMN {if_missing}preferences_json JSON"))
 
     question_cols = {c["name"] for c in insp.get_columns("questions")}
     if "audio_url" not in question_cols:
@@ -52,9 +59,6 @@ def _ensure_runtime_columns() -> None:
             )
 
     announcement_cols = {c["name"] for c in insp.get_columns("announcements")}
-    # Two servers share this database and may start together: on Postgres the slower one
-    # must find nothing to do instead of failing to start. SQLite lacks IF NOT EXISTS.
-    if_missing = "IF NOT EXISTS " if engine.dialect.name == "postgresql" else ""
     for name, kind in (
         ("tone_name", "VARCHAR(40)"),
         ("tone_color", "VARCHAR(7)"),
@@ -64,12 +68,36 @@ def _ensure_runtime_columns() -> None:
             with engine.begin() as conn:
                 conn.execute(text(f"ALTER TABLE announcements ADD COLUMN {if_missing}{name} {kind}"))
 
+    settings_cols = {c["name"] for c in insp.get_columns("platform_settings")}
+    for name, kind in (
+        ("support_contact", "VARCHAR(200) NOT NULL DEFAULT ''"),
+        ("maintenance_message", "VARCHAR(300) NOT NULL DEFAULT ''"),
+        ("default_daily_target", "INTEGER NOT NULL DEFAULT 20"),
+        ("max_students", "INTEGER NOT NULL DEFAULT 0"),
+        ("tutor_daily_limit", "INTEGER"),
+        ("tutor_monthly_budget_usd", "FLOAT"),
+    ):
+        if name not in settings_cols:
+            with engine.begin() as conn:
+                conn.execute(
+                    text(f"ALTER TABLE platform_settings ADD COLUMN {if_missing}{name} {kind}")
+                )
+
+
+def _create_tables() -> None:
+    try:
+        Base.metadata.create_all(bind=engine)
+    except (IntegrityError, ProgrammingError):
+        # The other server sharing this database was creating the same table. It has finished
+        # by now, so this only adds what is still missing.
+        Base.metadata.create_all(bind=engine)
+
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     # create_all looks up every table one by one, so skip it when nothing is missing.
     if not set(Base.metadata.tables) <= set(inspect(engine).get_table_names()):
-        Base.metadata.create_all(bind=engine)
+        _create_tables()
     _ensure_runtime_columns()
     with SessionLocal() as db:
         bootstrap_database(db)
@@ -137,7 +165,9 @@ async def security_headers(request: Request, call_next):
             _log_server_error, request.method, request.url.path, 500, f"{type(exc).__name__}: {exc}"
         )
         raise
-    if response.status_code >= 500:
+    # A 503 is an answer we chose to give (maintenance mode, an AI limit), not an error. What
+    # really fails inside Ask Manabi AI is logged there.
+    if response.status_code >= 500 and response.status_code != 503:
         await run_in_threadpool(
             _log_server_error, request.method, request.url.path, response.status_code, "Server error response"
         )
@@ -162,6 +192,7 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
     return JSONResponse(status_code=422, content={"detail": detail})
 
 app.include_router(auth.router)
+app.include_router(account.router)
 app.include_router(exams.router)
 app.include_router(attempts.router)
 app.include_router(mistakes.router)

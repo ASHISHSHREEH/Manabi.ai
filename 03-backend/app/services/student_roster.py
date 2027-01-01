@@ -84,8 +84,8 @@ def last_active(db: Session, studied: dict[str, datetime] | None = None) -> dict
 
 
 def _level(user: User, rows: list[LearningProgress]) -> str | None:
-    """The level the student is preparing for. The website does not save a chosen level yet,
-    so without one this is the level they have answered most."""
+    """The level the student is preparing for: the main level they chose in their settings, or
+    without one the level they have answered most."""
     if user.target_exam:
         return user.target_exam
     answers: dict[str, int] = {}

@@ -5,21 +5,28 @@ import { AuthModal, type AuthModalTab } from "@/components/auth/AuthModal";
 import { LevelSwitcher } from "@/components/hub/LevelSwitcher";
 import { QuestionBankView } from "@/components/hub/QuestionBankView";
 import { StudyHub } from "@/components/hub/StudyHub";
+import { MaintenanceNotice, SiteFooter } from "@/components/layout/SiteNotices";
 import { MobileBottomNav, TopNav } from "@/components/layout/TopNav";
 import { MockExamView } from "@/components/mock/MockExamView";
 import { QuizRunner } from "@/components/quiz/QuizRunner";
+import { SettingsView } from "@/components/settings/SettingsView";
 import { StatsView } from "@/components/stats/StatsView";
 import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
 import { useStudyState } from "@/hooks/useStudyState";
+import { DEFAULT_PUBLIC_CONFIG } from "@/lib/contentApi";
 import { I18nProvider } from "@/lib/i18n";
 import { fetchPracticeSession, fetchQuestionIndex } from "@/lib/practiceApi";
 import { resolveCountdown } from "@/lib/countdown";
+import { usePublicConfig } from "@/lib/usePublicConfig";
+import { landingLevel } from "@/lib/preferences";
+import { loadPickedLevel, savePickedLevel } from "@/lib/storage";
 import type { AppView, Question, QuestionMeta } from "@/types/question";
 
 // Exam codes a landing level can resolve to (excludes "ALL", which is not a studied level).
 const VALID_LEVELS = new Set(["JFT", "N1", "N2", "N3", "N4", "N5"]);
 
 export default function QuizApp() {
+  const config = usePublicConfig();
   const [activeView, setActiveView] = useState<AppView>("hub");
   const [selectedExam, setSelectedExam] = useState<string>("N4");
   // Remounts the mock lobby on each menu pick: it keeps its own exam choice once open.
@@ -52,6 +59,19 @@ export default function QuizApp() {
     };
   }, []);
 
+  useEffect(() => {
+    if (config.site_name === DEFAULT_PUBLIC_CONFIG.site_name) return;
+    const title = `${config.site_name} — JFT & JLPT Exam Prep`;
+    const apply = () => {
+      if (document.title !== title) document.title = title;
+    };
+    apply();
+    // Next.js can write its own title once more just after the page loads.
+    const observer = new MutationObserver(apply);
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => observer.disconnect();
+  }, [config.site_name]);
+
   const {
     isAuthenticated,
     guestConfirmed,
@@ -61,6 +81,8 @@ export default function QuizApp() {
     dailyTarget,
     profileName,
     examDates,
+    targetExam,
+    preferences,
     lastBackupAt,
     lastSession,
     bestStreakDays,
@@ -75,6 +97,8 @@ export default function QuizApp() {
     continueAsGuest,
     refreshServerProgress,
     recordAnswer,
+    saveSettings,
+    examDatesWith,
     updateDailyTarget,
     updateProfileName,
     updateExamDate,
@@ -84,38 +108,50 @@ export default function QuizApp() {
   } = useStudyState(questions, selectedExam);
 
   // One-time landing-level resolution. Opens the student on the level they're working
-  // toward — last-studied level, else their nearest upcoming exam date — falling back to
+  // toward — the main level from their settings, else last-studied level, else their nearest upcoming exam date — falling back to
   // the "N4" default for brand-new students / guests. Ref-guarded so it runs once and
   // never overrides a manual LevelSwitcher choice (handleSelectExam flips the ref too).
   // It intentionally waits (doesn't mark done) until a real signal exists, so a logged-in
   // student's server data has time to arrive.
   const didInitLevelRef = useRef(false);
+  // A reload stays on the level picked in this tab.
+  useEffect(() => {
+    const picked = loadPickedLevel();
+    if (!picked || !(picked === "ALL" || VALID_LEVELS.has(picked))) return;
+    didInitLevelRef.current = true;
+    setSelectedExam(picked);
+  }, []);
   useEffect(() => {
     if (didInitLevelRef.current) return;
-    const studied =
-      lastSession?.exam && VALID_LEVELS.has(lastSession.exam) ? lastSession.exam : null;
     const cd = resolveCountdown(examDates, new Date());
-    const nearest = cd.status === "upcoming" ? cd.exam : null;
-    const resolved = studied ?? nearest;
+    const resolved = landingLevel(
+      {
+        main: targetExam,
+        lastStudied: lastSession?.exam,
+        nextExam: cd.status === "upcoming" ? cd.exam : null,
+      },
+      VALID_LEVELS
+    );
     if (resolved) {
       if (resolved !== selectedExam) setSelectedExam(resolved);
       didInitLevelRef.current = true;
     }
-  }, [examDates, lastSession, selectedExam]);
+  }, [examDates, lastSession, selectedExam, targetExam]);
 
   // UI-facing level switch: records that the student chose manually so auto-init won't
   // later override them, then applies it.
   function handleSelectExam(level: string) {
     didInitLevelRef.current = true;
+    savePickedLevel(level);
     setSelectedExam(level);
   }
 
-  // Level picked in the phone menu, which opens from any screen. Practice in progress and
-  // Stats don't follow the level, so those go Home, where the new level shows at the top.
+  // Level picked in the phone menu, which opens from any screen. Practice in progress, Stats
+  // and Settings don't follow the level, so those go Home, where the new level shows at the top.
   function handleSelectExamFromMenu(level: string) {
     handleSelectExam(level);
     setMenuLevelPicks((n) => n + 1);
-    if (activeView === "quiz" || activeView === "stats") setActiveView("hub");
+    if (activeView !== "bank" && activeView !== "mock") setActiveView("hub");
     window.scrollTo({ top: 0 });
   }
 
@@ -133,6 +169,9 @@ export default function QuizApp() {
 
   function handleLogout() {
     void logoutStudent();
+    // The next student in this tab starts on their own level.
+    savePickedLevel(null);
+    didInitLevelRef.current = false;
     setQuizSessionQuestions([]);
     setSessionKey((k) => k + 1);
     setActiveView("hub");
@@ -157,7 +196,7 @@ export default function QuizApp() {
       const { questions: cards } = await fetchPracticeSession({
         exam_code: opts.exam,
         section: opts.section,
-        limit: opts.limit ?? 20,
+        limit: opts.limit ?? preferences.session_size,
         missed_only: opts.missedOnly && isAuthenticated,
       });
       if (cards.length === 0) {
@@ -192,17 +231,19 @@ export default function QuizApp() {
       exam: selectedExam,
       section: "ALL",
       missedOnly: true,
-      limit: 20,
       origin: "hub",
     });
   }
 
   function handleOpenProfile() {
-    setActiveView("hub");
-    requestAnimationFrame(() => {
-      document.getElementById("profile")?.scrollIntoView({ behavior: "smooth" });
-    });
+    setActiveView("settings");
+    window.scrollTo({ top: 0 });
   }
+
+  // Settings belong to an account: signing out, here or in another tab, leaves the page.
+  useEffect(() => {
+    if (activeView === "settings" && !isAuthenticated) setActiveView("hub");
+  }, [activeView, isAuthenticated]);
 
   const wrongCount = questions.filter((q) => {
     if (selectedExam !== "ALL" && q.exam.toUpperCase() !== selectedExam.toUpperCase()) {
@@ -216,8 +257,17 @@ export default function QuizApp() {
   const inMockExam = activeView === "mock" && mockAttemptActive;
 
   return (
-    <I18nProvider>
-    <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
+    <I18nProvider
+      defaultLocale={config.default_language}
+      accountLocale={preferences.language}
+      onChooseLocale={(language) => {
+        void saveSettings({ preferences: { language } }).catch(() => {});
+      }}
+    >
+    <div
+      data-furigana={preferences.furigana ? "on" : "off"}
+      data-text-size={preferences.text_size}
+      className="flex min-h-dvh w-full flex-col overflow-x-clip bg-slate-50">
       {/* Mid-quiz, phone screens are tight and the brand/nav bar is just noise — collapse
           it so the question gets the full viewport (QuizRunner has its own Back control).
           Restored at md+ where there's room. A live mock hides it on every screen size. */}
@@ -231,6 +281,7 @@ export default function QuizApp() {
           selectedExam={selectedExam}
           isAuthenticated={isAuthenticated}
           profileName={profileName}
+          preferences={preferences}
           onSelectView={setActiveView}
           onSelectExam={handleSelectExamFromMenu}
           onStartPractice={handleStartSmartSession}
@@ -240,6 +291,8 @@ export default function QuizApp() {
           onLogout={handleLogout}
         />
       </div>
+
+      {!inMockExam && activeView !== "quiz" && <MaintenanceNotice config={config} />}
 
       {showLevelSwitcher && (
         <LevelSwitcher
@@ -275,6 +328,7 @@ export default function QuizApp() {
             dailyActivity={dailyActivity}
             weeklySeries={weeklySeries}
             profileName={profileName}
+            preferences={preferences}
             examDates={examDates}
             lastBackupAt={lastBackupAt}
             lastSession={lastSession}
@@ -284,6 +338,7 @@ export default function QuizApp() {
             onUpdateProfileName={updateProfileName}
             onUpdateExamDate={updateExamDate}
             onExportBackup={exportBackup}
+            onOpenSettings={handleOpenProfile}
             onStartSmartSession={handleStartSmartSession}
             onStartQuiz={handleStartQuizFromHub}
             onOpenBank={() => setActiveView("bank")}
@@ -291,6 +346,8 @@ export default function QuizApp() {
             onOpenMock={() => setActiveView("mock")}
           />
         )}
+
+        {activeView === "hub" && <SiteFooter config={config} />}
 
         {activeView === "mock" && (
           <MockExamView
@@ -363,8 +420,24 @@ export default function QuizApp() {
             onUpdateDailyTarget={updateDailyTarget}
             onUpdateExamDate={updateExamDate}
             onExportBackup={exportBackup}
-            onResetProgress={resetAllProgress}
+            onOpenSettings={handleOpenProfile}
             onOpenAuth={openAuth}
+          />
+        )}
+
+        {activeView === "settings" && isAuthenticated && (
+          <SettingsView
+            profileName={profileName}
+            mainLevel={targetExam}
+            dailyTarget={dailyTarget}
+            examDates={examDates}
+            preferences={preferences}
+            onSave={saveSettings}
+            examDatesWith={examDatesWith}
+            onSelectExam={handleSelectExam}
+            onExportBackup={exportBackup}
+            onResetProgress={resetAllProgress}
+            onLogout={handleLogout}
           />
         )}
       </main>

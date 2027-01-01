@@ -1,4 +1,5 @@
 import { backendFetch } from "@/lib/apiFetch";
+import type { StudentPreferences } from "@/lib/preferences";
 import { reportUnauthorized } from "@/lib/sessionEvents";
 import {
   loadAuthToken,
@@ -18,6 +19,16 @@ export interface AuthPayload {
   user: AuthUser;
 }
 
+/** The server answered, but refused the request. */
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 export interface StudentProgressSnapshot {
   progress: ProgressMap;
   daily_activity: DailyActivityMap;
@@ -25,6 +36,8 @@ export interface StudentProgressSnapshot {
   profile_name: string;
   exam_dates: Record<string, string>;
   target_exam?: string | null;
+  /** Only what the student changed. Missing on servers older than the settings page. */
+  preferences?: Partial<StudentPreferences>;
   last_session?: LastPracticeSession | null;
   last_backup_at?: string | null;
 }
@@ -55,7 +68,7 @@ async function authFetch<T>(
     } catch {
       // ignore non-json error body
     }
-    throw new Error(message);
+    throw new ApiError(message, res.status);
   }
 
   return (await res.json()) as T;
@@ -176,13 +189,20 @@ export async function recordStudentAnswerApi(params: {
   });
 }
 
-export async function updateStudentSettingsApi(params: {
+export interface StudentSettingsPatch {
   display_name?: string;
   daily_target?: number;
   exam_dates?: Record<string, string>;
+  target_exam?: string;
   last_session?: LastPracticeSession;
+  /** Preferences left out keep their saved value. */
+  preferences?: Partial<StudentPreferences>;
   mark_backup?: boolean;
-}): Promise<StudentProgressSnapshot> {
+}
+
+export async function updateStudentSettingsApi(
+  params: StudentSettingsPatch
+): Promise<StudentProgressSnapshot> {
   return authFetch<StudentProgressSnapshot>("/api/v1/progress/settings", {
     method: "PATCH",
     body: JSON.stringify(params),
@@ -193,4 +213,37 @@ export async function resetStudentProgressApi(): Promise<StudentProgressSnapshot
   return authFetch<StudentProgressSnapshot>("/api/v1/progress/reset", {
     method: "POST",
   });
+}
+
+export interface AccountInfo {
+  email: string;
+  created_at: string;
+  /** Logins still open besides this one. */
+  other_devices: number;
+}
+
+export async function fetchAccount(): Promise<AccountInfo> {
+  return authFetch<AccountInfo>("/api/v1/account", { method: "GET" });
+}
+
+/** Also logs out every other device. A wrong current password is an ApiError with status 400. */
+export async function changePasswordApi(params: {
+  current_password: string;
+  new_password: string;
+}): Promise<void> {
+  await authFetch("/api/v1/account/password", { method: "POST", body: JSON.stringify(params) });
+}
+
+export async function changeEmailApi(params: {
+  current_password: string;
+  new_email: string;
+}): Promise<AccountInfo> {
+  return authFetch<AccountInfo>("/api/v1/account/email", {
+    method: "POST",
+    body: JSON.stringify(params),
+  });
+}
+
+export async function signOutOtherDevicesApi(): Promise<void> {
+  await authFetch("/api/v1/account/sign-out-others", { method: "POST" });
 }

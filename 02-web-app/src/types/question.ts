@@ -1,3 +1,5 @@
+import type { StudentPreferences } from "@/lib/preferences";
+
 export const EXAM_OPTIONS = ["JFT", "N3", "N2", "N1", "N4"] as const;
 export const SECTION_OPTIONS = ["vocabulary", "grammar", "reading", "listening"] as const;
 
@@ -89,11 +91,12 @@ export interface UserStudyState {
   profileName?: string;
   examDates?: Record<string, string>;
   targetExam?: string;
+  preferences: StudentPreferences;
   lastBackupAt?: string;
   lastSession?: LastPracticeSession;
 }
 
-export type AppView = "hub" | "mock" | "quiz" | "bank" | "stats";
+export type AppView = "hub" | "mock" | "quiz" | "bank" | "stats" | "settings";
 
 export type AuthMode = "loading" | "guest" | "authenticated";
 

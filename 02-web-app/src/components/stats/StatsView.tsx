@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Download, Flame, LogIn, ShieldAlert, Target, Trash2, Trophy, UserPlus } from "lucide-react";
+import { Download, Flame, LogIn, Settings, ShieldAlert, Target, Trophy, UserPlus } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { ProgressBar } from "@/components/ui/ProgressBar";
+import { useI18n } from "@/lib/i18n";
 import { StudyCalendar } from "@/components/calendar/StudyCalendarLazy";
 import { WeeklyAnalytics } from "@/components/stats/WeeklyAnalytics";
 import type { ExamBreakdown, SectionBreakdown, WeeklyDayPoint } from "@/lib/analytics";
@@ -25,7 +26,7 @@ interface StatsViewProps {
   onUpdateDailyTarget: (target: number) => void;
   onUpdateExamDate: (exam: string, dateIso: string) => void;
   onExportBackup: () => void;
-  onResetProgress: () => void;
+  onOpenSettings: () => void;
   onOpenAuth: (tab: "login" | "signup") => void;
 }
 
@@ -45,9 +46,10 @@ export function StatsView({
   onUpdateDailyTarget,
   onUpdateExamDate,
   onExportBackup,
-  onResetProgress,
+  onOpenSettings,
   onOpenAuth,
 }: StatsViewProps) {
+  const { t } = useI18n();
   const [statusMessage, setStatusMessage] = useState("");
 
   return (
@@ -229,14 +231,11 @@ export function StatsView({
 
             <button
               type="button"
-              onClick={() => {
-                onResetProgress();
-                setStatusMessage("Student progress cleared from your account.");
-              }}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 sm:ml-auto"
+              onClick={onOpenSettings}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50"
             >
-              <Trash2 className="h-3.5 w-3.5" />
-              Reset Account Progress
+              <Settings className="h-3.5 w-3.5" />
+              {t("settings.title")}
             </button>
           </div>
         ) : (

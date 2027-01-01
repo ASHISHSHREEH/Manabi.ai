@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, Search } from "lucide-react";
 import { adminRequest } from "@/components/admin/adminApi";
 import type { AdminActivityLogItem, AdminActivityLogPage } from "@/components/admin/types";
+import { downloadCsv, toCsv } from "@/lib/csv";
 
 interface AuditLogsViewProps {
   token: string;
@@ -21,27 +22,6 @@ function formatWhen(iso: string): string {
     hour: "2-digit",
     minute: "2-digit",
   });
-}
-
-function toCsv(rows: AdminActivityLogItem[]): string {
-  const header = ["time", "actor", "action", "resource_type", "resource_id", "summary"];
-  const esc = (v: string) => {
-    const safe = /^[=+\-@\t\r]/.test(v) ? `'${v}` : v;
-    return `"${safe.replace(/"/g, '""')}"`;
-  };
-  const lines = rows.map((r) =>
-    [
-      r.created_at,
-      r.actor_email ?? "",
-      r.action,
-      r.resource_type ?? "",
-      r.resource_id ?? "",
-      r.summary,
-    ]
-      .map((v) => esc(String(v)))
-      .join(","),
-  );
-  return [header.join(","), ...lines].join("\n");
 }
 
 export function AuditLogsView({ token }: AuditLogsViewProps) {
@@ -85,13 +65,18 @@ export function AuditLogsView({ token }: AuditLogsViewProps) {
   }, [load]);
 
   function exportCsv() {
-    const blob = new Blob([toCsv(items)], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `manabi-audit-logs-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const csv = toCsv(
+      ["time", "actor", "action", "resource_type", "resource_id", "summary"],
+      items.map((r) => [
+        r.created_at,
+        r.actor_email ?? "",
+        r.action,
+        r.resource_type ?? "",
+        r.resource_id ?? "",
+        r.summary,
+      ]),
+    );
+    downloadCsv("manabi-audit-logs", csv);
   }
 
   const start = total === 0 ? 0 : offset + 1;

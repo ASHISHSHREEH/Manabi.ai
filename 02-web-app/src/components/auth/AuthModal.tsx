@@ -2,7 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { BookOpenCheck, ShieldCheck, UserCheck, X } from "lucide-react";
+import { SupportContact } from "@/components/layout/SiteNotices";
 import { ServerWakeNotice } from "@/components/ui/ServerWakeNotice";
+import { usePublicConfig } from "@/lib/usePublicConfig";
 
 export type AuthModalTab = "login" | "signup";
 
@@ -31,6 +33,8 @@ export function AuthModal({
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const config = usePublicConfig();
+  const signupClosed = tab === "signup" && !config.signup_open;
 
   if (!open) return null;
 
@@ -85,8 +89,8 @@ export function AuthModal({
               <BookOpenCheck className="h-4 w-4 text-white" aria-hidden="true" />
             </span>
             <div>
-              <h2 id="auth-modal-title" className="m-0 text-sm font-semibold">
-                Manabi Prep Student Account
+              <h2 id="auth-modal-title" className="m-0 text-sm font-semibold text-white">
+                {config.site_name} Student Account
               </h2>
               <p className="m-0 text-[11px] text-slate-300">
                 Save progress, mock exams &amp; mistakes to your account
@@ -146,6 +150,16 @@ export function AuthModal({
             </p>
           )}
 
+          {signupClosed && (
+            <p
+              role="status"
+              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-950"
+            >
+              New accounts are closed right now. If you already have one, use Log In.
+            </p>
+          )}
+
+          {!signupClosed && (
           <form onSubmit={(e) => void handleSubmit(e)} className="mt-4 space-y-3.5">
             {tab === "signup" && (
               <div>
@@ -217,7 +231,11 @@ export function AuthModal({
                   : "Create Free Student Account"}
             </button>
           </form>
+          )}
 
+          <SupportContact contact={config.support_contact} className="mt-4 text-xs" />
+
+          {config.guest_access && (
           <div className="mt-4 border-t border-slate-200 pt-3.5">
             <button
               type="button"
@@ -231,6 +249,7 @@ export function AuthModal({
               Continue as Guest (temporary · not saved)
             </button>
           </div>
+          )}
         </div>
       </div>
     </div>

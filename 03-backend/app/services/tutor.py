@@ -29,6 +29,7 @@ from app.models import (
 from app.schemas import TutorExplainResponse
 from app.services import gemini
 from app.services.app_logs import record_app_log
+from app.services.settings import get_or_create_settings, tutor_limits
 
 _PATH = "/api/v1/tutor/explain"
 _LANGUAGES = {"en": "English", "ja": "Japanese", "ne": "Nepali"}
@@ -101,30 +102,48 @@ def _describe(q: Question, chosen_id: str | None) -> str:
     )
 
 
-def _check_limits(db: Session, user_id: str, reserve: float) -> None:
-    now = datetime.now(timezone.utc)
-    asked = db.scalar(
-        select(func.count())
-        .select_from(TutorRequest)
-        .where(
-            TutorRequest.user_id == user_id,
-            TutorRequest.status != "failed",
-            TutorRequest.created_at > now - timedelta(days=1),
+def counted_today(db: Session, user_id: str) -> list[TutorRequest]:
+    """The requests of the last 24 hours that count towards this student's daily limit."""
+    return list(
+        db.scalars(
+            select(TutorRequest).where(
+                TutorRequest.user_id == user_id,
+                TutorRequest.status.not_in(("failed", "forgiven")),
+                TutorRequest.created_at > datetime.now(timezone.utc) - timedelta(days=1),
+            )
+        ).all()
+    )
+
+
+def month_start() -> datetime:
+    return datetime.now(timezone.utc).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def spent_this_month(db: Session) -> float:
+    return float(
+        db.scalar(
+            select(func.coalesce(func.sum(TutorRequest.cost_usd), 0.0)).where(
+                TutorRequest.created_at >= month_start()
+            )
         )
     )
-    if asked >= config.TUTOR_DAILY_PER_STUDENT:
+
+
+def _check_limits(db: Session, user_id: str, reserve: float) -> None:
+    daily, budget = tutor_limits(get_or_create_settings(db))
+    if daily == 0:
+        raise HTTPException(
+            status_code=503,
+            detail="New AI explanations are switched off right now. The explanation under the "
+            "question is still there.",
+        )
+    if len(counted_today(db, user_id)) >= daily:
         raise HTTPException(
             status_code=429,
-            detail=f"You have used your {config.TUTOR_DAILY_PER_STUDENT} new AI explanations "
+            detail=f"You have used your {daily} new AI explanations "
             "for today. Please come back tomorrow.",
         )
-    month_start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
-    spent = db.scalar(
-        select(func.coalesce(func.sum(TutorRequest.cost_usd), 0.0)).where(
-            TutorRequest.created_at >= month_start
-        )
-    )
-    if spent + reserve > config.TUTOR_MONTHLY_BUDGET_USD:
+    if spent_this_month(db) + reserve > budget:
         raise HTTPException(
             status_code=503,
             detail="Manabi AI has reached its limit for this month. The explanation under the "
@@ -200,7 +219,9 @@ def finish(db: Session, prepared: Prepared, reply: gemini.AiReply) -> TutorExpla
     """Record what the request really cost, then save and return the explanation."""
     request = db.get(TutorRequest, prepared.request_id)
     if request is not None:
-        request.status = "done" if reply.text else "failed"
+        # An admin may have forgiven it while the AI was still writing.
+        if request.status == "pending":
+            request.status = "done" if reply.text else "failed"
         request.model = reply.model
         request.input_tokens = reply.input_tokens
         request.output_tokens = reply.output_tokens

@@ -16,6 +16,11 @@ from app.services.auth import get_optional_user
 from app.services.settings import get_or_create_settings
 
 
+DEFAULT_MAINTENANCE_MESSAGE = (
+    "The platform is temporarily down for maintenance. Please check back soon."
+)
+
+
 def platform_gate(
     user: User | None = Depends(get_optional_user),
     db: Session = Depends(get_db),
@@ -33,7 +38,7 @@ def platform_gate(
     if settings.maintenance_mode and not is_admin:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The platform is temporarily down for maintenance. Please check back soon.",
+            detail=settings.maintenance_message or DEFAULT_MAINTENANCE_MESSAGE,
         )
     if not settings.guest_access_enabled and user is None:
         raise HTTPException(

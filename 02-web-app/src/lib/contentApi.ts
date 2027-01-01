@@ -19,6 +19,15 @@ export interface PublicConfig {
   features: Record<string, boolean>;
   languages: string[];
   default_language: string;
+  site_name: string;
+  /** How students reach a person. Empty when the admin has not set it. */
+  support_contact: string;
+  maintenance: boolean;
+  maintenance_message: string;
+  signup_open: boolean;
+  guest_access: boolean;
+  /** Texts an admin changed, by key. A missing key means: use our own text. */
+  texts: Record<string, string>;
 }
 
 // Permissive defaults: until the real config loads (or if it fails), every feature is on
@@ -27,6 +36,13 @@ export const DEFAULT_PUBLIC_CONFIG: PublicConfig = {
   features: {},
   languages: ["en", "ja", "ne"],
   default_language: "en",
+  site_name: "Manabi Prep",
+  support_contact: "",
+  maintenance: false,
+  maintenance_message: "",
+  signup_open: true,
+  guest_access: true,
+  texts: {},
 };
 
 /** True unless the backend explicitly disabled this feature. Missing key = enabled. */
@@ -40,7 +56,8 @@ export async function fetchPublicConfig(): Promise<PublicConfig> {
       credentials: "include",
     });
     if (!res.ok) return DEFAULT_PUBLIC_CONFIG;
-    return (await res.json()) as PublicConfig;
+    // The website can be newer than the server for a few minutes, so fill what is missing.
+    return { ...DEFAULT_PUBLIC_CONFIG, ...((await res.json()) as Partial<PublicConfig>) };
   } catch {
     return DEFAULT_PUBLIC_CONFIG;
   }

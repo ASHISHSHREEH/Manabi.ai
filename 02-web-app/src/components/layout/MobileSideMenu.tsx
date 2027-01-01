@@ -13,6 +13,7 @@ import type { NavEntry, NavKey } from "@/components/layout/navItems";
 interface MobileSideMenuProps {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  siteName: string;
   items: NavEntry[];
   activeView: AppView;
   selectedExam: string;
@@ -29,6 +30,7 @@ interface MobileSideMenuProps {
 export function MobileSideMenu({
   isOpen,
   onOpenChange,
+  siteName,
   items,
   activeView,
   selectedExam,
@@ -56,7 +58,7 @@ export function MobileSideMenu({
         onOpenChange={onOpenChange}
         side="start"
         width={288}
-        header="Manabi Prep"
+        header={siteName}
         label={t("nav.menu")}
       >
         {/* The drawer supplies the frame, so SideNav renders only its contents. */}
@@ -66,7 +68,7 @@ export function MobileSideMenu({
               <SideNavSection title={t("nav.account")}>
                 {isAuthenticated ? (
                   <>
-                    <SideNavItem size="lg" icon={UserRound} label={t("action.profile")} onClick={choose(onOpenProfile)} />
+                    <SideNavItem size="lg" icon={UserRound} label={t("settings.title")} onClick={choose(onOpenProfile)} />
                     <SideNavItem size="lg" icon={Download} label={t("action.export")} onClick={choose(onExportBackup)} />
                     <SideNavItem size="lg" icon={LogOut} label={t("action.logout")} onClick={choose(onLogout)} />
                   </>

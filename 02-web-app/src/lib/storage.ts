@@ -1,3 +1,5 @@
+// A relative path, because the unit tests load this file without the "@/" alias.
+import { DEFAULT_PREFERENCES } from "./preferences.ts";
 import type { ProgressMap, StudyTask, UserStudyState } from "@/types/question";
 
 export const AUTH_TOKEN_KEY = "manabi-auth-token-v1";
@@ -34,6 +36,7 @@ export const DEFAULT_STUDY_STATE: UserStudyState = {
   tasks: DEFAULT_TASKS,
   profileName: DEFAULT_GUEST_NAME,
   examDates: DEFAULT_EXAM_DATES,
+  preferences: DEFAULT_PREFERENCES,
 };
 
 /** Return local calendar date in YYYY-MM-DD format. */
@@ -89,6 +92,31 @@ export function saveLogoutPending(pending: boolean): void {
   try {
     if (pending) window.localStorage.setItem(LOGOUT_PENDING_KEY, "1");
     else window.localStorage.removeItem(LOGOUT_PENDING_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+const PICKED_LEVEL_KEY = "manabi-picked-level-v1";
+
+/**
+ * The level picked in this tab, so a reload stays on it. Session storage on purpose: a new
+ * visit starts on the student's main level again.
+ */
+export function loadPickedLevel(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.sessionStorage.getItem(PICKED_LEVEL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function savePickedLevel(level: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (level) window.sessionStorage.setItem(PICKED_LEVEL_KEY, level);
+    else window.sessionStorage.removeItem(PICKED_LEVEL_KEY);
   } catch {
     // Ignore storage errors
   }

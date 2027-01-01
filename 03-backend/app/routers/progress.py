@@ -62,6 +62,7 @@ def _build_snapshot(db: Session, user: User) -> StudentProgressSnapshotResponse:
         profile_name=user.display_name,
         exam_dates=dict(user.exam_dates_json or {}),
         target_exam=user.target_exam,
+        preferences=dict(user.preferences_json or {}),
         last_session=user.last_session_json,
         last_backup_at=user.last_backup_at,
     )
@@ -242,6 +243,13 @@ def update_student_settings(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> StudentProgressSnapshotResponse:
+    if payload.preferences is not None:
+        # Locked first (Postgres): two changes at once would each save over the other's.
+        db.refresh(current_user, with_for_update=True)
+        current_user.preferences_json = {
+            **(current_user.preferences_json or {}),
+            **payload.preferences.model_dump(exclude_none=True),
+        }
     if payload.display_name is not None:
         current_user.display_name = payload.display_name.strip() or current_user.display_name
     if payload.daily_target is not None:

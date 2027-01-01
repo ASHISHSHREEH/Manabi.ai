@@ -18,7 +18,7 @@ from app.schemas import (
 )
 from app.config import SESSION_COOKIE_SAMESITE, SESSION_COOKIE_SECURE
 from app.services.rate_limit import SlidingWindowRateLimiter, _ALL_LIMITERS, client_key, rate_limit
-from app.services.settings import get_or_create_settings
+from app.services.settings import get_or_create_settings, signup_block
 from app.services.totp import totp_matched_step
 from app.services.auth import (
     SESSION_COOKIE_NAME,
@@ -83,10 +83,10 @@ def register(
 ) -> AuthResponse:
     # Registration toggle is enforced here on the server — the admin UI switch is only a
     # convenience; disabling it must actually block new signups, not just hide a button.
-    if not get_or_create_settings(db).registration_enabled:
-        raise HTTPException(
-            status_code=403, detail="Registration is currently disabled."
-        )
+    settings = get_or_create_settings(db)
+    blocked = signup_block(db, settings)
+    if blocked:
+        raise HTTPException(status_code=403, detail=blocked)
 
     email = payload.email.strip().lower()
     display_name = payload.display_name.strip()
@@ -111,7 +111,7 @@ def register(
         role="student",
         is_active=True,
         preferred_lang="en",
-        daily_target=20,
+        daily_target=settings.default_daily_target,
         exam_dates_json={},
     )
     db.add(user)

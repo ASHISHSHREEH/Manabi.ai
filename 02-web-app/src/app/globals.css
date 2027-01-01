@@ -88,6 +88,23 @@ ruby rt {
   user-select: none;
 }
 
+/* The student's choices on the settings page (set on the app's outermost element). */
+[data-furigana="off"] rt {
+  display: none;
+}
+
+[data-furigana="off"] .jp-text:has(ruby) {
+  line-height: 1.85;
+}
+
+[data-text-size="large"] .jp-text {
+  zoom: 1.15;
+}
+
+[data-text-size="xlarge"] .jp-text {
+  zoom: 1.3;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -110,16 +127,14 @@ ruby rt {
 }
 
 /* Something new: the bell swings softly, without a pause, until the student opens
-   Notifications. The resting bell leans to the right. */
+   Notifications. The resting bell stands straight. */
 .bell {
-  transform: rotate(18deg);
   transform-origin: 50% 10%;
-  translate: 2px 0; /* leaning from the top moves it left of the circle's middle */
 }
 
 @keyframes bell-swing {
-  from { transform: rotate(2deg); }
-  to { transform: rotate(34deg); }
+  from { transform: rotate(-16deg); }
+  to { transform: rotate(16deg); }
 }
 
 .bell-swing {
